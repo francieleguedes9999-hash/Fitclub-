@@ -11630,7 +11630,7 @@ function cleanCommunity(){
  +'<button class="fc-icon-btn" aria-label="Notificações" onclick="go(\'notificacoes\')">🔔'+(unread?'<span class="fc-badge">'+Math.min(unread,99)+'</span>':'')+'</button>'
  +'<button class="fc-icon-btn" aria-label="Mensagens" onclick="go(\'mensagensPlus\')">💬</button></div>'
  +'<div class="fc-story-circles">'
- +'<button class="fc-story-circle" onclick="go(\'fitstory\')"><span class="fc-story-ring2"><span>＋</span></span>Seu FitStory</button>'
+ +'<label class="fc-story-circle"><span class="fc-story-ring2"><span>＋</span></span>Seu FitStory<input type="file" accept="image/*,video/*" hidden onchange="fcStoryFile(this,\'galeria\')"></label>'
  +'<button class="fc-story-circle" onclick="go(\'fitstory\')"><span class="fc-story-ring2"><span>⭕</span></span>FitStory</button>'
  +'<button class="fc-story-circle" onclick="go(\'reels\')"><span class="fc-story-ring2"><span>▶</span></span>Reels</button></div>'
  +'<div class="fc-composer"><div class="fc-composer-top">'
@@ -11967,5 +11967,106 @@ if(typeof render==="function")render();
 }catch(e){console.error("FitClub tema/perfil/pesquisa",e)}})();
 </script>
 
+
+<script>
+/* Limpeza Instagram: mensagens, FitStory e perfil sem poluição */
+(function(){try{
+var st=document.createElement("style");st.textContent=
+".fc-dm-bar{position:sticky;bottom:88px;display:flex;align-items:center;gap:6px;background:var(--card,#17102b);border:1px solid rgba(168,85,247,.45);border-radius:999px;padding:6px 8px;margin-top:14px;z-index:5}"
++".fc-dm-bar input{flex:1;min-width:0;border:0!important;background:transparent!important;padding:8px 4px!important;margin:0!important}"
++".fc-dm-ic{flex:0 0 38px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:1.25rem;background:none;border:0;cursor:pointer}"
++".fc-dm-send{flex:0 0 38px;width:38px;height:38px;border-radius:50%;border:0;color:#fff;font-size:1.1rem;background:linear-gradient(135deg,#9333ea,#db2777);cursor:pointer}"
++".fc-dm-emojis{display:none;gap:4px;padding:8px 4px}.fc-dm-emojis.on{display:flex}.fc-dm-emojis button{background:none;border:0;font-size:1.35rem;cursor:pointer}"
++".fc-dm-menu{display:none;gap:8px;justify-content:flex-end;padding:6px 0}.fc-dm-menu.on{display:flex}.fc-dm-menu button{background:none;border:0;color:inherit;font-weight:700;cursor:pointer}"
++".fc-story-add{flex:0 0 76px;text-align:center;background:none;border:0;color:inherit;cursor:pointer;font-size:.78rem}";
+document.head.appendChild(st);
+
+window.fcDmEmoji=function(em){var t=document.getElementById("dm-text");if(t){t.value+=em;t.focus()}};
+window.fcDmPhoto=function(inp,peerId){var f=inp.files&&inp.files[0];if(!f)return;
+ var r=new FileReader();r.onload=function(){
+  S.directMessages.push({id:"dm-"+Date.now(),peerId:peerId,peerName:personName(peerId),from:"voce",text:"",image:r.result,date:todayKey(),time:new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})});
+  save();render()};r.readAsDataURL(f)};
+
+VIEWS.conversaPrivada=function(peerId){
+ peerId=peerId||"fitclub";
+ var name=personName(peerId),blocked=isBlocked(peerId);
+ var msgs=S.directMessages.filter(function(m){return m.peerId===peerId});
+ var recording=!!(typeof recorder!=="undefined"&&recorder&&recorder.state==="recording"&&recPeer===peerId);
+ var h=topbar(name,"mensagens")
+ +'<div style="display:flex;justify-content:flex-end"><button class="fc-dm-ic" aria-label="Opções" onclick="document.getElementById(\'fc-dm-menu\').classList.toggle(\'on\')">⋯</button></div>'
+ +'<div class="fc-dm-menu" id="fc-dm-menu">'
+ +(blocked?'<button onclick="fcUnblockUser(\''+peerId+'\')">Desbloquear</button>'
+   :'<button onclick="fcBlockUser(\''+peerId+'\')">Bloquear</button><button onclick="fcReportUser(\''+peerId+'\')">Denunciar</button>')
+ +'</div>';
+ h+=msgs.length?msgs.map(function(m){
+   var mine=m.from==="voce";
+   return '<div style="display:flex;justify-content:'+(mine?"flex-end":"flex-start")+';margin:6px 0">'
+   +'<div style="max-width:78%;padding:9px 12px;border-radius:18px;'
+   +(mine?"background:linear-gradient(135deg,#7e22ce,#c026d3);color:#fff":"background:rgba(128,128,128,.18)")+'">'
+   +(m.image?'<img src="'+m.image+'" style="max-width:220px;width:100%;border-radius:14px;display:block">'
+     :m.audio?'<audio controls src="'+m.audio+'" style="max-width:220px"></audio>'
+     :'<div>'+esc(m.text)+'</div>')
+   +(mine?' <button aria-label="Apagar" style="background:none;border:0;color:inherit;opacity:.7;cursor:pointer" onclick="fcDeleteDm(\''+m.id+'\')">×</button>':"")
+   +'</div></div>'}).join("")
+  :'<p class="muted center" style="margin:36px 0">Mande um oi! 👋</p>';
+ if(blocked)h+='<p class="muted center">Você bloqueou '+esc(name)+'.</p>';
+ else h+='<div class="fc-dm-emojis" id="fc-dm-emojis">'
+  +["😀","😂","🥰","😍","💪","🔥","❤️","👏"].map(function(em){
+    return '<button onclick="fcDmEmoji(\''+em+'\')">'+em+'</button>'}).join("")+'</div>'
+  +'<div class="fc-dm-bar">'
+  +'<button class="fc-dm-ic" aria-label="Emoji" onclick="document.getElementById(\'fc-dm-emojis\').classList.toggle(\'on\')">😊</button>'
+  +'<input id="dm-text" placeholder="Mensagem..." onkeydown="if(event.key===\'Enter\')fcSendDm(\''+peerId+'\')">'
+  +'<label class="fc-dm-ic" aria-label="Foto">🖼️<input type="file" accept="image/*" hidden onchange="fcDmPhoto(this,\''+peerId+'\')"></label>'
+  +'<button class="fc-dm-ic" aria-label="Áudio" onclick="fcDmRecord(\''+peerId+'\')">'+(recording?"⏹️":"🎙️")+'</button>'
+  +'<button class="fc-dm-send" aria-label="Enviar" onclick="fcSendDm(\''+peerId+'\')">➤</button>'
+  +'</div>';
+ return h;
+};
+/* Lista de mensagens limpa, sem texto explicativo */
+VIEWS.mensagensPlus=function(){return VIEWS.mensagens()};
+var _msg=VIEWS.mensagens;
+VIEWS.mensagens=function(){
+ var convs={},order=[];
+ S.directMessages.slice().reverse().forEach(function(m){
+  if(!convs[m.peerId]){convs[m.peerId]=m;order.push(m.peerId)}});
+ var ids=order.slice();
+ peopleList().forEach(function(p){if(ids.indexOf(p.id)<0)ids.push(p.id)});
+ return topbar("Mensagens","redeSocial")+ids.map(function(id){
+  var m=convs[id];
+  return '<button class="exrow" onclick="go(\'conversaPrivada\',\''+id+'\')">'
+  +'<span class="grow"><b>'+esc(personName(id))+'</b>'
+  +(m?'<div class="muted small">'+(m.audio?"🎙️ Áudio":m.image?"🖼️ Foto":esc(m.text||""))+'</div>':"")
+  +'</span><span>›</span></button>'}).join("");
+};
+
+/* FitStory: + abre direto galeria/câmera, sem formulário */
+VIEWS.fitstory=function(){
+ var now=Date.now();
+ if(window.X&&X.stories)X.stories=X.stories.filter(function(s){return now-s.date<86400000});
+ var stories=(window.X&&X.stories)||[];
+ return topbar("FitStory","comunidade")
+ +'<div class="fc-story-row">'
+ +'<label class="fc-story-add"><span class="fc-story-ring2"><span>＋</span></span>Seu FitStory'
+ +'<input type="file" accept="image/*,video/*" hidden onchange="fcStoryFile(this,\'galeria\')"></label>'
+ +stories.map(function(s,i){
+   return '<button class="fc-story" style="background:none;border:0" onclick="fcStoryOpen('+i+')">'
+   +'<span class="fc-story-ring">'+(s.src?(String(s.src).indexOf("data:video")===0
+     ?'<video src="'+s.src+'" muted playsinline></video>':'<img src="'+s.src+'">'):'')+'</span></button>'}).join("")
+ +'</div><div id="story-open"></div>';
+};
+
+/* Perfil público limpo: foto, @, contadores, bio, editar, grade */
+var _perfil=VIEWS.perfilSocial;
+VIEWS.perfilSocial=function(){
+ var h=_perfil.apply(this,arguments);
+ var tmp=document.createElement("div");tmp.innerHTML=h;
+ tmp.querySelectorAll(".tag").forEach(function(t){t.remove()});
+ var actions=tmp.querySelector(".fc-ig-actions");
+ if(actions)actions.innerHTML='<button class="btn soft" onclick="fcToggleEditProfile()">Editar perfil</button>';
+ return tmp.innerHTML;
+};
+if(typeof render==="function")render();
+}catch(e){console.error("FitClub limpeza social",e)}})();
+</script>
 </body>
 </html>
