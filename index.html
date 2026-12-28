@@ -2802,7 +2802,7 @@ function renderClubeDetalhe(box){
   <div class="card"><textarea id="clubePostTxt" rows="2" placeholder="${T('Escreva para o clube…','Write to the club…','Escribe al club…')}"></textarea>
   <button class="btn small" style="margin-top:10px" onclick="postarNoClube()">📣 ${T('Postar no mural','Post to wall','Publicar')}</button></div>
   ${[...posts,...exemplos].map(p=>`<div class="card"><b>${esc(p.u)}</b><p style="margin:6px 0 0">${esc(p.t)}</p></div>`).join('')}
-  <p class="small mut" style="text-align:center">${T('Versão de teste: membros e posts de exemplo neste aparelho.','Test version: sample members/posts on this device.','Versión de prueba: miembros de ejemplo.')}</p>`;
+  <p class="small mut" style="text-align:center">${T('Respeito sempre: denuncie e bloqueie quem desrespeitar.','Be respectful: report and block anyone who is not.','Respeto siempre: denuncia y bloquea.')}</p>`;
 }
 window.clubeFiltro=c=>{clubeCat=c;renderClubes()};
 window.toggleClube=id=>{
@@ -3134,7 +3134,7 @@ window.toggleAudio=async()=>{
       btn.innerHTML='🎤';
       const blob=new Blob(gravChunks,{type:gravador.mimeType||'audio/webm'});
       const dur=Math.max(1,Math.round((Date.now()-gravInicio)/1000));
-      if(blob.size>1800000){toast('🎤 '+T('Áudio muito longo para a versão de teste. Grave mais curtinho.','Audio too long for the test version.','Audio muy largo.'));return}
+      if(blob.size>1800000){toast('🎤 '+T('Áudio muito longo. Grave mais curtinho 🎤','Audio too long. Record a shorter one 🎤','Audio muy largo.'));return}
       const rd=new FileReader();
       rd.onload=()=>pushMsgChat({de:'eu',tipo:'audio',t:'🎤 Áudio ('+dur+'s)',audio:rd.result,dur});
       rd.readAsDataURL(blob);
@@ -3151,7 +3151,7 @@ window.enviarArquivoChat=input=>{
       else toast('📸 '+T('Não consegui abrir essa foto.','Could not open that photo.','No pude abrir la foto.'))});
     return;
   }
-  if(f.size>900000){toast('📎 '+T('Arquivo grande demais para a versão de teste (máx. ~900 KB).','File too big for test version (~900 KB max).','Archivo muy grande (~900 KB).'));return}
+  if(f.size>900000){toast('📎 '+T('Arquivo grande demais. Envie um menor 📎','File too big. Send a smaller one 📎','Archivo muy grande. Envía uno menor 📎'));return}
   const rd=new FileReader();
   rd.onload=()=>pushMsgChat({de:'eu',tipo:'arquivo',t:'📎 '+f.name,arq:rd.result,nome:f.name,tam:f.size});
   rd.readAsDataURL(f);
@@ -3262,12 +3262,12 @@ window.abrirAbaLateral=function(){_abrir();const d=$('drawer');if(!d||d.querySel
 /* privacidade / termos / excluir conta */
 const TEXTOS={
 priv:`<h3>🔒 Política de Privacidade — FitClub</h3><div class="small" style="line-height:1.55;text-align:left">
-<p><b>Versão de teste:</b> hoje o FitClub guarda seus dados <b>só neste aparelho</b> (perfil, refeições, treinos, fotos e mensagens que você cria). Nada é enviado para servidor e nenhuma outra pessoa vê.</p>
+<p><b>Sua conta:</b> guardamos seu perfil e o que você registra (refeições, treinos, evolução, publicações e mensagens) para o FitClub funcionar para você. O que você posta na rede pode ser visto por outras pessoas; seus dados de saúde e evolução são privados.</p>
 <p><b>Dados de saúde</b> (peso, medidas, calorias, jejum, evolução) são seus e privados: servem só para montar seu cronograma e suas metas.</p>
-<p><b>Câmera, galeria, microfone e localização</b> só são usados quando você toca para postar foto/vídeo, gravar áudio ou começar uma trilha. A localização da trilha fica no aparelho.</p>
+<p><b>Câmera, galeria, microfone e localização</b> só são usados quando você toca para postar foto/vídeo, gravar áudio ou começar uma trilha.</p>
 <p><b>Vídeos de alongamento</b> são do YouTube, creditados a cada canal; ao assistir, valem as regras do YouTube/Google.</p>
-<p><b>Seus direitos:</b> você pode apagar suas publicações, mensagens e registros, bloquear pessoas e excluir sua conta e todos os dados do aparelho em Perfil → Conta e privacidade → Excluir minha conta.</p>
-<p>Quando as contas de verdade entrarem (servidor próprio do FitClub), esta política será atualizada antes, explicando o que sobe para o servidor, por quanto tempo fica e como apagar tudo — também por uma página na web, como a Play Store exige.</p></div>`,
+<p><b>Seus direitos:</b> você pode apagar suas publicações, mensagens e registros, bloquear pessoas e excluir sua conta e todos os seus dados em Perfil → Conta e privacidade → Excluir minha conta.</p>
+<p>Não vendemos seus dados pessoais. Se esta política mudar, avisamos dentro do app.</p></div>`,
 termos:`<h3>📜 Termos de Uso e Regras da Comunidade — FitClub</h3><div class="small" style="line-height:1.55;text-align:left">
 <p>Ao usar o FitClub você concorda com estes termos. O FitClub é uma rede social fitness para <b>maiores de 18 anos</b>; o Match Fitness é só para adultos.</p>
 <p><b>Não pode:</b> assédio, discurso de ódio, conteúdo sexual, golpe, spam, foto de outra pessoa sem permissão, nem qualquer conteúdo envolvendo menores. Quem desrespeitar pode ter o conteúdo removido e a conta encerrada.</p>
@@ -3283,10 +3283,10 @@ window.abrirTextoLegal=function(qual){
  <button class="btn" style="width:100%;margin-top:14px" onclick="document.getElementById('legalModal').remove()">${T('Entendi, fechar','Got it, close','Entendido, cerrar')}</button></div>`;
  m.style.display='block';};
 window.excluirMinhaConta=function(){
- if(!confirm(T('Excluir sua conta e TODOS os seus dados deste aparelho? Não dá para desfazer.','Delete your account and ALL your data on this device? This cannot be undone.','¿Eliminar tu cuenta y TODOS tus datos? No se puede deshacer.')))return;
+ if(!confirm(T('Excluir sua conta e TODOS os seus dados? Não dá para desfazer.','Delete your account and ALL your data? This cannot be undone.','¿Eliminar tu cuenta y TODOS tus datos? No se puede deshacer.')))return;
  if(!confirm(T('Tem certeza mesmo? Perfil, refeições, treinos, fotos, mensagens e evolução serão apagados.','Are you really sure? Profile, meals, workouts, photos, messages and progress will be erased.','¿Segura? Se borrará todo.')))return;
  localStorage.removeItem('fitclub_v1');localStorage.removeItem('fitclub_saiu');
- alert(T('Conta e dados apagados deste aparelho.','Account and data erased from this device.','Cuenta y datos borrados.'));
+ alert(T('Conta e dados apagados. Até logo 💜','Account and data erased. See you soon 💜','Cuenta y datos borrados.'));
  location.reload();};
 /* botões no perfil (privBox é re-renderizado; observa e injeta) */
 function injetarLegal(){const box=$('privBox');if(!box||box.querySelector('.v9legal'))return;
@@ -3294,7 +3294,7 @@ function injetarLegal(){const box=$('privBox');if(!box||box.querySelector('.v9le
  <button class="btn ghost" onclick="abrirTextoLegal('priv')">🔒 ${T('Política de Privacidade','Privacy Policy','Política de Privacidad')}</button>
  <button class="btn ghost" onclick="abrirTextoLegal('termos')">📜 ${T('Termos de Uso e Regras da Comunidade','Terms & Community Rules','Términos y Reglas')}</button>
  <button class="btn ghost" style="color:#ff5c7a;border-color:#ff5c7a" onclick="excluirMinhaConta()">🗑️ ${T('Excluir minha conta e meus dados','Delete my account and data','Eliminar mi cuenta y datos')}</button>
- <p class="small mut">${T('Nesta versão de teste seus dados ficam só neste aparelho. Conta de verdade, com login no servidor próprio do FitClub, é o próximo passo antes da Play Store.','In this test version your data stays on this device. Real accounts on FitClub’s own server are the next step before the Play Store.','En esta versión de prueba tus datos quedan en este dispositivo.')}</p></div>`);}
+ <p class="small mut">${T('Seus dados de saúde e evolução são privados. Você pode excluir sua conta quando quiser.','Your health and progress data are private. You can delete your account anytime.','Tus datos de salud son privados.')}</p></div>`);}
 setInterval(injetarLegal,1200);injetarLegal();
 /* aceite na abertura */
 const splashIn=document.querySelector('#splash .in');
@@ -3422,7 +3422,7 @@ async function carregarSocialReal(){
 /* ---------- tela de conta real na abertura ---------- */
 function atualizarStatusConta(){
  const el=document.getElementById('contaStatus'); if(!el)return;
- el.textContent=session&&session.user?('✅ Conta conectada: '+session.user.email):'Conta real do FitClub (e-mail e senha). Fica logada até você sair.';
+ el.textContent=session&&session.user?'Você já está conectada 💜':'Entre ou crie sua conta para participar.';
  const b=document.getElementById('btnEntrarConta'); if(b)b.style.display=session?'none':'block';
  const c=document.getElementById('btnCriarConta'); if(c)c.style.display=session?'none':'block';
 }
@@ -3460,19 +3460,19 @@ window.fitclubCriarConta=async function(){
  try{const r=await sb('/auth/v1/signup',{method:'POST',body:d});
   if(r&&r.access_token){setSession(r); await depoisDoLogin('🎉 Conta criada! Bem-vinda ao FitClub!');}
   else toast('Conta criada! Agora toque em Entrar 💜');
- }catch(e){toast('Não deu: '+e.message);}
+ }catch(e){toast('Não deu agora. Confira sua internet e tente de novo 💜');}
 };
 window.fitclubEntrarConta=async function(){
  const d=dadosConta(); if(!d)return; toast('Entrando… 💜');
  try{const r=await sb('/auth/v1/token?grant_type=password',{method:'POST',body:d});
-  setSession(r); await depoisDoLogin('💜 Você entrou! Conta conectada.');
+  setSession(r); await depoisDoLogin('💜 Você entrou! Bem-vinda!');
  }catch(e){toast('E-mail ou senha não conferem. Confira e tente de novo.');}
 };
 window.fitclubEsqueciSenha=async function(){
  const email=((document.getElementById('contaEmail')||{}).value||'').trim();
  if(!email.includes('@'))return toast('Coloque seu e-mail primeiro 💌');
  try{await sb('/auth/v1/recover',{method:'POST',body:{email,redirect_to:location.origin+location.pathname}});
-  toast('Enviamos um link para seu e-mail 📩');}catch(e){toast('Não deu: '+e.message);}
+  toast('Enviamos um link para seu e-mail 📩');}catch(e){toast('Não deu agora. Confira sua internet e tente de novo 💜');}
 };
 /* ---------- Match livre ---------- */
 function montarMatchLivre(){
@@ -3528,7 +3528,7 @@ window.enviarMsg=function(){
    body:{user_id:session.user.id,data:{to_user_id:chatAtual,t}}})
    .then(()=>sb('/rest/v1/community_notifications',{method:'POST',prefer:'return=minimal',
     body:{user_id:session.user.id,data:{to_user_id:chatAtual,tipo:'mensagem',txt:S.nome+' mandou uma mensagem 💬'}}}).catch(()=>{}))
-   .catch(e=>toast('Mensagem guardada no aparelho; servidor: '+e.message));
+   .catch(e=>toast('Mensagem guardada. Tente enviar de novo daqui a pouco 💬'));
   return;
  }
  if(_enviarMsg)_enviarMsg();
@@ -3551,7 +3551,7 @@ window.matchAcao=async function(id,gostou,superM){
      const mm=document.getElementById('matchModal'); if(mm)mm.classList.add('on');
     }else toast('💜 Interesse enviado! Se a pessoa também curtir, dá Match Fitness.');
    }
-  }catch(e){toast('Guardado no aparelho; servidor: '+e.message);}
+  }catch(e){toast('Guardado. Tente de novo daqui a pouco 💜');}
   if(typeof renderMatch==='function')renderMatch();
   return;
  }
@@ -3568,12 +3568,83 @@ window.denunciarSpam=function(alvo,tipo){
 window.fitclubExcluirContaServidor=async function(){
  if(!session)return false;
  try{await sb('/rest/v1/rpc/delete_my_fitclub_account',{method:'POST',body:{}}); setSession(null); return true;}
- catch(e){toast('Não deu para excluir no servidor: '+e.message); return false;}
+ catch(e){toast('Não deu para excluir agora. Tente de novo daqui a pouco.'); return false;}
 };
 document.addEventListener('DOMContentLoaded',()=>{montarConta(); montarMatchLivre();});
 montarConta(); montarMatchLivre();
 if(session){refreshSession().then(ok=>{if(ok)carregarDoServidor(); atualizarStatusConta();});}
 window.__fitclubV10={sb,carregarDoServidor,sincronizarEstado,get session(){return session}};
+})();
+
+/* FitClub v11 — abertura limpa, sem poluição e sem mensagem técnica.
+   Pedido da Franciele (prints 2026-12-28): a entrada estava poluída —
+   a foto de fundo tem texto embutido que brigava com a lista de vantagens,
+   e havia dois blocos de entrada (nome+botão e conta) um em cima do outro.
+   Agora: foto recortada só no casal (texto fora do quadro), logo, uma frase
+   curta e só a conta. Usuário não vê mensagem técnica. */
+(function(){
+'use strict';
+const css=document.createElement('style');
+css.textContent=`
+#splash .bg{opacity:.92;background-size:auto 142%!important;background-position:97% top!important}
+#splash .shade{background:linear-gradient(90deg,rgba(7,2,15,.96),rgba(7,2,15,.25) 42%,rgba(7,2,15,0) 70%),linear-gradient(180deg,rgba(7,2,15,.72),rgba(7,2,15,.18) 34%,rgba(7,2,15,.55) 62%,rgba(7,2,15,.97) 86%)}
+#splash .in{padding:22px 22px 34px}
+#splash .feat,#splash #nome,#splash .social{display:none!important}
+#splash .logo{font-size:54px;margin-top:6px}
+#splash .sublimpa{text-align:center;font-size:18px;font-weight:700;margin:4px 0 0;text-shadow:0 2px 12px #000}
+#splash .langbar{margin-bottom:2px}
+#splash .langbtn{padding:7px 14px;font-size:14px}
+#contaReal{margin-top:0!important;background:rgba(10,3,24,.88)!important;backdrop-filter:blur(10px)}
+#contaReal b{font-size:19px}
+#splash .v9aceite{margin-top:16px!important;font-size:12.5px;line-height:1.5}
+#splash .semconta{display:block;margin:14px auto 0;color:#c99aff;font-weight:700;font-size:15px;text-decoration:underline}
+`;
+document.head.appendChild(css);
+function limparAbertura(){
+ const splash=document.getElementById('splash'); if(!splash)return;
+ const inn=splash.querySelector('.in'); if(!inn)return;
+ /* frase curta, sem lista de vantagens */
+ const sub=inn.querySelector('p');
+ if(sub){sub.className='sublimpa';sub.removeAttribute('style');
+  const l=(window.S&&S.lang)||'pt';
+  sub.textContent=l==='en'?'The fitness social network':l==='es'?'La red social fitness':'A rede social fitness';}
+ /* esconde o bloco antigo de entrada (nome + botão + slogan) */
+ inn.querySelectorAll(':scope > button.btn').forEach(b=>b.style.display='none');
+ inn.querySelectorAll(':scope > p.small').forEach(p=>{if(!p.classList.contains('v9aceite'))p.style.display='none';});
+ /* conta é o único bloco; aceite logo depois dela */
+ const conta=document.getElementById('contaReal');
+ const aceite=inn.querySelector('.v9aceite');
+ if(conta){
+  const titulo=conta.querySelector('b');
+  const l=(window.S&&S.lang)||'pt';
+  if(titulo)titulo.textContent=l==='en'?'💜 Welcome to FitClub':l==='es'?'💜 Bienvenida a FitClub':'💜 Bem-vinda ao FitClub';
+  inn.appendChild(conta);
+  if(!conta.querySelector('.semconta')){
+   const sc=document.createElement('button');sc.className='semconta';sc.type='button';
+   sc.textContent=l==='en'?'Continue without an account':l==='es'?'Continuar sin cuenta':'Continuar sem conta';
+   sc.onclick=function(){if(typeof entrar==='function')entrar();};
+   conta.appendChild(sc);
+  }
+ }
+ if(aceite)inn.appendChild(aceite);
+ /* status da conta em linguagem simples, sem e-mail nem bastidor */
+ const st=document.getElementById('contaStatus');
+ if(st){
+  const l=(window.S&&S.lang)||'pt';
+  const conectada=/conectada|connected/i.test(st.textContent||'');
+  st.textContent=conectada
+   ?(l==='en'?'You are already signed in 💜':l==='es'?'Ya iniciaste sesión 💜':'Você já está conectada 💜')
+   :(l==='en'?'Sign in or create your account to join.':l==='es'?'Entra o crea tu cuenta para participar.':'Entre ou crie sua conta para participar.');
+ }
+}
+limparAbertura();
+document.addEventListener('DOMContentLoaded',limparAbertura);
+/* a conta é montada por outra camada; garante a limpeza quando ela aparecer */
+let tentativas=0;
+const vigia=setInterval(()=>{limparAbertura();if(++tentativas>20)clearInterval(vigia);},400);
+const _setLang=window.setLang;
+if(typeof _setLang==='function'){window.setLang=function(l){_setLang(l);limparAbertura();};}
+window.__fitclubV11={limparAbertura};
 })();
 
 </script></body></html>
