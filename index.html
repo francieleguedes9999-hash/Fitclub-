@@ -734,16 +734,15 @@ VIEWS.cadastro=function(){
  '<button class="btn" onclick="doRegister()">Criar Conta</button>'+
  '<div class="center muted small">ou continue com:</div>'+
  '<button class="btn soft" onclick="socialLogin(\'Google\')">Continuar com Google</button>'+
- '<button class="btn soft" onclick="socialLogin(\'Apple\')">Continuar com Apple</button>'+
  '<p class="center">Já tem uma conta? <button style="color:var(--magenta);font-weight:800;padding:8px" onclick="go(\'entrar\')">Entrar</button></p>'};
-function socialLogin(p){sheet('<h2 style="margin-top:0">Entrar com '+p+'</h2><p class="muted">Por aqui, entre com seu nome e e-mail — é rapidinho, menos de um minuto. 💜</p><button class="btn" onclick="closeModal();go(\'cadastro\')">Criar conta</button>')}
+function socialLogin(p){if(p!=="Google")return;if(window.FitClubSupabase&&FitClubSupabase.signInGoogle)FitClubSupabase.signInGoogle();else toast("Entre com seu e-mail, é rapidinho. 💜")}
 function doRegister(){
  var name=document.getElementById("r-name").value.trim(),email=document.getElementById("r-email").value.trim(),
  pass=document.getElementById("r-pass").value,pass2=document.getElementById("r-pass2").value,
  birth=document.getElementById("r-birth").value,terms=document.getElementById("r-terms").checked;
  if(name.length<2)return toast("Conta pra gente seu nome? 💜");
  if(email.indexOf("@")<1)return toast("Confira seu e-mail, por favor? 💜");
- if(pass.length<4)return toast("Sua senha precisa de pelo menos 6 letras ou números. 🔒");
+ if(pass.length<6)return toast("Sua senha precisa de pelo menos 6 letras ou números. 🔒");
  if(pass!==pass2)return toast("As senhas ficaram diferentes. Confira com calma e tente de novo. 💜");
  if(!terms)return toast("Para continuar, aceite os Termos de Uso. 💜");
  S.user={name:name,email:email,sex:regSex,birth:birth,createdAt:todayKey()}; /* senha não é guardada */
@@ -754,7 +753,6 @@ VIEWS.entrar=function(){
  '<label>Senha</label><input id="l-pass" type="password" placeholder="Sua senha">'+
  '<button class="btn" onclick="doLogin()">Entrar</button>'+
  '<button class="btn soft" onclick="socialLogin(\'Google\')">Continuar com Google</button>'+
- '<button class="btn soft" onclick="socialLogin(\'Apple\')">Continuar com Apple</button>'+
  '<p class="center"><button style="color:var(--magenta);font-weight:700;padding:8px" onclick="forgotPass()">Esqueci minha senha</button></p>'+
  '<p class="center">Ainda não tem conta? <button style="color:var(--magenta);font-weight:800;padding:8px" onclick="go(\'cadastro\')">Criar conta</button></p>'};
 function forgotPass(){sheet('<h2 style="margin-top:0">Recuperar senha</h2><p class="muted">Escreva seu e-mail e a gente te ajuda a entrar de novo. 💜</p>')}
@@ -1394,7 +1392,9 @@ VIEWS.perfil=function(){
 function setProfilePhoto(input){if(!input.files[0])return;shrinkImage(input.files[0],function(src){S.profilePhoto=src;save();render();toast("Foto de perfil atualizada! Ficou ótima 📸")})}
 function exportData(){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:"application/json"}));
  a.download="fitclub-meus-dados.json";a.click();toast("Cópia dos seus dados pronta! 💜")}
-function logout(){confirmBox("Sair da conta?","Você volta para a tela inicial. Seus dados continuam guardados para você entrar de novo.","Sair",function(){tab="inicio";go("splash")})}
+function logout(){confirmBox("Sair da conta?","Você volta para a tela inicial. Seus dados continuam guardados para você entrar de novo.","Sair",function(){
+ var done=function(){S.user=null;save();tab="inicio";go("splash")};
+ if(window.FitClubSupabase&&FitClubSupabase.signOut)FitClubSupabase.signOut().then(done).catch(done);else done()})}
 VIEWS.lembretes=function(){
  var items=[["treino","Horário de treino"],["agua","Beber água"],["jejum","Início e fim do jejum"],["foto","Foto de evolução semanal"],["meta","Metas diárias"]];
  return topbar("Lembretes","mais")+'<div class="card">'+items.map(function(i){
@@ -1536,8 +1536,7 @@ VIEWS.cadastro=function(){
  +'<button class="btn" onclick="doRegister2()">Criar Conta</button>'
  +'<div class="center muted small">ou continue com:</div><div class="socialrow">'
  +'<button class="g" aria-label="Continuar com Google" onclick="socialLogin(\'Google\')">G</button>'
- +'<button class="a" aria-label="Continuar com Apple" onclick="socialLogin(\'Apple\')">●</button>'
- +'<button class="f" aria-label="Continuar com Facebook" onclick="socialLogin(\'Facebook\')">f</button></div>'
+ +'</div>'
  +'<p class="center">Já tem uma conta? <button style="color:var(--magenta);font-weight:800;padding:8px" onclick="go(\'entrar\')">Entrar</button></p>'};
 function doRegister2(){var h=parseFloat(document.getElementById("r-height").value),
  w=parseFloat(document.getElementById("r-weight").value);
@@ -3005,7 +3004,7 @@ function regNext(){regCapture();
   if((regData["r-name"]||"").trim().length<2)return toast("Conta pra gente seu nome? 💜");
   if((regData["r-email"]||"").indexOf("@")<1)return toast("Confira seu e-mail, por favor? 💜")}
  if(regStep===1){
-  if((regData["r-pass"]||"").length<4)return toast("Sua senha precisa de pelo menos 6 letras ou números. 🔒");
+  if((regData["r-pass"]||"").length<6)return toast("Sua senha precisa de pelo menos 6 letras ou números. 🔒");
   if(regData["r-pass"]!==regData["r-pass2"])return toast("As senhas ficaram diferentes. Confira com calma e tente de novo. 💜")}
  regStep=Math.min(3,regStep+1);render();window.scrollTo(0,0)}
 function regBack(){regCapture();if(regStep>0){regStep--;render()}else go("splash")}
@@ -3041,8 +3040,7 @@ VIEWS.cadastro=function(){
   +'<label style="display:flex;gap:10px;align-items:flex-start;margin-top:18px"><input id="r-terms" type="checkbox" style="width:26px;height:26px;flex:none"> <span>Li e aceito os Termos de Uso e a Política de Privacidade</span></label>'
   +'<div class="center muted small" style="margin-top:16px">ou continue com:</div><div class="socialrow">'
   +'<button class="g" style="width:auto;border-radius:999px;padding:0 18px;font-size:.95rem" aria-label="Continuar com Google" onclick="socialLogin(\'Google\')">Google</button>'
-  +'<button class="a" style="width:auto;border-radius:999px;padding:0 18px;font-size:.95rem" aria-label="Continuar com Apple" onclick="socialLogin(\'Apple\')">Apple</button>'
-  +'<button class="f" style="width:auto;border-radius:999px;padding:0 18px;font-size:.95rem" aria-label="Continuar com Facebook" onclick="socialLogin(\'Facebook\')">Facebook</button></div>';
+  +'</div>';
  return '<div class="topbar"><button class="back" aria-label="Voltar" onclick="regBack()">‹</button>'
  +'<div class="grow"><div class="bar" style="margin:0"><i style="width:'+((regStep+1)/4*100)+'%"></i></div></div>'
  +'<span class="muted small">'+(regStep+1)+' de 4</span></div>'
@@ -6886,6 +6884,16 @@ window.FitClubSupabase=(function(){
  api.signInGuest=async function(){
   var d=await req("/auth/v1/signup",{method:"POST",body:{data:{guest:true}}});
   if(d&&d.access_token)saveSession(d);return d};
+ api.signInGoogle=async function(){
+  try{
+   var r=await fetch(URL_SB+"/auth/v1/settings",{headers:headers()});
+   var cfg=r.ok?await r.json():null;
+   if(cfg&&cfg.external&&cfg.external.google){
+    var back=location.origin+location.pathname;
+    location.href=URL_SB+"/auth/v1/authorize?provider=google&redirect_to="+encodeURIComponent(back);
+    return}
+   toast("O Google ainda não está liberado aqui. Entre com seu e-mail, é rapidinho. 💜");
+  }catch(e){toast("Sem internet agora. Tente entrar com seu e-mail. 💜")}};
  api.recover=async function(email){
   return req("/auth/v1/recover",{method:"POST",body:{email:email}})};
  api.signOut=async function(){
@@ -7066,6 +7074,7 @@ function fcSbSyncNow(){
  .catch(function(e){toast(window.FitClubSupabase.friendly(e));render()})}
 function fcSbSignOut(){
  window.FitClubSupabase.signOut().then(function(){
+  S.user=null;save();tab="inicio";go("splash");
   toast("Você saiu da conta. Até logo! 💜");render()})}
 function fcSbAfterAuth(){
  var sb=window.FitClubSupabase;
@@ -7077,13 +7086,9 @@ function fcSbGuest(){
   if(!S.user)S.user={name:"Convidado",email:"",sex:"outro",birth:"",
    createdAt:todayKey(),guest:true};
   save();toast("Bem-vindo! Você entrou como convidado. 💜");
-  return fcSbAfterAuth()})
- .catch(function(e){
-  if(!S.user)S.user={name:"Convidado",email:"",sex:"outro",birth:"",
-   createdAt:todayKey(),guest:true};
-  save();toast(sb.friendly(e))})
- .then(function(){
-  if(!S.profile)startQuiz();else{tab="inicio";go("home")}render()})}
+  return fcSbAfterAuth().then(function(){
+   if(!S.profile)startQuiz();else{tab="inicio";go("home")}render()})})
+ .catch(function(e){toast(sb.friendly(e));render()})}
 function fcSbRecover(){
  var el=document.getElementById("l-email")||document.getElementById("rc-email");
  var email=el?el.value.trim():"";
@@ -7115,8 +7120,7 @@ doRegister3=function(){regCapture();
   regData["r-pass"]="";regData["r-pass2"]="";
   if(/already registered|already exists/i.test(String(e.message))){
    toast("Esse e-mail já tem conta. Toque em Entrar para continuar. 💜");go("entrar");return}
-  _doRegister3Sb();
-  toast(sb.friendly(e)+" Mas você pode continuar por aqui. 💜")})};
+  toast(sb.friendly(e))})};
 
 /* Entrar: conta real no Supabase, com reserva local offline */
 var _doLoginSb=doLogin;
@@ -7138,11 +7142,7 @@ doLogin=function(){
   if(!S.profile){startQuiz();return}
   tab="inicio";go("home");
   toast("Olá, "+(S.user.name||"").split(" ")[0]+"! Que bom te ver de novo 💜")})
- .catch(function(e){
-  if(S.user&&S.user.email&&S.user.email.toLowerCase()===email.toLowerCase()){
-   toast(sb.friendly(e)+" Entrando com o que já está salvo aqui. 💜");
-   _doLoginSb()}
-  else toast(sb.friendly(e))})};
+ .catch(function(e){toast(sb.friendly(e))})};
 forgotPass=function(){fcSbRecover()};
 
 /* Botão convidado + estado da nuvem nas telas de entrada */
@@ -10800,8 +10800,12 @@ function sbReq(path,opts){opts=opts||{};var sess=null;try{sess=JSON.parse(localS
    +'<label>Repita a nova senha</label><input id="fc-newpass2" type="password" autocomplete="new-password">'
    +'<button class="btn" onclick="fcSetNewPass()">Salvar nova senha ✓</button>');
   }else{
+   if(u&&u.email&&(!S.user||!S.user.email||S.user.email.toLowerCase()!==u.email.toLowerCase())){
+    S.user={name:(u.user_metadata&&(u.user_metadata.full_name||u.user_metadata.name))||u.email.split("@")[0],
+     email:u.email,sex:(S.user&&S.user.sex)||"outro",birth:(S.user&&S.user.birth)||"",createdAt:todayKey()};save()}
    toast("Pronto! Você já entrou ✓");
-   if(typeof fcSbAfterAuth==="function")fcSbAfterAuth().then(function(){render()});
+   var done=function(){if(!S.profile)startQuiz();else{tab="inicio";go("redeSocial")}render()};
+   if(typeof fcSbAfterAuth==="function")fcSbAfterAuth().then(done);else done();
   }
  }).catch(function(e){toast("Esse link já foi usado ou venceu. Peça um novo em Entrar, em “Esqueci minha senha”. 💜")});
 })();
@@ -11139,8 +11143,8 @@ window.fcCloseDrawer=function(){var d=document.getElementById("fc-drawer");
 window.fcDrawerGo=function(v){fcCloseDrawer();go(v)};
 window.fcLogoutVisible=function(){fcCloseDrawer();
  confirmBox("Sair da conta?","Você volta para a tela inicial. Seus dados continuam guardados para você entrar de novo.","Sair",function(){
-  try{if(window.FitClubSupabase&&FitClubSupabase.signOut)FitClubSupabase.signOut()}catch(e){}
-  tab="inicio";go("splash");toast("Você saiu da conta. Até logo! 💜")})};
+  var done=function(){S.user=null;save();tab="inicio";go("splash");toast("Você saiu da conta. Até logo! 💜")};
+  if(window.FitClubSupabase&&FitClubSupabase.signOut)FitClubSupabase.signOut().then(done).catch(done);else done()})};
 function syncChrome(){buildChrome();
  document.body.classList.toggle("fc-has-chrome",logged());
  if(!logged()){fcCloseDrawer();
