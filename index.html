@@ -571,6 +571,40 @@ function fcSafeDelta(p,tdee,bmr,dir,desired,capMax){
  var real=dir==="perder"?Math.max(0,tdee-daily):dir==="ganhar"?Math.max(0,daily-tdee):0;
  return{cap:cap,floor:floor,daily:daily,applied:Math.round(real),
   capped:(desired||0)>real+1,kgWeek:real*7/7700,kgMonth:real*30/7700}}
+function fcPaceOptions(p,tdee,bmr,dir,desired,capMax,diffKg){
+ var safe=fcSafeDelta(p,tdee,bmr,dir,desired,capMax);
+ function opt(id,label,delta,daily){
+  daily=Math.max(800,Math.round(daily/10)*10);
+  var real=dir==="perder"?Math.max(0,tdee-daily):dir==="ganhar"?Math.max(0,daily-tdee):0;
+  var kgMonth=real*30/7700;
+  var weeks=diffKg&&real>0?Math.ceil(Math.abs(diffKg)*7700/(real*7)):0;
+  var low=dir==="perder"&&daily<safe.floor;
+  var veryLow=dir==="perder"&&daily<(p.sex==="masculino"?1400:1200);
+  return{id:id,label:label,kcal:daily,delta:Math.round(real),kgMonth:Math.round(kgMonth*10)/10,
+   weeks:weeks,months:weeks?Math.round(weeks/4.33*10)/10:0,low:low,veryLow:veryLow,
+   warning:veryLow?"⚠️ Muito baixo: pode dar fome, fraqueza, queda de cabelo e perda de músculo. Se escolher, faça acompanhamento de saúde."
+    :low?"⚠️ Abaixo do piso seguro ("+safe.floor+" kcal): ritmo forte, exige atenção à fome, energia e proteína."
+    :dir==="ganhar"&&real>500?"⚠️ Superávit alto: pode ganhar gordura junto com o músculo.":""}}
+ if(dir==="manter"||!desired)return[opt("seguro","Seguro",0,tdee),opt("moderado","Moderado",0,tdee),opt("rapido","Rápido",0,tdee)];
+ var modCap=dir==="perder"?Math.min(900,Math.round(tdee*0.35),Math.round((p.weight||70)*11))
+  :Math.min(500,Math.round((p.weight||70)*6));
+ var modDelta=Math.min(desired,Math.max(safe.applied,modCap));
+ var modDaily=dir==="perder"?tdee-modDelta:tdee+modDelta;
+ var modFloor=Math.max(p.sex==="masculino"?1400:1200,Math.round(bmr)-200);
+ if(dir==="perder"&&modDaily<modFloor)modDaily=modFloor;
+ var fastDaily=dir==="perder"?tdee-desired:tdee+desired;
+ return[opt("seguro","Seguro",safe.applied,safe.daily),
+  opt("moderado","Moderado",modDelta,modDaily),
+  opt("rapido","Rápido — do seu jeito",desired,fastDaily)]}
+function fcPacePick(options,pace){
+ return options.filter(function(o){return o.id===pace})[0]||options[0]}
+function fcPaceCardsHTML(options,current,onclickName){
+ return '<div style="display:grid;gap:10px;margin:12px 0">'+options.map(function(o){
+  var on=o.id===current;
+  return '<button class="card tap" aria-pressed="'+on+'" style="text-align:left;margin:0;'+(on?"border-color:var(--magenta);background:linear-gradient(160deg,#3b0764,#1e0f42)":"")+'" onclick="'+onclickName+'(\''+o.id+'\')">'
+  +'<b>'+(on?"✓ ":"○ ")+o.label+' · '+fmt(o.kcal)+' kcal/dia</b>'
+  +'<div class="muted small">'+(o.delta?("~"+String(o.kgMonth).replace(".",",")+" kg/mês"+(o.weeks?" · meta em ~"+o.weeks+" semanas (~"+String(o.months).replace(".",",")+" meses)":"")):"manutenção")
+  +(o.warning?'<br><span style="color:var(--gold)">'+o.warning+'</span>':"")+'</div></button>'}).join("")+'</div>'}
 function computeTargets(p){
  var age=ageOf(p.birth),bmr=p.sex==="masculino"?10*p.weight+6.25*p.height-5*age+5:10*p.weight+6.25*p.height-5*age-161;
  var factor=p.days<=2?1.375:p.days===3?1.45:p.days===4?1.5:p.days===5?1.55:1.65;
@@ -580,7 +614,11 @@ function computeTargets(p){
  var dir=p.goal==="massa"?"ganhar":(p.goal==="emagrecer"||p.goal==="definir")?"perder":"manter";
  var desired=diff!==0?Math.abs(diff)*7700/(weeks*7)
   :(dir==="perder"?(p.goal==="definir"?250:450):dir==="ganhar"?250:0);
- var sd=fcSafeDelta(p,tdee,bmr,dir,desired,p.goal==="definir"?300:600);
+ var paceOptions=fcPaceOptions(p,tdee,bmr,dir,desired,p.goal==="definir"?300:600,diff);
+ var pace=p.pace||"seguro";
+ var chosen=fcPacePick(paceOptions,pace);pace=chosen.id;
+ var sd={daily:chosen.kcal,applied:chosen.delta,cap:paceOptions[0].delta,floor:fcSafeFloor(p,bmr),
+  capped:desired>chosen.delta+1,kgWeek:chosen.delta*7/7700,kgMonth:chosen.kgMonth};
  var kcal=sd.daily;
  var protein=Math.round(p.weight*(p.goal==="massa"?2.0:1.9));
  var fat=Math.round(kcal*0.25/9),carbs=Math.max(50,Math.round((kcal-protein*4-fat*9)/4));
@@ -593,6 +631,7 @@ function computeTargets(p){
   desiredDelta:Math.round(desired),appliedDelta:sd.applied,capDelta:sd.cap,
   floorKcal:sd.floor,capped:sd.capped,
   requestedKcal:Math.round(dir==="perder"?tdee-desired:dir==="ganhar"?tdee+desired:tdee),
+  pace:pace,paceOptions:paceOptions,paceWarning:chosen.warning,paceLow:chosen.low,paceVeryLow:chosen.veryLow,
   fastingBlocked:(p.conditions||[]).some(function(c){return["gravidez","diabetes","pressao"].indexOf(c)>=0})}}
 var SPLITS={
  2:[["Corpo todo A",["Pernas","Peito","Costas","Ombros","Abdômen"]],["Corpo todo B",["Glúteos","Costas","Peito","Bíceps","Tríceps"]]],
@@ -708,6 +747,7 @@ var QUIZ=[
  {key:"goal",title:"O que você mais quer agora? 💜",sub:"Escolha o que combina com você hoje. Dá para mudar depois, sem problema.",opts:[["emagrecer","Emagrecer","Perder peso com saúde, no seu ritmo"],["massa","Ganhar massa","Ficar mais forte e com mais músculo"],["definir","Definir o corpo","Perder gordura e manter o músculo"]]},
  {key:"body",title:"Conta pra gente de você",sub:"É só para montar seu plano do seu tamanho. Sem julgamento, combinado? 💜",fields:[["weight","Quanto você pesa hoje? (kg)","number","70"],["height","Qual é a sua altura? (cm)","number","165"],["targetWeight","A que peso você quer chegar? (kg)","number","62"]]},
  {key:"deadlineWeeks",title:"Em quanto tempo você quer chegar lá?",sub:"Sem pressa e sem cobrança: escolha o ritmo que cabe na sua vida.",opts:[[8,"2 meses","um ritmo mais rápido"],[12,"3 meses","um ritmo equilibrado"],[24,"6 meses","um ritmo tranquilo"],[48,"1 ano","bem sem pressa"]]},
+ {key:"pace",title:"Qual ritmo você quer?",sub:"O plano se adequa à sua meta e ao seu prazo. Você escolhe: rápido mostra as calorias necessárias para chegar no prazo, com aviso se ficar muito baixo.",opts:[["rapido","Rápido — do meu jeito","meta no prazo que eu escolhi, mesmo se as calorias ficarem baixas"],["moderado","Moderado","meio do caminho, mais rápido que o seguro"],["seguro","Seguro","ritmo tranquilo e sustentável"]]},
  {key:"place",title:"Onde você vai treinar?",sub:"Onde for mais fácil para você manter a rotina.",opts:[["academia","Na academia","Com máquinas e pesos"],["casa","Em casa","Com ou sem equipamentos"]]},
  {key:"equipment",title:"O que você tem em casa para treinar?",sub:"Não tem nada? Sem problema, a gente monta só com o peso do corpo.",opts:[["nenhum","Nada por enquanto","Só o peso do corpo"],["basico","Algumas coisas","Halteres, elástico ou garrafas"],["completo","Bastante coisa","Quase uma academia em casa"]],skip:function(q){return q.place==="academia"}},
  {key:"days",title:"Quantos dias por semana você consegue treinar?",sub:"Pouco e sempre vale mais que muito e parar. Escolha o que cabe na sua semana.",opts:[[2,"2 dias","para começar leve"],[3,"3 dias","um bom começo"],[4,"4 dias","ritmo firme"],[5,"5 dias","para quem já tem rotina"],[6,"6 dias","quase todo dia"]]},
@@ -717,7 +757,7 @@ var QUIZ=[
  {key:"conditions",title:"Você tem alguma condição de saúde?",sub:"Isso ajuda a gente a cuidar de você com segurança. Pode marcar mais de uma.",multi:true,opts:[["nenhuma","Nenhuma",""],["gravidez","Estou grávida",""],["diabetes","Diabetes",""],["pressao","Pressão alta",""],["joelho","Dor no joelho ou na coluna",""]]},
  {key:"diet",title:"Tem algo que você não come?",sub:"Assim seu plano de comida respeita o seu jeito de comer.",opts:[["nenhuma","Como de tudo",""],["vegetariana","Sou vegetariana(o)",""],["semlactose","Não posso com lactose",""],["semgluten","Não posso com glúten",""]]},
  {key:"foodLikes",title:"O que você gosta de comer? 🍽️",sub:"Pode marcar quantas quiser. Sua dieta vai dar preferência para essas comidas.",multi:true,opts:[["tudo","Como de tudo",""],["arroz","Arroz",""],["feijao","Feijão",""],["frango","Frango",""],["carne","Carne",""],["peixe","Peixe",""],["atum","Atum",""],["ovo","Ovo",""],["tapioca","Tapioca",""],["cuscuz","Cuscuz",""],["pao","Pão",""],["queijo","Queijo",""],["leite","Leite",""],["iogurte","Iogurte",""],["aveia","Aveia",""],["banana","Banana",""],["maca","Maçã",""],["laranja","Laranja",""],["mamao","Mamão",""],["morango","Morango",""],["manga","Manga",""],["abacate","Abacate",""],["batata-doce","Batata-doce",""],["batata","Batata",""],["mandioca","Mandioca / macaxeira",""],["macarrao","Macarrão",""],["pizza","Pizza",""],["hamburguer","Hambúrguer",""],["salada","Salada",""],["legumes","Legumes",""],["sopa","Sopa",""],["acai","Açaí",""],["castanhas","Castanhas / amendoim",""],["whey","Whey",""],["cafe","Café",""],["suco","Suco",""],["chocolate","Chocolate",""],["pipoca","Pipoca",""],["granola","Granola",""],["quinoa","Quinoa",""],["lentilha","Lentilha",""]]}];
-function startQuiz(){var old=S.profile||{};Q={goal:old.goal||"emagrecer",weight:old.weight||70,height:old.height||165,targetWeight:old.targetWeight||62,deadlineWeeks:old.deadlineWeeks||12,place:old.place||"academia",equipment:old.equipment||"completo",days:old.days||4,minutes:old.minutes||60,level:old.level||"iniciante",focus:(old.focuses&&old.focuses.length?old.focuses.slice():(old.focus?[old.focus]:["geral"])),conditions:(old.conditions||[]).slice(),diet:old.diet||"nenhuma",foodLikes:((old.foodLikes&&old.foodLikes.length?old.foodLikes:((S.mealPrefs&&S.mealPrefs.likes)||[]))).slice()};qStep=0;go("quiz")}
+function startQuiz(){var old=S.profile||{};Q={goal:old.goal||"emagrecer",weight:old.weight||70,height:old.height||165,targetWeight:old.targetWeight||62,deadlineWeeks:old.deadlineWeeks||12,pace:old.pace||"moderado",place:old.place||"academia",equipment:old.equipment||"completo",days:old.days||4,minutes:old.minutes||60,level:old.level||"iniciante",focus:(old.focuses&&old.focuses.length?old.focuses.slice():(old.focus?[old.focus]:["geral"])),conditions:(old.conditions||[]).slice(),diet:old.diet||"nenhuma",foodLikes:((old.foodLikes&&old.foodLikes.length?old.foodLikes:((S.mealPrefs&&S.mealPrefs.likes)||[]))).slice()};qStep=0;go("quiz")}
 VIEWS.quiz=function(){
  var steps=QUIZ.filter(function(s){return!(s.skip&&s.skip(Q))});
  if(qStep>=steps.length)qStep=steps.length-1;
@@ -757,6 +797,8 @@ function finishQuiz(){
  if(S.mealPlan&&typeof generateMealPlan==="function")try{generateMealPlan(true,true)}catch(e){}
  if(!S.weights.length)S.weights.push({date:todayKey(),kg:Q.weight});
  save();tab="inicio";go("planoResumo")}
+window.fcSetPace=function(pace){if(!S.profile)return;S.profile.pace=pace;save();render();
+ toast("Ritmo "+({rapido:"rápido",moderado:"moderado",seguro:"seguro"}[pace]||pace)+" escolhido ✓")};
 VIEWS.planoResumo=function(){
  var p=S.profile,t=computeTargets(p),goalName={emagrecer:"Emagrecer",massa:"Ganhar massa",definir:"Definir"}[p.goal];
  return '<div class="center">'+crownSVG()+'<h1>Seu plano está pronto!</h1><p class="muted">Objetivo: <b style="color:#fff">'+goalName+'</b> · '+p.weight+' kg → '+p.targetWeight+' kg</p></div>'+
@@ -764,12 +806,13 @@ VIEWS.planoResumo=function(){
  '<div class="listitem"><span>Meta por semana</span><b>'+(t.safePerWeek>0?"+":"")+t.safePerWeek.toFixed(2).replace(".",",")+' kg</b></div>'+
  '<div class="listitem"><span>Meta por mês</span><b>'+(t.perMonth>0?"+":"")+t.perMonth.toFixed(1).replace(".",",")+' kg</b></div>'+
  '<div class="listitem"><span>Prazo escolhido</span><b>'+p.deadlineWeeks+' semanas</b></div>'+
- (t.capped&&t.diff!==0?'<p class="small" style="color:var(--gold)">Sua meta no prazo escolhido pediria cerca de '+fmt(t.requestedKcal)+' kcal/dia — pouco demais para fazer com saúde, então o plano não promete isso. Com o ritmo seguro, leva cerca de '+t.realisticWeeks+' semanas (~'+String(t.realisticMonths).replace(".",",")+' meses), sem promessa de resultado garantido.</p>':"")+
+ (t.diff!==0?'<p class="small">Para sua meta no prazo escolhido, o necessário é cerca de <b style="color:#fff">'+fmt(t.requestedKcal)+' kcal/dia</b>. Escolha o ritmo que você quer:</p>'+fcPaceCardsHTML(t.paceOptions,t.pace,"fcSetPace")+(t.paceWarning?'<p class="small" style="color:var(--gold)">'+t.paceWarning+' A escolha é sua — o plano não bloqueia sua meta.</p>':""):"")+
  '<div class="listitem"><span>Treino</span><b>'+p.days+'x por semana · '+S.plan.sets+' séries por exercício</b></div>'+
  '<div class="listitem"><span>Seu gasto estimado</span><b>~'+fmt(t.tdee)+' kcal/dia</b></div>'+
- '<div class="listitem"><span>'+(t.appliedDelta&&p.goal==="massa"?"Superávit seguro":t.appliedDelta?"Déficit seguro":"Calorias")+'</span><b>'+(t.appliedDelta?fmt(t.appliedDelta)+" kcal/dia":"na manutenção")+'</b></div>'+
+ '<div class="listitem"><span>'+(t.appliedDelta&&p.goal==="massa"?"Superávit do ritmo escolhido":t.appliedDelta?"Déficit do ritmo escolhido":"Calorias")+'</span><b>'+(t.appliedDelta?fmt(t.appliedDelta)+" kcal/dia":"na manutenção")+'</b></div>'+
  '<div class="listitem"><span>Calorias por dia</span><b>'+fmt(t.kcal)+' kcal</b></div>'+
- '<div class="listitem"><span>Piso seguro do plano</span><b>nunca abaixo de '+fmt(t.floorKcal)+' kcal/dia</b></div>'+
+ '<div class="listitem"><span>Ritmo escolhido</span><b>'+({rapido:"Rápido — do seu jeito",moderado:"Moderado",seguro:"Seguro"}[t.pace]||t.pace)+'</b></div>'+
+ '<div class="listitem"><span>Piso seguro (referência)</span><b>'+fmt(t.floorKcal)+' kcal/dia</b></div>'+
  '<div class="listitem"><span>Água por dia</span><b>'+fmt(t.water)+' ml</b></div>'+
  '<div class="listitem"><span>Passos por dia</span><b>'+fmt(t.steps)+'</b></div>'+
  '<div class="listitem"><span>Jejum intermitente</span><b>'+(t.fastingBlocked?"Bloqueado por segurança":"Liberado (opcional)")+'</b></div></div>'+
@@ -8397,11 +8440,14 @@ function fcDietDefaults(){
  var kg=Math.abs((p.targetWeight||currentWeight())-currentWeight());
  return{duration:30,dir:dir,kg:kg>=1?Math.round(kg*10)/10:3};
 }
-function fcDietCalc(duration,dir,kg){
+function fcDietCalc(duration,dir,kg,pace){
  var p=Object.assign({},S.profile);p.weight=currentWeight();
  var t=computeTargets(p);
  var desired=dir==="manter"?0:kg*7700/duration;
- var sd=fcSafeDelta(p,t.tdee,t.bmr,dir,desired,600);
+ var paceOptions=fcPaceOptions(p,t.tdee,t.bmr,dir,desired,600,dir==="perder"?-kg:kg);
+ var chosen=fcPacePick(paceOptions,pace||p.pace||"seguro");
+ var sd={daily:chosen.kcal,applied:chosen.delta,cap:paceOptions[0].delta,floor:fcSafeFloor(p,t.bmr),
+  capped:desired>chosen.delta+1,kgMonth:chosen.kgMonth};
  var daily=sd.daily,realDelta=sd.applied;
  var expected=realDelta*duration/7700;
  var realisticDays=dir==="manter"||!realDelta?0:Math.ceil(kg*7700/realDelta);
@@ -8416,6 +8462,7 @@ function fcDietCalc(duration,dir,kg){
   kgMonth:Math.round(sd.kgMonth*10)/10,realisticDays:realisticDays,
   realisticMonths:realisticDays?Math.round(realisticDays/30*10)/10:0,
   requestedKcal:Math.round(dir==="perder"?t.tdee-desired:dir==="ganhar"?t.tdee+desired:t.tdee),
+  pace:chosen.id,paceOptions:paceOptions,paceWarning:chosen.warning,paceLow:chosen.low,paceVeryLow:chosen.veryLow,
   capped:sd.capped};
 }
 function fcDietRecipe(goalKey,seed,di,mi){
@@ -8454,6 +8501,7 @@ window.fcDietGenerate=function(){
  var duration=+document.getElementById("diet-duration").value;
  var dir=document.getElementById("diet-dir").value;
  var kg=parseFloat(String(document.getElementById("diet-kg").value).replace(",","."))||0;
+ var pace=(document.getElementById("diet-pace")||{}).value||(S.profile&&S.profile.pace)||"moderado";
  if(dir!=="manter"&&(kg<=0||kg>80))return toast("Digite quantos kg você quer "+(dir==="perder"?"perder":"ganhar")+".");
  if(S.dietPlan&&todayKey()>S.dietPlan.endDate){
   S.dietHistory.push({startDate:S.dietPlan.startDate,endDate:S.dietPlan.endDate,
@@ -8461,7 +8509,7 @@ window.fcDietGenerate=function(){
    startWeight:S.dietPlan.startWeight,endWeight:currentWeight(),
    dailyKcal:S.dietPlan.dailyKcal});
  }
- var calc=fcDietCalc(duration,dir,kg);
+ var calc=fcDietCalc(duration,dir,kg,pace);
  var seed=(S.dietPlan&&S.dietPlan.seed?S.dietPlan.seed:0)+1;
  var goalKey=dir==="ganhar"?"engordar":dir==="manter"?"manter":"emagrecer";
  var start=todayKey();
@@ -8473,7 +8521,7 @@ window.fcDietGenerate=function(){
   periodKcal:calc.periodKcal,expectedKg:calc.expectedKg,
   floorKcal:calc.floorKcal,appliedDelta:calc.appliedDelta,kgMonth:calc.kgMonth,
   realisticDays:calc.realisticDays,realisticMonths:calc.realisticMonths,
-  requestedKcal:calc.requestedKcal,
+  requestedKcal:calc.requestedKcal,pace:calc.pace,paceWarning:calc.paceWarning,
   protein:calc.protein,carbs:calc.carbs,fat:calc.fat,water:calc.water,
   capped:calc.capped,goalKey:goalKey,adjustment:0,
   days:fcDietBuildDays(start,duration,calc.dailyKcal,seed,goalKey,0)};
@@ -8560,8 +8608,8 @@ window.fcDietApplyAdjust=function(){
  var plan=S.dietPlan,a=fcDietAdjustment(plan);
  if(!a||!a.adj)return toast("Está tudo certinho por agora. 💜");
  var todayIdx=clamp(fcDietElapsed(plan),0,plan.duration-1);
- plan.dailyKcal=Math.max(plan.floorKcal||1400,(plan.tdee||plan.dailyKcal)-600,
-  Math.min((plan.tdee||plan.dailyKcal)+300,plan.dailyKcal+a.adj));
+ var minKcal=plan.pace==="rapido"?1000:plan.pace==="moderado"?1200:(plan.floorKcal||1400);
+ plan.dailyKcal=Math.max(minKcal,Math.min((plan.tdee||plan.dailyKcal)+500,plan.dailyKcal+a.adj));
  plan.monthlyKcal=plan.dailyKcal*30;
  plan.periodKcal=plan.dailyKcal*plan.duration;
  plan.adjustment=(plan.adjustment||0)+a.adj;
@@ -8578,29 +8626,46 @@ window.fcDietNewWeight=function(){
  S.weights.sort(function(a,b){return a.date<b.date?-1:1});
  save();render();toast("Peso novo registrado: "+kgBR(v)+" kg ✓");
 };
+window.fcDietDraft=function(){
+ var g=function(id){return document.getElementById(id)};
+ window._dietDraft={duration:+(g("diet-duration")||{}).value||30,
+  dir:(g("diet-dir")||{}).value||"perder",
+  kg:parseFloat(String((g("diet-kg")||{}).value||"3").replace(",","."))||3,
+  pace:(g("diet-pace")||{}).value||"moderado"};
+ render()};
+window.fcDietSetPace=function(pace){
+ var g=function(id){return document.getElementById(id)};
+ window._dietDraft={duration:+(g("diet-duration")||{}).value||30,
+  dir:(g("diet-dir")||{}).value||"perder",
+  kg:parseFloat(String((g("diet-kg")||{}).value||"3").replace(",","."))||3,pace:pace};
+ render()};
 function fcDietFormHTML(prefill){
- var d=prefill||fcDietDefaults();
- var calc=fcDietCalc(d.duration,d.dir,d.kg);
+ var d=prefill||window._dietDraft||fcDietDefaults();
+ if(!d.pace)d.pace=(S.profile&&S.profile.pace)||"moderado";
+ var calc=fcDietCalc(d.duration,d.dir,d.kg,d.pace);
  return '<div class="card"><b>Monte sua dieta pela sua meta</b>'
  +'<p class="muted small">Com base no seu plano alimentar e em quanto você quer: '
  +'a meta de calorias do mês e as calorias por dia são calculadas da meta de kg, '
- +'do seu gasto estimado ('+fmt(calc.tdee)+' kcal/dia) e de um ritmo seguro. Sem IA.</p>'
- +'<label>Por quanto tempo?</label><select id="diet-duration">'
+ +'do seu gasto estimado ('+fmt(calc.tdee)+' kcal/dia) e do ritmo que você escolher. Sem IA.</p>'
+ +'<label>Por quanto tempo?</label><select id="diet-duration" onchange="fcDietDraft()">'
  +'<option value="30"'+(d.duration===30?" selected":"")+'>1 mês (30 dias)</option>'
  +'<option value="60"'+(d.duration===60?" selected":"")+'>2 meses (60 dias)</option></select>'
- +'<label>O que você quer?</label><select id="diet-dir">'
+ +'<label>O que você quer?</label><select id="diet-dir" onchange="fcDietDraft()">'
  +'<option value="perder"'+(d.dir==="perder"?" selected":"")+'>Perder peso</option>'
  +'<option value="ganhar"'+(d.dir==="ganhar"?" selected":"")+'>Ganhar peso / massa</option>'
  +'<option value="manter"'+(d.dir==="manter"?" selected":"")+'>Manter o peso</option></select>'
  +'<label>Quantos kg nesse período?</label>'
- +'<input id="diet-kg" type="number" inputmode="decimal" step="0.5" min="0" value="'+d.kg+'">'
+ +'<input id="diet-kg" type="number" inputmode="decimal" step="0.5" min="0" value="'+d.kg+'" onchange="fcDietDraft()">'
  +'<p class="muted small">Seu gasto estimado: <b style="color:#fff">~'+fmt(calc.tdee)+' kcal/dia</b>. '
- +(calc.appliedDelta?'Ritmo seguro: <b style="color:#fff">'+fmt(calc.appliedDelta)+' kcal/dia '+(d.dir==="ganhar"?"acima":"abaixo")+' do gasto</b> (~'+kgBR(calc.kgMonth)+' kg/mês), nunca abaixo de '+fmt(calc.floorKcal)+' kcal/dia. ':"")
- +'Exemplo com os valores acima: <b style="color:#fff">'
+ +'Para sua meta nesse prazo, o necessário é <b style="color:#fff">~'+fmt(calc.requestedKcal)+' kcal/dia</b>. Escolha o ritmo:</p>'
+ +'<input type="hidden" id="diet-pace" value="'+calc.pace+'">'
+ +fcPaceCardsHTML(calc.paceOptions,calc.pace,"fcDietSetPace")
+ +(calc.paceWarning?'<p class="small" style="color:var(--gold)">'+calc.paceWarning+' A escolha é sua — o plano não bloqueia sua meta.</p>':"")
+ +'<p class="muted small">Com o ritmo escolhido: <b style="color:#fff">'
  +fmt(calc.dailyKcal)+' kcal/dia</b> · meta do mês: <b style="color:#fff">'
- +fmt(calc.monthlyKcal)+' kcal</b> · expectativa honesta no período: ~'
+ +fmt(calc.monthlyKcal)+' kcal</b> · expectativa no período: ~'
  +kgBR(calc.expectedKg)+' kg'
- +(calc.capped?' — sua meta nesse prazo pediria ~'+fmt(calc.requestedKcal)+' kcal/dia, pouco demais para fazer com saúde, então o plano não promete isso: no ritmo seguro, a meta toda leva cerca de '+calc.realisticDays+' dias (~'+kgBR(calc.realisticMonths)+' meses), sem promessa de resultado garantido.':".")
+ +(calc.capped?' · nesse ritmo a meta toda leva cerca de '+calc.realisticDays+' dias (~'+kgBR(calc.realisticMonths)+' meses).':" · chega na meta no prazo escolhido.")
  +'</p>'
  +'<button class="btn" onclick="fcDietGenerate()">Montar minha dieta dia a dia</button></div>';
 }
@@ -8668,8 +8733,8 @@ VIEWS.dietaMes=function(){
  +'<b style="color:#fff">Meta de calorias do mês: '+fmt(plan.monthlyKcal)+' kcal</b>'
  +' · período todo: '+fmt(plan.periodKcal)+' kcal'
  +' · expectativa honesta: ~'+kgBR(plan.expectedKg)+' kg no período'
- +(plan.capped?' (ritmo limitado ao seguro; a meta toda leva ~'+(plan.realisticDays||"—")+' dias, sem promessa de prazo curto)':"")
- +(plan.floorKcal?'<br>Piso seguro: nunca abaixo de '+fmt(plan.floorKcal)+' kcal/dia':"")
+ +' · ritmo '+({rapido:'rápido — do seu jeito',moderado:'moderado',seguro:'seguro'}[plan.pace]||'seguro')+(plan.capped?' (meta toda em ~'+(plan.realisticDays||"—")+' dias nesse ritmo)':"")+(plan.paceWarning?'<br><span style="color:var(--gold)">'+plan.paceWarning+'</span>':"")
+ +(plan.floorKcal?'<br>Piso seguro (referência): '+fmt(plan.floorKcal)+' kcal/dia':"")
  +'<br>Proteína '+plan.protein+'g · Carboidrato '+plan.carbs+'g · Gordura '+plan.fat
  +'g · Água '+fmt(plan.water)+' ml/dia</p>'
  +'<div class="bar green"><i style="width:'+Math.round(elapsed/plan.duration*100)+'%"></i></div>'
