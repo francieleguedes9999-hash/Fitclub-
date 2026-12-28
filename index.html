@@ -689,23 +689,24 @@ var QUIZ=[
  {key:"days",title:"Quantos dias por semana você consegue treinar?",sub:"Pouco e sempre vale mais que muito e parar. Escolha o que cabe na sua semana.",opts:[[2,"2 dias","para começar leve"],[3,"3 dias","um bom começo"],[4,"4 dias","ritmo firme"],[5,"5 dias","para quem já tem rotina"],[6,"6 dias","quase todo dia"]]},
  {key:"minutes",title:"Quanto tempo você tem para cada treino?",sub:"Até 30 minutinhos já fazem diferença. 💪",opts:[[30,"30 minutos","rápido e direto"],[45,"45 minutos","um tempo gostoso"],[60,"1 hora","treino completo"],[90,"1h30","para quem tem tempo de sobra"]]},
  {key:"level",title:"Você já treina há algum tempo?",sub:"Seja sincero com você mesmo: assim o treino fica na medida certa.",opts:[["iniciante","Estou começando","Agora ou voltando depois de um tempo"],["intermediario","Já treino há alguns meses","Já conheço os exercícios"],["avancado","Treino há mais de 1 ano","Já tenho bastante experiência"]]},
- {key:"focus",title:"Qual região quer priorizar?",opts:[["gluteos","Glúteos e pernas",""],["bracos","Braços",""],["abdomen","Abdômen",""],["geral","Corpo todo",""]]},
+ {key:"focus",title:"Quais regiões você quer cuidar mais?",sub:"Pode marcar mais de uma. A gente reforça todas as escolhidas, sem esquecer o resto do corpo.",multi:true,opts:[["gluteos","Glúteos",""],["inferiores","Pernas",""],["quadriceps","Frente das coxas",""],["abdomen","Barriga",""],["bracos","Braços",""],["peito","Peito",""],["costas","Costas",""],["superiores","Parte de cima do corpo",""],["condicionamento","Fôlego e disposição",""],["geral","Corpo todo","equilíbrio, sem prioridade"]]},
  {key:"conditions",title:"Você tem alguma condição de saúde?",sub:"Isso ajuda a gente a cuidar de você com segurança. Pode marcar mais de uma.",multi:true,opts:[["nenhuma","Nenhuma",""],["gravidez","Estou grávida",""],["diabetes","Diabetes",""],["pressao","Pressão alta",""],["joelho","Dor no joelho ou na coluna",""]]},
- {key:"diet",title:"Tem algo que você não come?",sub:"Assim seu plano de comida respeita o seu jeito de comer.",opts:[["nenhuma","Como de tudo",""],["vegetariana","Sou vegetariana(o)",""],["semlactose","Não posso com lactose",""],["semgluten","Não posso com glúten",""]]}];
-function startQuiz(){Q={goal:"emagrecer",weight:70,height:165,targetWeight:62,deadlineWeeks:12,place:"academia",equipment:"completo",days:4,minutes:60,level:"iniciante",focus:"geral",conditions:[],diet:"nenhuma"};qStep=0;go("quiz")}
+ {key:"diet",title:"Tem algo que você não come?",sub:"Assim seu plano de comida respeita o seu jeito de comer.",opts:[["nenhuma","Como de tudo",""],["vegetariana","Sou vegetariana(o)",""],["semlactose","Não posso com lactose",""],["semgluten","Não posso com glúten",""]]},
+ {key:"foodLikes",title:"O que você gosta de comer? 🍽️",sub:"Pode marcar quantas quiser. Sua dieta vai dar preferência para essas comidas.",multi:true,opts:[["tudo","Como de tudo",""],["arroz","Arroz",""],["feijao","Feijão",""],["frango","Frango",""],["carne","Carne",""],["peixe","Peixe",""],["atum","Atum",""],["ovo","Ovo",""],["tapioca","Tapioca",""],["cuscuz","Cuscuz",""],["pao","Pão",""],["queijo","Queijo",""],["leite","Leite",""],["iogurte","Iogurte",""],["aveia","Aveia",""],["banana","Banana",""],["maca","Maçã",""],["laranja","Laranja",""],["mamao","Mamão",""],["morango","Morango",""],["manga","Manga",""],["abacate","Abacate",""],["batata-doce","Batata-doce",""],["batata","Batata",""],["mandioca","Mandioca / macaxeira",""],["macarrao","Macarrão",""],["pizza","Pizza",""],["hamburguer","Hambúrguer",""],["salada","Salada",""],["legumes","Legumes",""],["sopa","Sopa",""],["acai","Açaí",""],["castanhas","Castanhas / amendoim",""],["whey","Whey",""],["cafe","Café",""],["suco","Suco",""],["chocolate","Chocolate",""],["pipoca","Pipoca",""],["granola","Granola",""],["quinoa","Quinoa",""],["lentilha","Lentilha",""]]}];
+function startQuiz(){var old=S.profile||{};Q={goal:old.goal||"emagrecer",weight:old.weight||70,height:old.height||165,targetWeight:old.targetWeight||62,deadlineWeeks:old.deadlineWeeks||12,place:old.place||"academia",equipment:old.equipment||"completo",days:old.days||4,minutes:old.minutes||60,level:old.level||"iniciante",focus:(old.focuses&&old.focuses.length?old.focuses.slice():(old.focus?[old.focus]:["geral"])),conditions:(old.conditions||[]).slice(),diet:old.diet||"nenhuma",foodLikes:((old.foodLikes&&old.foodLikes.length?old.foodLikes:((S.mealPrefs&&S.mealPrefs.likes)||[]))).slice()};qStep=0;go("quiz")}
 VIEWS.quiz=function(){
  var steps=QUIZ.filter(function(s){return!(s.skip&&s.skip(Q))});
  if(qStep>=steps.length)qStep=steps.length-1;
  var s=steps[qStep],pct=Math.round((qStep+1)/steps.length*100),body="";
  if(s.fields){body=s.fields.map(function(f){return '<label>'+f[1]+'</label><input id="q-'+f[0]+'" type="'+f[2]+'" inputmode="decimal" value="'+Q[f[0]]+'">'}).join("")}
- else{body=s.opts.map(function(o){var on=s.multi?(Q[s.key]||[]).indexOf(o[0])>=0:Q[s.key]===o[0];
-   return '<button class="card tap" style="'+(on?"border-color:var(--magenta);background:linear-gradient(160deg,#3b0764,#1e0f42)":"")+'" onclick="quizPick(\''+s.key+'\',\''+o[0]+'\','+(s.multi?"true":"false")+')"><b style="font-size:1.1rem">'+o[1]+'</b>'+(o[2]?'<div class="muted small">'+o[2]+'</div>':"")+'</button>'}).join("")}
+ else{var many=s.opts.length>6;body=(many?'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0">':"")+s.opts.map(function(o){var on=s.multi?(Q[s.key]||[]).indexOf(o[0])>=0:Q[s.key]===o[0];
+   return '<button class="card tap" aria-pressed="'+!!on+'" style="text-align:left;'+(many?"margin:0;padding:14px;":"")+(on?"border-color:var(--magenta);background:linear-gradient(160deg,#3b0764,#1e0f42)":"")+'" onclick="quizPick(\''+s.key+'\',\''+o[0]+'\','+(s.multi?"true":"false")+')"><b style="font-size:1.05rem">'+(s.multi?(on?"✓ ":"○ "):"")+o[1]+'</b>'+(o[2]?'<div class="muted small">'+o[2]+'</div>':"")+'</button>'}).join("")+(many?'</div>':"")+(s.multi?'<p class="muted small center">'+((Q[s.key]||[]).length)+' marcada(s) · pode marcar mais de uma</p>':"")}
  return '<div class="topbar"><button class="back" aria-label="Voltar" onclick="quizBack()">‹</button><div class="grow"><div class="bar" style="margin:0"><i style="width:'+pct+'%"></i></div></div><span class="muted small">'+(qStep+1)+"/"+steps.length+'</span></div>'+
  '<h1>'+s.title+'</h1>'+(s.sub?'<p class="muted">'+s.sub+'</p>':"")+body+
  '<button class="btn" onclick="quizNext()">'+(qStep===steps.length-1?"Gerar meu plano":"Continuar")+'</button>'};
 function quizPick(key,val,multi){
  if(!isNaN(val)&&["deadlineWeeks","days","minutes"].indexOf(key)>=0)val=Number(val);
- if(multi){var a=Q[key]||[];if(val==="nenhuma")a=[];else{var i=a.indexOf(val);if(i>=0)a.splice(i,1);else a.push(val)}Q[key]=a}
+ if(multi){var a=Array.isArray(Q[key])?Q[key].slice():(Q[key]?[Q[key]]:[]);var exclusive=(key==="focus"&&val==="geral")||(key==="foodLikes"&&val==="tudo");if(key==="conditions"&&val==="nenhuma")a=[];else if(exclusive)a=a.indexOf(val)>=0?[]:[val];else{var i=a.indexOf(val);if(i>=0)a.splice(i,1);else a.push(val);a=a.filter(function(x){return x!=="geral"&&x!=="tudo"&&x!=="nenhuma"})}Q[key]=a}
  else Q[key]=val;
  render()}
 function quizBack(){if(qStep>0){qStep--;render()}else go(S.user?"cadastro":"splash")}
@@ -714,12 +715,22 @@ function quizNext(){
  if(s.fields){for(var i=0;i<s.fields.length;i++){var v=parseFloat(String(document.getElementById("q-"+s.fields[i][0]).value).replace(",","."));
    if(!v||v<=0)return toast("Falta só essa resposta para a gente continuar. 💜");Q[s.fields[i][0]]=v}
   if(Q.height<100||Q.height>230)return toast("Confira sua altura em centímetros, por exemplo: 165. 💜")}
+ if(s.multi&&(s.key==="focus"||s.key==="foodLikes")&&!(Q[s.key]||[]).length)return toast(s.key==="focus"?"Marque pelo menos uma região. Pode ser mais de uma 💜":"Marque pelo menos uma comida que você gosta. Pode ser várias 🍽️");
  if(qStep<steps.length-1){qStep++;render();window.scrollTo(0,0);return}
  finishQuiz()}
 function finishQuiz(){
  Q.sex=S.user.sex;Q.birth=S.user.birth;
  if(Q.place==="academia")Q.equipment="completo";
+ Q.focuses=(Array.isArray(Q.focus)?Q.focus.slice():(Q.focus?[Q.focus]:["geral"])).filter(Boolean);
+ if(!Q.focuses.length)Q.focuses=["geral"];
+ Q.focus=Q.focuses.filter(function(x){return x!=="geral"})[0]||"geral";
+ Q.foodLikes=Array.isArray(Q.foodLikes)?Q.foodLikes.slice():[];
+ if(!S.mealPrefs)S.mealPrefs={meals:4,budget:"economico",time:"rapido",avoid:""};
+ S.mealPrefs.likes=Q.foodLikes.slice();
+ S.quizExtra=Object.assign({},S.quizExtra||{},{focus:Q.focus,focuses:Q.focuses.slice(),foodLikes:Q.foodLikes.slice()});
+ S.focus=Q.focus;
  S.profile=Q;S.plan=buildPlan(Q);S.planStart=todayKey();
+ if(S.mealPlan&&typeof generateMealPlan==="function")try{generateMealPlan(true,true)}catch(e){}
  if(!S.weights.length)S.weights.push({date:todayKey(),kg:Q.weight});
  save();tab="inicio";go("planoResumo")}
 VIEWS.planoResumo=function(){
@@ -3367,7 +3378,7 @@ function smartSpecs(p){
  var infTodo=smartDaySpec("Inferior","Glúteos","Inferior · Completo",
    [["Quadríceps",2],["Glúteos",3],["Posteriores",1],["Panturrilhas",1],["Abdômen",1]],
    "Inferior completo para semanas com poucos dias.");
- var days=Number(p.days)||3,focus=p.focus||"geral",specs;
+ var days=Number(p.days)||3,focus=p.focus||"geral",focuses=(p.focuses&&p.focuses.length?p.focuses:[focus]),specs;function has(x){return focuses.indexOf(x)>=0}
  if(days<=2)specs=[supTodo,infTodo];
  else if(days===3)specs=focus==="gluteos"?[infGluteos,supCostas,infQuad]
    :focus==="bracos"?[supPeito,infQuad,supBracos]:[supPeito,infGluteos,supCostas];
@@ -3377,7 +3388,7 @@ function smartSpecs(p){
    :[infGluteos,supCostas,infQuad,supPeito,infPost];
  else specs=[infGluteos,supCostas,infQuad,supPeito,infPost,
    focus==="bracos"?supBracos:supOmbros];
- if(focus==="abdomen")specs=specs.map(function(s){
+ if(has("abdomen"))specs=specs.map(function(s){
   var parts=s.parts.map(function(x){return[x[0],x[1]]});
   var hasCore=false;parts.forEach(function(x){if(x[0]==="Abdômen"){x[1]=2;hasCore=true}});
   if(hasCore&&parts[0][1]>3)parts[0][1]--;
@@ -3921,20 +3932,10 @@ var ABC_FOCUSES=[["gluteos","Glúteos"],["quadriceps","Quadríceps"],
  ["inferiores","Inferiores"],["costas","Costas"],["peito","Peito"],
  ["bracos","Braços"],["superiores","Superiores"],
  ["abdomen","Abdômen"],["geral","Corpo inteiro"]];
-function abcFocusName(v){
- var f=ABC_FOCUSES.filter(function(x){return x[0]===v})[0];
- return f?f[1]:"Corpo inteiro"}
-function abcFocusGroups(v){return{gluteos:["Glúteos"],
- quadriceps:["Quadríceps"],
- inferiores:["Glúteos","Quadríceps","Posteriores","Panturrilhas"],
- costas:["Costas"],peito:["Peito"],
- bracos:["Bíceps","Tríceps"],
- superiores:["Peito","Costas","Ombros","Bíceps","Tríceps"],
- abdomen:["Abdômen"],geral:[]}[v]||[]}
-function abcFocusLetters(v){return{gluteos:["C"],quadriceps:["C"],
- inferiores:["C"],costas:["B"],peito:["A"],bracos:["A","B"],
- superiores:["A","B"],abdomen:["A","B","C"],
- geral:[]}[v]||[]}
+function abcFocusList(v){var a=Array.isArray(v)?v.slice():(v?[v]:["geral"]);a=a.filter(Boolean);return a.length?a:["geral"]}
+function abcFocusName(v){var names=abcFocusList(v).map(function(x){if(x==="condicionamento")return"Fôlego e disposição";var f=ABC_FOCUSES.filter(function(y){return y[0]===x})[0];return f?f[1]:"Corpo inteiro"});return names.join(" + ")}
+function abcFocusGroups(v){var map={gluteos:["Glúteos"],quadriceps:["Quadríceps"],inferiores:["Glúteos","Quadríceps","Posteriores","Panturrilhas"],costas:["Costas"],peito:["Peito"],bracos:["Bíceps","Tríceps"],superiores:["Peito","Costas","Ombros","Bíceps","Tríceps"],abdomen:["Abdômen"],condicionamento:["Cardio"],geral:[]};var out=[];abcFocusList(v).forEach(function(x){(map[x]||[]).forEach(function(g){if(out.indexOf(g)<0)out.push(g)})});return out}
+function abcFocusLetters(v){var map={gluteos:["C"],quadriceps:["C"],inferiores:["C"],costas:["B"],peito:["A"],bracos:["A","B"],superiores:["A","B"],abdomen:["A","B","C"],condicionamento:["A","B","C"],geral:[]};var out=[];abcFocusList(v).forEach(function(x){(map[x]||[]).forEach(function(g){if(out.indexOf(g)<0)out.push(g)})});return out}
 /* Foco com frequência: a pessoa escolhe o grupo e quantas vezes
    na semana quer treinar ele (ex.: glúteos 2x, superiores 3x).
    O padrão da semana alterna superior e inferior, nunca coloca
@@ -4027,7 +4028,8 @@ function focusWeekPattern(days,focus,times,week){
    pattern.push({i:2,variant:variant})}}
  return pattern}
 function abcSpecs(p){
- var focus=p.focus||"geral";
+ var focuses=abcFocusList(p.focuses&&p.focuses.length?p.focuses:(p.focus||"geral"));
+ var focus=focuses[0];function has(x){return focuses.indexOf(x)>=0}
  var A={letter:"A",region:"Superior",focus:"Peito",
   name:"Treino A — Peito, ombros e tríceps",
   classification:"Superior · Peito, ombros e tríceps",
@@ -4044,12 +4046,12 @@ function abcSpecs(p){
   parts:[["Quadríceps",2],["Glúteos",2],["Posteriores",2],
    ["Panturrilhas",1],["Abdômen",1]],
   note:"Inferior completo: quadríceps, glúteos, posteriores e panturrilha."};
- if(focus==="gluteos"){C.focus="Glúteos";
+ if(has("gluteos")){C.focus="Glúteos";
   C.classification="Inferior · Glúteos (foco) + pernas";
   C.parts=[["Glúteos",3],["Quadríceps",2],["Posteriores",1],
    ["Panturrilhas",1],["Abdômen",1]];
   C.note="Foco em glúteos: glúteo primeiro e com mais séries, sem deixar quadríceps, posteriores e panturrilha de fora. Nos dias de inferiores sem foco, o destaque vai para quadríceps e posteriores."}
- if(focus==="quadriceps"){C.focus="Quadríceps";
+ if(has("quadriceps")){C.focus="Quadríceps";
   C.classification="Inferior · Quadríceps (foco) + glúteos";
   C.parts=[["Quadríceps",3],["Glúteos",2],["Posteriores",1],
    ["Panturrilhas",1],["Abdômen",1]];
@@ -4059,13 +4061,13 @@ function abcSpecs(p){
   C.parts=[["Glúteos",3],["Quadríceps",2],["Posteriores",1],
    ["Panturrilhas",1],["Abdômen",1]];
   C.note="Foco em inferiores: pernas e glúteos completos, com os superiores treinando nos outros dias da semana."}
- if(focus==="costas"){B.classification="Superior · Costas (foco) e bíceps";
+ if(has("costas")){B.classification="Superior · Costas (foco) e bíceps";
   B.parts=[["Costas",4],["Peito",1],["Bíceps",2],["Abdômen",1]];
   B.note="Foco em costas: 4 exercícios de costas, com peito de apoio para não ficar de fora quando costas repete na semana, mais bíceps e abdômen."}
- if(focus==="peito"){A.classification="Superior · Peito (foco), ombros e tríceps";
+ if(has("peito")){A.classification="Superior · Peito (foco), ombros e tríceps";
   A.parts=[["Peito",4],["Costas",1],["Ombros",1],["Tríceps",1],["Abdômen",1]];
   A.note="Foco em peito: 4 exercícios de peito, com costas de apoio para não ficar de fora quando peito repete na semana, mais ombros, tríceps e abdômen."}
- if(focus==="superiores"){
+ if(has("superiores")){
   A.classification="Superior · Peito, ombros e tríceps (foco)";
   A.note="Foco em superiores: peito, ombros e tríceps com mais atenção, e o inferior completo nos outros dias da semana.";
   B.classification="Superior · Costas e bíceps (foco)";
@@ -4077,7 +4079,7 @@ function abcSpecs(p){
   B.classification="Superior · Costas e bíceps (foco braços)";
   B.parts=[["Costas",3],["Bíceps",3],["Ombros",1],["Abdômen",1]];
   B.note="Foco em braços: bíceps reforçado, sem deixar costas e ombros de fora."}
- if(focus==="abdomen"){
+ if(has("abdomen")){
   A.classification="Superior · Peito, ombros e abdômen (foco)";
   A.parts=[["Peito",3],["Ombros",2],["Tríceps",1],["Abdômen",2]];
   B.classification="Superior · Costas, bíceps e abdômen (foco)";
@@ -4088,6 +4090,8 @@ function abcSpecs(p){
   A.note+=" Abdômen reforçado pelo seu foco.";
   B.note+=" Abdômen reforçado pelo seu foco.";
   C.note+=" Abdômen reforçado pelo seu foco."}
+ if(has("gluteos")&&has("quadriceps")&&!has("abdomen")){C.focus="Glúteos e quadríceps";C.classification="Inferior · Glúteos + quadríceps (focos)";C.parts=[["Glúteos",3],["Quadríceps",3],["Posteriores",1],["Panturrilhas",1]];C.note="Focos em glúteos e frente das coxas: os dois reforçados, sem deixar posteriores e panturrilha de fora."}
+ if(focuses.length>1&&!(focuses.length===1&&focuses[0]==="geral")){[A,B,C].forEach(function(d){d.classification+=" · focos: "+abcFocusName(focuses)});A.note+=" Focos escolhidos: "+abcFocusName(focuses)+".";B.note+=" Focos escolhidos: "+abcFocusName(focuses)+".";C.note+=" Focos escolhidos: "+abcFocusName(focuses)+"."}
  return[A,B,C]}
 function orderABCExercises(ids,focusGroups){
  var compound=/agachamento|leg press|supino|remada|puxada|levantamento|desenvolvimento|elevação pélvica|hip thrust|stiff|afundo|barra/;
@@ -4149,7 +4153,7 @@ buildPlan=function(p){
   :p.goal==="emagrecer"?"12–15 repetições":"10–15 repetições";
  var ctx={ai:ai,recent:recent,used:{},
   seed:(Math.floor(Date.now()/60000)%97)+(ai?(S.workouts||[]).length*3:0)};
- var focusGroups=abcFocusGroups(p.focus||"geral");
+ var focusGroups=abcFocusGroups(p.focuses&&p.focuses.length?p.focuses:(p.focus||"geral"));
  var days=abcSpecs(p).map(function(spec){
   ctx.seed+=17;ctx.dayUsed={};
   var ids=[];
@@ -4172,13 +4176,13 @@ buildPlan=function(p){
     return{id:id,sets:isFocus?4:(c.focus==="Abdômen"?3:sets),
      reps:e.sets===1?e.reps:reps,rest:60,load:""}})}});
  return{days:days,sets:sets,reps:reps,phaseDays:45,createdAt:todayKey(),
-  split:"ABC",focusPriority:p.focus||"geral",
+  split:"ABC",focusPriority:abcFocusList(p.focuses&&p.focuses.length?p.focuses:(p.focus||"geral")),focuses:abcFocusList(p.focuses&&p.focuses.length?p.focuses:(p.focus||"geral")),
   smartMode:ai?"ia":"regras",
   smartNote:ai?"Treino ABC pelas regras do app: montado pelo seu objetivo, foco em "
-    +abcFocusName(p.focus||"geral").toLowerCase()
+    +abcFocusName(p.focuses&&p.focuses.length?p.focuses:(p.focus||"geral")).toLowerCase()
     +", dias, local, nível, histórico recente e dificuldade. Gira A → C → B → C: superior e inferior logo depois, nunca superior depois de superior. O foco ganha mais exercícios e séries, sem deixar nenhum grupo de fora."
    :"Treino ABC do seu jeito: A superior (peito/ombros/tríceps), C inferior (pernas/glúteos), B superior (costas/bíceps), C inferior de novo — nunca superior depois de superior — com foco em "
-    +abcFocusName(p.focus||"geral").toLowerCase()
+    +abcFocusName(p.focuses&&p.focuses.length?p.focuses:(p.focus||"geral")).toLowerCase()
     +" e todos os grupos na semana."}};
 /* Superior e inferior logo depois, NUNCA superior depois de
    superior (nem inferior depois de inferior): a ordem dos treinos
@@ -4272,7 +4276,7 @@ weekSequenceHTML=function(offset){
    +esc(shortFocus(label))+'</b></div>'}).join("")+'</div>'};
 /* Questionário: foco completo do ABC, sem deixar o resto de fora */
 QUIZ.forEach(function(s){if(s.key==="focus"){
- s.title="Qual parte do corpo você quer cuidar mais?";s.sub="A gente dá um carinho a mais nela, sem esquecer o resto do corpo.";
+ s.multi=true;s.title="Quais partes do corpo você quer cuidar mais?";s.sub="Pode marcar mais de uma. A gente reforça todas as escolhidas, sem esquecer o resto do corpo.";
  s.opts=[["gluteos","Glúteos","glúteos mais vezes na semana"],
   ["quadriceps","Frente das coxas","coxas mais vezes na semana"],
   ["inferiores","Pernas e glúteos","mais pernas na semana"],
@@ -4281,13 +4285,12 @@ QUIZ.forEach(function(s){if(s.key==="focus"){
   ["bracos","Braços","mais braços na semana"],
   ["superiores","Parte de cima do corpo","mais peito, costas e braços"],
   ["abdomen","Barriga","um reforço em todo treino"],
+  ["condicionamento","Fôlego e disposição","mais cardio no plano"],
   ["geral","Corpo todo","equilíbrio, sem prioridade"]]}});
 /* ---------- Personalizar ou Treino pelas suas respostas: as duas opções ---------- */
 function abcMode(){return S.planMode||(S.aiMode?"ia":null)}
 function applyABC(mode,focus,times){
- if(focus&&focus!==S.profile.focus){
-  S.profile.focus=focus;
-  S.profile.focusTimes=defaultFocusTimes(focus,S.profile.days)}
+ if(focus){var fl=abcFocusList(focus);S.profile.focuses=fl;S.profile.focus=fl.filter(function(x){return x!=="geral"})[0]||"geral";S.profile.focusTimes=defaultFocusTimes(S.profile.focus,S.profile.days)}
  if(times)S.profile.focusTimes=times;
  S.aiMode=(mode==="ia");S.planMode=mode;
  var ps=S.planStart;
@@ -4295,25 +4298,19 @@ function applyABC(mode,focus,times){
  if(ps)S.planStart=ps;
  save();render();
  toast(mode==="ia"
-  ?"Treino ABC pelas regras do app pronto: foco em "+abcFocusName(S.profile.focus)+", todos os grupos na semana."
+  ?"Treino ABC pelas regras do app pronto: foco em "+abcFocusName(S.profile.focuses&&S.profile.focuses.length?S.profile.focuses:S.profile.focus)+", todos os grupos na semana."
   :mode==="personalizado"
-   ?"Base do Treino ABC pronta para você personalizar: foco em "+abcFocusName(S.profile.focus)+"."
-   :"Treino ABC aplicado: foco em "+abcFocusName(S.profile.focus)+", todos os grupos na semana.")}
+   ?"Base do Treino ABC pronta para você personalizar: foco em "+abcFocusName(S.profile.focuses&&S.profile.focuses.length?S.profile.focuses:S.profile.focus)+"."
+   :"Treino ABC aplicado: foco em "+abcFocusName(S.profile.focuses&&S.profile.focuses.length?S.profile.focuses:S.profile.focus)+", todos os grupos na semana.")}
 function chooseAbcFocus(focus){
- var isABC=S.plan&&S.plan.split==="ABC";
- if(isABC&&(S.profile.focus||"geral")===focus)
-  return toast("Seu foco já é "+abcFocusName(focus)+".");
- var defTimes=defaultFocusTimes(focus,S.profile.days);
- var hasTimes=focusTimesOptions(focus,S.profile.days).length>0;
- confirmBox("Foco em "+abcFocusName(focus)+"?",
-  "O Treino ABC será remontado com mais exercícios e mais séries para "
-  +abcFocusName(focus).toLowerCase()
-  +(hasTimes?", treinando esse grupo "+defTimes+"x na semana (dá para mudar a frequência no cartão do ABC)":"")
-  +", alternando superior e inferior, sem superior depois de superior, nem na virada da semana. Você continua treinando todos os outros grupos — nenhum fica de fora. Histórico, sequência, evolução, fotos e relatórios ficam guardados.",
-  "Aplicar foco",function(){
-   var mode=abcMode();
-   applyABC(mode==="ia"?"ia":(mode||"regras"),focus);
-   go("plano")})}
+ var cur=abcFocusList(S.profile.focuses&&S.profile.focuses.length?S.profile.focuses:(S.profile.focus||"geral"));
+ var next;
+ if(focus==="geral")next=["geral"];
+ else if(cur.indexOf(focus)>=0){next=cur.filter(function(x){return x!==focus});if(!next.length)next=["geral"]}
+ else next=cur.filter(function(x){return x!=="geral"}).concat([focus]);
+ var mode=abcMode();
+ applyABC(mode==="ia"?"ia":(mode||"regras"),next);
+ toast("Focos: "+abcFocusName(next)+". Pode marcar mais de um 💜")}
 function chooseFocusTimes(times){
  var focus=S.profile.focus||"geral";
  var isABC=S.plan&&S.plan.split==="ABC";
@@ -4401,7 +4398,7 @@ finishQuiz=function(){_finishQuizABC();
 function abcCardHTML(){
  if(!S.profile||!S.plan)return"";
  classifyPlanDays();
- var isABC=S.plan.split==="ABC",focus=S.profile.focus||"geral";
+ var isABC=S.plan.split==="ABC",focus=S.profile.focus||"geral",focuses=abcFocusList(S.profile.focuses&&S.profile.focuses.length?S.profile.focuses:focus);
  var mode=abcMode(),focusLetters=abcFocusLetters(focus);
  var today=plannedForDate(todayKey()),done=dayDoneSummary(todayKey());
  var next=null;
@@ -4447,13 +4444,13 @@ function abcCardHTML(){
    :'<p style="margin:6px 0"><b>Hoje: descanso</b><span class="muted small">'
     +(next?" · próximo: "+esc(planDayClass(next.planned.workout).label)
       +" em "+fmtDateBR(next.key):"")+'</span></p>')
- +'<h4 class="abch">Seu foco: '+esc(abcFocusName(focus))
+ +'<h4 class="abch">Seus focos: '+esc(abcFocusName(focuses))
  +(effTimes?' · '+effTimes+'x na semana':"")+'</h4>'
- +'<p class="muted small" style="margin:0 0 4px">Escolha o grupo do foco. '
+ +'<p class="muted small" style="margin:0 0 4px">Pode marcar mais de um foco. '
  +'Ele ganha mais exercícios, mais séries e repete na semana na frequência '
  +'que você escolher — sem deixar de treinar os outros grupos.</p><div>'
  +ABC_FOCUSES.map(function(f){
-   return '<button class="chip '+(focus===f[0]?"on":"")
+   return '<button class="chip '+(focuses.indexOf(f[0])>=0?"on":"")
     +'" onclick="chooseAbcFocus(\''+f[0]+'\')">'+f[1]+'</button>'}).join("")
  +'</div>'
  +(timesOpts.length
@@ -4521,7 +4518,7 @@ VIEWS.mais=function(){return _maisABC()
 var _planoResumoABC=VIEWS.planoResumo;
 VIEWS.planoResumo=function(){var html=_planoResumoABC();
  if(!S.plan||S.plan.split!=="ABC")return html;
- var focus=S.profile.focus||"geral";
+ var focus=S.profile.focuses&&S.profile.focuses.length?S.profile.focuses:(S.profile.focus||"geral");
  var summary='<div class="card"><b>Seu Treino ABC</b>'
   +S.plan.days.map(function(d){
    return '<div class="listitem"><span>'+esc(d.name)+'</span><b>'
@@ -4566,7 +4563,8 @@ function ensureMealPlan(){
  if(S.mealPrefs.meals===undefined)S.mealPrefs.meals=4;
  if(!S.mealPrefs.budget)S.mealPrefs.budget="economico";
  if(!S.mealPrefs.time)S.mealPrefs.time="rapido";
- if(S.mealPrefs.avoid===undefined)S.mealPrefs.avoid=""}
+ if(S.mealPrefs.avoid===undefined)S.mealPrefs.avoid="";
+ if(!Array.isArray(S.mealPrefs.likes))S.mealPrefs.likes=(S.profile&&S.profile.foodLikes)||[]}
 function MP(name,desc,kcal,p,c,g,tags,ing){
  return{name:name,desc:desc,kcal:kcal,p:p,c:c,g:g,tags:tags||"",ing:ing||[]}}
 var MEAL_POOL={
@@ -4629,6 +4627,9 @@ function mealTypeList(n){
  if(n===4)return[["Café da manhã",.25],["Almoço",.36],["Lanche da tarde",.13],["Jantar",.26]];
  if(n===5)return[["Café da manhã",.23],["Lanche da manhã",.10],["Almoço",.34],["Lanche da tarde",.12],["Jantar",.21]];
  return[["Café da manhã",.21],["Lanche da manhã",.09],["Almoço",.32],["Lanche da tarde",.11],["Jantar",.19],["Ceia",.08]]}
+function fcNormFood(x){return String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")}
+function fcLikedFoodTerms(){ensureMealPlan();var likes=((S.profile&&S.profile.foodLikes&&S.profile.foodLikes.length?S.profile.foodLikes:S.mealPrefs.likes)||[]).filter(function(x){return x!=="tudo"});var map={feijao:["feijao"],maca:["maca"],mamao:["mamao"],acai:["acai"],castanhas:["castanha","amendoim"],pao:["pao"],ovo:["ovo"],peixe:["tilapia","salmao","peixe"],carne:["carne","patinho"],mandioca:["mandioca","macaxeira","aipim"],batata:["batata"],salada:["salada","folhas"],legumes:["legumes","brocolis","cenoura","abobrinha","couve"],sopa:["sopa"],suco:["suco"],cafe:["cafe"]};var out=[];likes.forEach(function(x){(map[x]||[fcNormFood(x).replace(/-/g," ")]).forEach(function(t){if(out.indexOf(t)<0)out.push(t)})});return out}
+function fcMealLikeScore(m){var terms=fcLikedFoodTerms();if(!terms.length)return 0;var text=fcNormFood(m.name+" "+m.desc+" "+(m.ing||[]).join(" "));var n=0;terms.forEach(function(t){if(text.indexOf(t)>=0)n++});return n}
 function mealPoolFor(type){
  ensureMealPlan();var p=S.profile,prefs=S.mealPrefs;
  var avoid=String(prefs.avoid||"").toLowerCase().split(/[,;]/)
@@ -4653,6 +4654,7 @@ function mealPoolFor(type){
   if(p.goal==="massa"&&m.p>=30)score+=1;
   if(p.goal==="emagrecer"&&m.p>=25)score+=1;
   score+=Math.round(m.p/Math.max(1,m.kcal)*100)/10;
+  score+=fcMealLikeScore(m)*12;
   var text=(m.name+" "+m.ing.join(" ")).toLowerCase();
   favWords.forEach(function(w){if(text.indexOf(w)>=0)score+=1});
   return{m:m,score:score}})
@@ -4678,9 +4680,10 @@ function generateMealPlan(withAi,silent){
   var dayKcal=Math.round(baseKcal*factor/10)*10;
   var meals=types.map(function(tp,ti){
    var pool=mealPoolFor(tp[0]);
-   var topN=Math.max(3,Math.ceil(pool.length*.75));
+   var likedN=pool.filter(function(m){return fcMealLikeScore(m)>0}).length;
+   var topN=likedN?Math.max(1,Math.min(pool.length,likedN)):Math.max(3,Math.ceil(pool.length*.75));
    var idx=(seed*7+i*3+ti*5)%topN;
-   if(pool.length>1&&prev[tp[0]]===pool[idx].name)idx=(idx+1)%pool.length;
+   if(topN>1&&prev[tp[0]]===pool[idx].name)idx=(idx+1)%topN;
    prev[tp[0]]=pool[idx].name;
    return scaleMeal(pool[idx],tp[0],dayKcal*tp[1])});
   return{date:date,weekday:name,training:!!planned.workout,
@@ -6464,9 +6467,11 @@ buildPlan=function(p){
   :p.goal==="emagrecer"?"12–15 repetições":"10–15 repetições";
  var rest=p.goal==="massa"?90:p.goal==="emagrecer"?45:60;
  if(p.minutes<=30)rest=Math.min(rest,45);
+ var focusGroupsFC=(typeof abcFocusGroups==="function")?abcFocusGroups(p.focuses&&p.focuses.length?p.focuses:(p.focus||"geral")):[];
  plan.days.forEach(function(d){d.exercises.forEach(function(it){
   var ex=exById(it.id);
-  it.sets=Math.max(3,Math.min(4,baseSets));
+  var isFocusFC=ex&&typeof exerciseClass==="function"&&focusGroupsFC.indexOf(exerciseClass(ex).focus)>=0;
+  it.sets=Math.max(3,Math.min(4,baseSets+(isFocusFC?1:0)));
   if(ex&&ex.muscle!=="Abdômen"&&ex.sets!==1)it.reps=reps;
   it.rest=rest})});
  plan.sets=baseSets;plan.reps=reps;
@@ -6476,6 +6481,7 @@ buildPlan=function(p){
   +" + rotina "+(p.activity||"moderado")+": "+baseSets+" séries por exercício"
   +(baseSets===3?" para recuperar bem.":" para progredir com volume."));
  /* 3) Cardio conforme a resposta */
+ if((p.focuses||[]).indexOf("condicionamento")>=0&&p.cardio!=="sim")p.cardio="sim";
  plan.cardio=p.cardio==="sim"
   ?{minutes:p.goal==="emagrecer"?20:12,when:"no fim do treino ou nos dias livres",
     type:p.place==="academia"?"esteira inclinada ou bike":"caminhada rápida"}
@@ -6510,7 +6516,7 @@ buildPlan=function(p){
  plan.aiReasons=reasons;
  plan.generatedBy="ia-local";
  plan.profileSnapshot={goal:p.goal,level:p.level,days:p.days,minutes:p.minutes,
-  place:p.place,equipment:p.equipment,focus:p.focus,injuries:injuries,
+   place:p.place,equipment:p.equipment,focus:p.focus,focuses:(p.focuses||[p.focus||"geral"]),foodLikes:(p.foodLikes||[]),injuries:injuries,
   activity:p.activity,sleep:p.sleep,cardio:p.cardio,schedule:p.schedule};
  return plan};
 
@@ -8384,6 +8390,8 @@ function fcDietCalc(duration,dir,kg){
 function fcDietRecipe(goalKey,seed,di,mi){
  var arr=(window.FC_RECIPES_BY_GOAL||{})[goalKey]||[];
  if(!arr.length)return null;
+ var terms=(typeof fcLikedFoodTerms==="function")?fcLikedFoodTerms():[];
+ if(terms.length){var liked=arr.filter(function(r){var text=fcNormFood(r.name+" "+(r.ingredients||[]).join(" "));return terms.some(function(t){return text.indexOf(t)>=0})});if(liked.length)arr=liked}
  return arr[Math.abs(seed*101+di*7+mi*37)%arr.length];
 }
 function fcDietBuildDays(start,duration,dailyKcal,seed,goalKey,fromIdx){
@@ -8395,7 +8403,9 @@ function fcDietBuildDays(start,duration,dailyKcal,seed,goalKey,fromIdx){
   var planned=null;try{planned=plannedForDate(date)}catch(e){}
   var meals=types.map(function(tp,ti){
    var pool=mealPoolFor(tp[0]);
-   var idx=Math.abs(seed*13+i*3+ti*5)%pool.length;
+   var likedN=pool.filter(function(m){return fcMealLikeScore(m)>0}).length;
+   var topN=likedN?Math.max(1,Math.min(pool.length,likedN)):pool.length;
+   var idx=Math.abs(seed*13+i*3+ti*5)%topN;
    if(pool.length>1&&prev[tp[0]]===pool[idx].name)idx=(idx+1)%pool.length;
    prev[tp[0]]=pool[idx].name;
    var m=scaleMeal(pool[idx],tp[0],dailyKcal*tp[1]);
@@ -11320,6 +11330,641 @@ if(oldRender){window.render=function(){oldRender.apply(this,arguments);try{trans
 window.addEventListener("beforeunload",function(){xs();if(window.save)save()});
 if(window.render)render();
 }catch(e){console.error("FitClub especificação",e)}})();
+</script>
+
+<style>
+.fc-clean-head{display:flex;align-items:center;gap:8px;margin:4px 0 12px}
+.fc-clean-head h1{flex:1;margin:0;font-size:1.55rem}
+.fc-icon-btn{position:relative;width:42px;height:42px;border-radius:50%;border:1px solid #5b21b6;background:#1e0f42;color:#fff;font-size:1.15rem;cursor:pointer}
+.fc-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:#e11d48;color:#fff;font-size:.68rem;font-weight:900;display:grid;place-items:center}
+.fc-social-row{display:flex;gap:10px;margin:0 0 12px}
+.fc-social-row button{flex:1;min-height:46px;border-radius:999px;border:1px solid #7c3aed;background:linear-gradient(145deg,#2a1160,#120638);color:#fff;font-weight:900;cursor:pointer}
+.fc-composer{border:1px solid #5b21b6;border-radius:20px;background:#120638;padding:12px;margin:0 0 14px}
+.fc-composer-top{display:flex;gap:10px;align-items:flex-start}
+.fc-composer textarea{flex:1;min-height:52px;resize:vertical;border-radius:16px}
+.fc-composer-actions{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.fc-composer-actions .btn{margin:0}
+.fc-photo-btn{display:inline-flex;align-items:center;min-height:46px;padding:0 14px;border-radius:14px;border:1px solid #7c3aed;color:#fff;font-weight:800;cursor:pointer}
+.fc-consent{font-size:.78rem;color:#c4b5fd;display:flex;gap:6px;align-items:center}
+.fc-post{border:1px solid #4c1d95;border-radius:20px;background:#0d0830;padding:14px;margin:0 0 12px}
+.fc-post img,.fc-post video{width:100%;border-radius:16px;margin-top:10px}
+.fc-post-actions{display:flex;gap:8px;margin-top:10px}
+.fc-post-actions button{flex:1;min-height:42px;border-radius:12px;border:1px solid #4c1d95;background:#1e0f42;color:#fff;font-weight:800;cursor:pointer}
+.fc-comment{display:flex;gap:8px;margin-top:10px}.fc-comment input{flex:1}.fc-comment button{margin:0}
+.fc-choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.fc-choice-grid .btn{margin:0;text-align:left}
+body.fc-clean-community .adslot,body.fc-clean-community .fc-ad{display:none!important}
+.fc-story-circles{display:flex;gap:14px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:none}
+.fc-story-circle{flex:0 0 72px;background:none;border:0;color:#fff;font-size:.78rem;font-weight:800;cursor:pointer;text-align:center}
+.fc-story-ring2{width:64px;height:64px;margin:0 auto 5px;border-radius:50%;padding:3px;background:conic-gradient(#f0abfc,#7c3aed,#22d3ee,#f0abfc);display:grid;place-items:center}
+.fc-story-ring2 span{width:100%;height:100%;border-radius:50%;background:#1e0f42;display:grid;place-items:center;font-size:1.45rem}
+.fc-post-counts{display:flex;justify-content:space-between;color:#c4b5fd;font-size:.85rem;margin-top:10px}
+.fc-post-actions{border-top:1px solid #4c1d95;padding-top:8px}
+.fc-post-actions button{border:0;background:none}
+.fc-composer textarea{border-radius:999px;padding:14px 16px}
+</style>
+<script>
+/* ===== 2026-12-28: focos/comidas múltiplos + Comunidade limpa ===== */
+(function(){try{
+if(window.__fcMultiClean28)return;window.__fcMultiClean28=true;
+function arr(v){return Array.isArray(v)?v.slice():(v?[v]:[])}
+function uniq(a){var o=[];a.forEach(function(x){if(x&&o.indexOf(x)<0)o.push(x)});return o}
+var FOOD_OPTS=[["tudo","Como de tudo"],["arroz","Arroz"],["feijao","Feijão"],["frango","Frango"],["carne","Carne"],["peixe","Peixe"],["atum","Atum"],["ovo","Ovo"],["tapioca","Tapioca"],["cuscuz","Cuscuz"],["pao","Pão"],["queijo","Queijo"],["leite","Leite"],["iogurte","Iogurte"],["aveia","Aveia"],["banana","Banana"],["maca","Maçã"],["laranja","Laranja"],["mamao","Mamão"],["morango","Morango"],["manga","Manga"],["abacate","Abacate"],["batata-doce","Batata-doce"],["batata","Batata"],["mandioca","Mandioca / macaxeira"],["macarrao","Macarrão"],["pizza","Pizza"],["hamburguer","Hambúrguer"],["salada","Salada"],["legumes","Legumes"],["sopa","Sopa"],["acai","Açaí"],["castanhas","Castanhas / amendoim"],["whey","Whey"],["cafe","Café"],["suco","Suco"],["chocolate","Chocolate"],["pipoca","Pipoca"],["granola","Granola"],["quinoa","Quinoa"],["lentilha","Lentilha"]];
+var FOCUS_OPTS=[["gluteos","Glúteos"],["inferiores","Pernas"],["quadriceps","Frente das coxas"],["abdomen","Barriga"],["bracos","Braços"],["peito","Peito"],["costas","Costas"],["superiores","Parte de cima do corpo"],["condicionamento","Fôlego e disposição"],["geral","Corpo todo"]];
+function applyChoices(focuses,foods){
+ focuses=uniq(arr(focuses));if(!focuses.length)focuses=["geral"];
+ foods=uniq(arr(foods));
+ S.quizExtra=Object.assign({},S.quizExtra||{},{focus:focuses[0],focuses:focuses.slice(),foodLikes:foods.slice()});
+ S.focus=focuses.filter(function(x){return x!=="geral"})[0]||"geral";
+ if(S.profile){
+  S.profile.focuses=focuses.slice();S.profile.focus=S.focus;S.profile.foodLikes=foods.slice();
+  if(typeof buildPlan==="function")S.plan=buildPlan(S.profile);
+ }
+ if(!S.mealPrefs)S.mealPrefs={meals:4,budget:"economico",time:"rapido",avoid:""};
+ S.mealPrefs.likes=foods.slice();
+ if(S.mealPlan&&typeof generateMealPlan==="function")try{generateMealPlan(true,true)}catch(e){}
+ if(S.dietPlan&&Array.isArray(S.dietPlan.days)&&typeof mealPoolFor==="function"&&typeof scaleMeal==="function"){
+  S.dietPlan.days.forEach(function(day,di){(day.meals||[]).forEach(function(m,mi){
+   var pool=mealPoolFor(m.type);if(!pool.length)return;
+   var liked=pool.filter(function(x){return typeof fcMealLikeScore==="function"&&fcMealLikeScore(x)>0});
+   var top=liked.length?liked:pool;var pick=top[(di*3+mi*5)%top.length];
+   var nm=scaleMeal(pick,m.type,m.kcal);nm.done=!!m.done;day.meals[mi]=nm;
+  })});
+ }
+ save();
+}
+
+/* Perguntas iniciais: foco e comida múltiplos */
+var qiStep=0,qiAns={};
+var QI=[
+ ["focus","Quais partes do corpo você quer cuidar mais?",true,FOCUS_OPTS],
+ ["goal","O que você mais quer agora?",false,[["emagrecer","Emagrecer"],["massa","Ganhar massa"],["definir","Definir o corpo"],["manter","Manter como estou"],["sem-foco","Ainda não sei, e tudo bem"]]],
+ ["level","Você já treina há algum tempo?",false,[["iniciante","Estou começando"],["intermediario","Há alguns meses"],["avancado","Há mais de 1 ano"]]],
+ ["place","Onde você vai treinar?",false,[["academia","Na academia"],["casa","Em casa"],["ambos","Nos dois"]]],
+ ["equip","O que você tem para treinar?",false,[["completo","Academia completa"],["halteres","Halteres"],["elastico","Elástico"],["garrafas","Garrafas ou mochila"],["nenhum","Nada, só meu corpo"]]],
+ ["days","Quantos dias por semana você consegue treinar?",false,[["2","2 dias"],["3","3 dias"],["4","4 dias"],["5","5 dias"],["6","6 dias"]]],
+ ["time","Quanto tempo você tem para cada treino?",false,[["20","20 minutos"],["40","40 minutos"],["60","1 hora"],["90","1h30"]]],
+ ["hour","Que horas fica melhor para você treinar?",false,[["06:00","Manhã cedo"],["12:00","Meio-dia"],["18:00","Fim da tarde"],["20:00","Noite"]]],
+ ["sleep","Como você tem dormido?",false,[["bom","Durmo bem"],["medio","Mais ou menos"],["ruim","Durmo mal"]]],
+ ["pain","Alguma parte do corpo dói ou já se machucou?",false,[["nenhuma","Nenhuma"],["joelho","Joelho"],["coluna","Coluna"],["ombro","Ombro"],["outra","Outra"]]],
+ ["cardio","Quer caminhada ou bicicleta junto do treino?",false,[["sim","Sim, quero"],["leve","Só um pouquinho"],["nao","Prefiro não"]]],
+ ["food","Como está sua comida hoje?",false,[["organizada","Bem organizada"],["media","Mais ou menos"],["desorganizada","Meio bagunçada, e tudo bem"]]],
+ ["foodLikes","O que você gosta de comer? 🍽️",true,FOOD_OPTS]
+];
+function qiInit(){
+ var p=S.profile||{};
+ qiAns={focus:arr(p.focuses&&p.focuses.length?p.focuses:(p.focus?[p.focus]:["geral"])),
+  foodLikes:arr(p.foodLikes&&p.foodLikes.length?p.foodLikes:((S.mealPrefs&&S.mealPrefs.likes)||[]))};
+ qiStep=0;
+}
+VIEWS.perguntasIniciais=function(){
+ if(qiStep>=QI.length){
+  var fl=arr(qiAns.focus),foods=arr(qiAns.foodLikes);
+  return topbar("Suas respostas","mais")
+  +'<div class="card"><b>Pronto! Seu plano foi montado do seu jeito 🎉</b>'
+  +'<p class="muted small">Focos: '+esc(typeof abcFocusName==="function"?abcFocusName(fl):fl.join(", "))+'</p>'
+  +'<p class="muted small">Comidas que você gosta: '+esc(foods.length?foods.join(", "):"como de tudo")+'</p>'
+  +'<button class="btn" onclick="go(\'treinoIA\')">Ver meu plano completo</button>'
+  +'<button class="btn soft" onclick="fcRestartQuiz()">Responder de novo</button></div>';
+ }
+ var q=QI[qiStep],key=q[0],multi=q[2],sel=arr(qiAns[key]);
+ return topbar("Vamos montar seu plano","mais")
+ +'<p class="muted small">Pergunta '+(qiStep+1)+' de '+QI.length+(multi?' · pode marcar mais de uma':'')+'</p>'
+ +'<div class="bar"><i style="width:'+Math.round(qiStep/QI.length*100)+'%"></i></div>'
+ +'<h2>'+esc(q[1])+'</h2>'
+ +'<div class="fc-choice-grid">'+q[3].map(function(o){
+   var on=multi?sel.indexOf(o[0])>=0:qiAns[key]===o[0];
+   return '<button class="btn '+(on?'':'soft')+'" aria-pressed="'+!!on+'" onclick="fcAnswerQ(\''+key+'\',\''+o[0]+'\')">'+(multi?(on?'✓ ':'○ '):'')+esc(o[1])+'</button>';
+ }).join("")+'</div>'
+ +(multi?'<p class="muted small center">'+sel.length+' marcada(s)</p><button class="btn" onclick="fcNextQ()">Continuar</button>':'')
+ +(qiStep>0?'<button class="btn soft" onclick="fcBackQ()">Voltar</button>':'');
+};
+window.fcRestartQuiz=function(){qiInit();render()};
+window.fcBackQ=function(){if(qiStep>0)qiStep--;render()};
+window.fcNextQ=function(){
+ var q=QI[qiStep];
+ if(q[2]&&!arr(qiAns[q[0]]).length)return toast(q[0]==="focus"?"Marque pelo menos uma parte do corpo. Pode ser mais de uma 💜":"Marque pelo menos uma comida que você gosta. Pode ser várias 🍽️");
+ qiStep++;fcFinishQI();render();
+};
+function fcFinishQI(){
+ if(qiStep<QI.length)return;
+ S.quizExtra=Object.assign({},S.quizExtra||{},qiAns);
+ if(S.profile){
+  if(qiAns.goal&&qiAns.goal!=="sem-foco")S.profile.goal=qiAns.goal;
+  if(qiAns.level)S.profile.level=qiAns.level;
+  if(qiAns.days)S.profile.days=+qiAns.days;
+  if(qiAns.place)S.profile.place=qiAns.place==="ambos"?"academia":qiAns.place;
+  if(qiAns.hour&&S.workoutAlarm)S.workoutAlarm.time=qiAns.hour;
+  if(qiAns.cardio)S.profile.cardio=qiAns.cardio==="leve"?"pouco":qiAns.cardio;
+ }
+ applyChoices(qiAns.focus,qiAns.foodLikes);
+ toast("Seu plano está pronto! Bora começar? 🎉");
+}
+window.fcAnswerQ=function(k,v){
+ var q=QI.filter(function(x){return x[0]===k})[0];
+ if(q&&q[2]){
+  var a=arr(qiAns[k]),exclusive=(k==="focus"&&v==="geral")||(k==="foodLikes"&&v==="tudo");
+  if(exclusive)a=a.indexOf(v)>=0?[]:[v];
+  else if(a.indexOf(v)>=0)a=a.filter(function(x){return x!==v});
+  else a=a.filter(function(x){return x!=="geral"&&x!=="tudo"}).concat([v]);
+  qiAns[k]=a;render();return;
+ }
+ qiAns[k]=v;qiStep++;fcFinishQI();render();
+};
+qiInit();
+
+/* Cronograma do mês: focos e comidas múltiplos */
+function specRead(){try{return JSON.parse(localStorage.getItem("fitclub_spec_v2")||"{}")}catch(e){return{}}}
+function specWrite(x){try{localStorage.setItem("fitclub_spec_v2",JSON.stringify(x))}catch(e){toast("Espaço cheio neste aparelho. 💜")}}
+var cmFocuses=null,cmFoods=null;
+function cmInit(){
+ var x=specRead(),p=x.plan||{},prof=S.profile||{};
+ cmFocuses=arr(p.focuses&&p.focuses.length?p.focuses:(prof.focuses&&prof.focuses.length?prof.focuses:(prof.focus?[prof.focus]:["geral"])));
+ cmFoods=arr(p.foodLikes&&p.foodLikes.length?p.foodLikes:(prof.foodLikes||((S.mealPrefs&&S.mealPrefs.likes)||[])));
+}
+window.fcCmToggle=function(kind,val){
+ var a=kind==="focus"?arr(cmFocuses):arr(cmFoods);
+ var exclusive=(kind==="focus"&&val==="geral")||(kind==="food"&&val==="tudo");
+ if(exclusive)a=a.indexOf(val)>=0?[]:[val];
+ else if(a.indexOf(val)>=0)a=a.filter(function(x){return x!==val});
+ else a=a.filter(function(x){return x!=="geral"&&x!=="tudo"}).concat([val]);
+ if(kind==="focus")cmFocuses=a;else cmFoods=a;
+ render();
+};
+function chipGrid(kind,opts,sel){
+ return '<div class="fc-choice-grid">'+opts.map(function(o){
+  var on=sel.indexOf(o[0])>=0;
+  return '<button type="button" class="btn '+(on?'':'soft')+'" aria-pressed="'+!!on+'" onclick="fcCmToggle(\''+kind+'\',\''+o[0]+'\')">'+(on?'✓ ':'○ ')+esc(o[1])+'</button>';
+ }).join("")+'</div>';
+}
+VIEWS.cronogramaMes=function(){
+ if(!cmFocuses)cmInit();
+ var x=specRead(),p=x.plan||{sessions:1,days:4,minutes:60,place:"academia",fasting:"não",goal:"definir"};
+ var h=topbar("Seu mês de treino","mais");
+ h+='<div class="card"><label>Quantos treinos por dia?</label><select id="cm-sessions">'+[1,2,3].map(function(n){return '<option'+(p.sessions==n?' selected':'')+'>'+n+'</option>'}).join("")+'</select>'
+ +'<label>O que você quer treinar? Pode marcar mais de um foco</label>'+chipGrid("focus",FOCUS_OPTS,cmFocuses)
+ +'<label>Quantos dias por semana?</label><select id="cm-days">'+[2,3,4,5,6].map(function(n){return '<option'+(p.days==n?' selected':'')+'>'+n+'</option>'}).join("")+'</select>'
+ +'<label>Tempo por treino (minutos)</label><input id="cm-min" type="number" value="'+esc(p.minutes)+'">'
+ +'<label>Onde?</label><select id="cm-place"><option'+(p.place==="academia"?' selected':'')+'>academia</option><option'+(p.place==="casa"?' selected':'')+'>casa</option></select>'
+ +'<label>Objetivo</label><select id="cm-goal">'+["emagrecer","definir","massa","manter"].map(function(o){return '<option'+(p.goal===o?' selected':'')+'>'+o+'</option>'}).join("")+'</select>'
+ +'<label>O que você gosta de comer? Pode marcar várias</label>'+chipGrid("food",FOOD_OPTS,cmFoods)
+ +'<label>Tem interesse em jejum?</label><select id="cm-fasting"><option'+(p.fasting==="sim"?' selected':'')+'>sim</option><option'+(p.fasting==="não"?' selected':'')+'>não</option></select>'
+ +'<button class="btn" onclick="fcPlanMake()">Montar meu mês 💜</button></div>';
+ h+='<div class="fc-spec-grid"><div class="fc-spec-card"><b>⏱️ Treino</b><div id="timer-work" style="font-size:2rem">00:00</div><button class="btn sm" onclick="fcTimer(\'work\')">Começar / pausar</button></div>'
+ +'<div class="fc-spec-card"><b>🌙 Jejum</b><div id="timer-fast" style="font-size:2rem">00:00:00</div><button class="btn sm" onclick="fcTimer(\'fast\')">Começar / pausar</button><button class="btn sm soft" onclick="go(\'jejum\')">Abrir jejum</button></div></div>';
+ h+='<div class="card"><b>Alongamento e mobilidade</b><button class="btn" onclick="go(\'alongamento\')">Ver vídeos creditados</button></div>';
+ if(p.calendar){
+  h+='<h2>Calendário do mês</h2>'+p.calendar.map(function(d,di){
+   return '<div class="card"><b>Dia '+(di+1)+' · '+esc(d.title)+'</b>'
+   +(d.food?'<div class="muted small">🍽️ '+esc(d.food)+'</div>':'')
+   +(d.exercises&&d.exercises.length?d.exercises.map(function(ex,ei){
+      var key=di+"-"+ei,ed=(x.planEdits||{})[key]||{weight:"",sets:3,reps:12};
+      return '<div class="fc-food-row"><span>'+esc(ex)+'</span><span><input style="width:72px" placeholder="kg" value="'+esc(ed.weight)+'" onchange="fcPlanEdit(\''+key+'\',\'weight\',this.value)"> <input style="width:52px" type="number" value="'+esc(ed.sets)+'" onchange="fcPlanEdit(\''+key+'\',\'sets\',this.value)">x<input style="width:52px" type="number" value="'+esc(ed.reps)+'" onchange="fcPlanEdit(\''+key+'\',\'reps\',this.value)"></span></div>';
+     }).join(""):'<p class="muted">Descanso, água e uma caminhada leve.</p>')
+   +'</div>';
+  }).join("");
+ }
+ return h;
+};
+window.fcPlanMake=function(){
+ if(!cmFocuses||!cmFocuses.length)return toast("Marque pelo menos um foco. Pode ser mais de um 💜");
+ if(!cmFoods||!cmFoods.length)return toast("Marque pelo menos uma comida que você gosta. Pode ser várias 🍽️");
+ var sessions=+document.getElementById("cm-sessions").value;
+ var days=+document.getElementById("cm-days").value;
+ var place=document.getElementById("cm-place").value;
+ var focusLabels={};FOCUS_OPTS.forEach(function(o){focusLabels[o[0]]=o[1]});
+ var foodLabels={};FOOD_OPTS.forEach(function(o){foodLabels[o[0]]=o[1]});
+ var keywords={gluteos:["glúteo","gluteo"],inferiores:["perna","quadríceps","posterior","panturrilha","glúteo"],quadriceps:["quadríceps","agachamento","leg press","afundo"],abdomen:["abdômen","prancha"],bracos:["bíceps","tríceps","braço"],peito:["peito","supino"],costas:["costas","remada","puxada"],superiores:["peito","costas","ombro","bíceps","tríceps"],condicionamento:["cardio","esteira","bike","caminhada"],geral:[]};
+ var all=[];
+ try{all=(window.EXERCISES||[]).filter(function(e){return !e.place||e.place===place})}catch(e){}
+ if(!all.length)all=[{name:"Agachamento"},{name:"Supino"},{name:"Remada"},{name:"Elevação pélvica"},{name:"Desenvolvimento"},{name:"Rosca"},{name:"Tríceps"},{name:"Panturrilha"},{name:"Prancha"},{name:"Afundo"}];
+ function poolFor(f){
+  var ks=keywords[f]||[];if(!ks.length)return all;
+  var out=all.filter(function(e){var t=((e.name||"")+" "+(e.muscle||"")).toLowerCase();return ks.some(function(k){return t.indexOf(k)>=0})});
+  return out.length?out:all;
+ }
+ var cal=[],trainCount=0;
+ for(var d=0;d<30;d++){
+  var train=(d%7)<days,ex=[],focus=cmFocuses[trainCount%cmFocuses.length];
+  if(train){
+   var pool=poolFor(focus);
+   for(var s2=0;s2<sessions;s2++)for(var i=0;i<4;i++){
+    var item=pool[(trainCount*4+s2*3+i)%pool.length];
+    ex.push(item.name||item.nome||String(item));
+   }
+   trainCount++;
+  }
+  var foods=cmFoods.filter(function(f){return f!=="tudo"});
+  cal.push({title:train?(focusLabels[focus]||focus)+" · "+sessions+" treino(s)":"Descanso",
+   focus:focus,exercises:ex,
+   food:foods.length?foods[d%foods.length]&&foodLabels[foods[d%foods.length]]:""});
+ }
+ var x=specRead();
+ x.plan={sessions:sessions,focus:cmFocuses.map(function(f){return focusLabels[f]||f}).join(" + "),
+  focuses:cmFocuses.slice(),foodLikes:cmFoods.slice(),
+  food:cmFoods.map(function(f){return foodLabels[f]||f}).join(", "),
+  days:days,minutes:document.getElementById("cm-min").value,place:place,
+  goal:document.getElementById("cm-goal").value,
+  fasting:document.getElementById("cm-fasting").value,calendar:cal};
+ specWrite(x);
+ applyChoices(cmFocuses,cmFoods);
+ toast("Seu mês de treino está pronto 💜");render();
+};
+window.fcPlanEdit=function(key,field,val){
+ var x=specRead();x.planEdits=x.planEdits||{};
+ x.planEdits[key]=x.planEdits[key]||{weight:"",sets:3,reps:12};
+ x.planEdits[key][field]=val;specWrite(x);
+};
+cmInit();
+
+/* Comunidade limpa: só avisos pequenos, mensagens, FitStory, Reels e escrever */
+function unreadNotifs(){
+ var n=0;
+ try{var x=specRead();n+=(x.notifs||[]).filter(function(a){return !a.read}).length}catch(e){}
+ if(S.notifications)n+=S.notifications.filter(function(a){return !a.read}).length;
+ return n;
+}
+function cleanPost(p,social){
+ var author=social?(p.author||"Você"):(typeof profileById==="function"?profileById(p.authorId).name:(p.author||"Você"));
+ var media=social?(p.media||""):(p.src||"");
+ var isVideo=social?p.mediaType==="video":String(media).indexOf("data:video")===0;
+ var text=social?(p.text||""):(p.text||p.caption||"");
+ var comments=p.comments||[];
+ var likeFn=social?("fcLikePost('"+p.id+"')"):("likeAnyPost('"+p.id+"')");
+ var commentId=social?("cm-"+p.id):("com-c-"+p.id);
+ var commentFn=social?("fcCommentPost('"+p.id+"')"):("commentAnyPost('"+p.id+"')");
+ var own=social||p.authorId==="voce";
+ var menuFn=own&&!social?("deleteOwnPost('"+p.id+"')"):(social?("fcReportPost('"+p.id+"')"):("reportPost('"+p.id+"')"));
+ return '<article class="fc-post"><div class="row">'
+ +(social?'':'<button aria-label="Ver perfil" onclick="go(\'perfilComunidade\',\''+p.authorId+'\')">'+profileAvatarHTML(p.authorId,44)+'</button>')
+ +'<div class="grow"><b>'+esc(author)+'</b><div class="muted small">'+esc(p.date||"")+'</div></div><button class="fc-icon-btn" aria-label="'+(own&&!social?'Apagar publicação':'Denunciar publicação')+'" onclick="'+menuFn+'">'+(own&&!social?'🗑️':'•••')+'</button></div>'
+ +(text?'<p style="margin:10px 0 0;line-height:1.5">'+esc(text)+'</p>':'')
+ +(media?(isVideo?'<video src="'+media+'" controls playsinline></video>':'<img src="'+media+'" alt="Foto publicada" ondblclick="'+likeFn+'">'):'')
+ +'<div class="fc-post-counts"><span>♥ '+(p.likes||0)+'</span><span>'+comments.length+' comentário(s)</span></div>'
+ +'<div class="fc-post-actions"><button onclick="'+likeFn+'">'+(p.liked?'♥ Curtido':'♡ Curtir')+'</button>'
+ +'<button onclick="document.getElementById(\''+commentId+'\').focus()">💬 Comentar</button>'
+ +'<button onclick="fcCleanShare(\''+p.id+'\','+(social?'true':'false')+')">↗ Compartilhar</button></div>'
+ +comments.slice(-3).map(function(c){return '<p class="small" style="margin:8px 0 0"><b>'+esc(c.name||c.author||"Pessoa")+'</b> '+esc(c.text||"")+'</p>'}).join("")
+ +'<div class="fc-comment"><input id="'+commentId+'" placeholder="Escreva um comentário..." onkeydown="if(event.key===\'Enter\')'+commentFn+'"><button class="btn sm" onclick="'+commentFn+'">Enviar</button></div></article>';
+}
+window.fcCleanShare=function(id,social){
+ var p=social?(S.socialPosts||[]).filter(function(x){return x.id===id})[0]
+  :(typeof normalizedPosts==="function"?normalizedPosts(null).filter(function(x){return x.id===id})[0]:null);
+ if(!p)return;
+ ensureCommunity();
+ S.communityPosts.unshift({id:"u"+Date.now(),authorId:"voce",groupId:null,date:todayKey(),
+  text:"↗ Compartilhei: "+(p.text||p.caption||"treino de hoje 💜"),
+  caption:"↗ Compartilhei: "+(p.text||p.caption||"treino de hoje 💜"),
+  src:social?(p.media||""):(p.src||""),likes:0,liked:false,comments:[],photoConsent:true});
+ save();toast("Compartilhado no seu feed 💜");render();
+};
+function cleanCommunity(){
+ if(typeof ensureCommunity==="function")ensureCommunity();
+ var posts=typeof normalizedPosts==="function"?normalizedPosts(null):[];
+ var social=(S.socialPosts||[]).filter(function(p){return !(S.reportedPosts||[]).includes(p.id)});
+ var seen={};posts=posts.filter(function(p){if(seen[p.id])return false;seen[p.id]=1;return true});
+ social=social.filter(function(p){if(seen[p.id])return false;seen[p.id]=1;return true});
+ var unread=unreadNotifs();
+ var first=((S.user&&S.user.name)||"Você").split(" ")[0];
+ return '<div class="fc-clean-head"><h1>Comunidade</h1>'
+ +'<button class="fc-icon-btn" aria-label="Notificações" onclick="go(\'notificacoes\')">🔔'+(unread?'<span class="fc-badge">'+Math.min(unread,99)+'</span>':'')+'</button>'
+ +'<button class="fc-icon-btn" aria-label="Mensagens" onclick="go(\'mensagensPlus\')">💬</button></div>'
+ +'<div class="fc-story-circles">'
+ +'<button class="fc-story-circle" onclick="go(\'fitstory\')"><span class="fc-story-ring2"><span>＋</span></span>Seu FitStory</button>'
+ +'<button class="fc-story-circle" onclick="go(\'fitstory\')"><span class="fc-story-ring2"><span>⭕</span></span>FitStory</button>'
+ +'<button class="fc-story-circle" onclick="go(\'reels\')"><span class="fc-story-ring2"><span>▶</span></span>Reels</button></div>'
+ +'<div class="fc-composer"><div class="fc-composer-top">'
+ +(typeof profileAvatarHTML==="function"?profileAvatarHTML("voce",44):'')
+ +'<textarea id="feed-text" rows="2" placeholder="No que você está pensando, '+esc(first)+'?" aria-label="Escrever publicação"></textarea></div>'
+ +'<div id="feed-preview"></div>'
+ +'<div class="fc-composer-actions"><label class="fc-photo-btn">📷 Foto<input type="file" accept="image/*" capture="environment" hidden onchange="previewPostPhoto(this,\'feed\')"></label>'
+ +'<label class="fc-consent"><input type="checkbox" id="feed-consent"> Autorizo a foto</label>'
+ +'<button class="btn" style="margin-left:auto" onclick="publishPost(\'feed\',null)">Publicar</button></div></div>'
+ +(posts.length||social.length
+   ?posts.map(function(p){return cleanPost(p,false)}).join("")+social.map(function(p){return cleanPost(p,true)}).join("")
+   :'<p class="muted center">Nenhum post ainda. Escreva o primeiro 💜</p>');
+}
+VIEWS.comunidade=cleanCommunity;
+VIEWS.redeSocial=cleanCommunity;
+VIEWS.feedPlus=cleanCommunity;
+var oldRenderClean=render;
+render=function(){
+ document.body.classList.toggle("fc-clean-community",["comunidade","redeSocial","feedPlus"].indexOf(view)>=0);
+ return oldRenderClean.apply(this,arguments);
+};
+if(typeof render==="function")render();
+}catch(e){console.error("FitClub focos/comidas/comunidade limpa",e)}})();
+</script>
+
+<style>
+/* Tema claro/escuro + perfil social limpo */
+.fc-ig-head{display:flex;align-items:center;gap:8px;margin:2px 0 14px}
+.fc-ig-head .fc-ig-user{flex:1;font-size:1.25rem;font-weight:900;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fc-ig-top{display:flex;align-items:center;gap:18px}
+.fc-ig-ring{width:92px;height:92px;flex:none;border-radius:50%;padding:3px;background:conic-gradient(#f0abfc,#7c3aed,#22d3ee,#f0abfc)}
+.fc-ig-ring .avatar{width:100%!important;height:100%!important;font-size:2rem;border:3px solid var(--bg2)}
+.fc-ig-counts{flex:1;display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:4px}
+.fc-ig-counts b{display:block;font-size:1.08rem}.fc-ig-counts small{color:var(--muted)}
+.fc-ig-name{font-weight:900;margin:12px 0 2px}.fc-ig-bio{margin:0;line-height:1.45}
+.fc-ig-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:14px 0}
+.fc-ig-actions .btn{margin:0;padding:11px 6px;min-height:44px}
+.fc-ig-edit{display:none;margin:10px 0}.fc-ig-edit.open{display:block}
+.fc-ig-tabs{display:grid;grid-template-columns:1fr 1fr;border-top:1.5px solid var(--line);margin-top:14px}
+.fc-ig-tabs button{padding:12px;font-weight:900;color:var(--muted);border-top:3px solid transparent;margin-top:-1.5px}
+.fc-ig-tabs button.on{color:var(--text);border-top-color:var(--magenta)}
+.fc-searchbar{display:flex;align-items:center;gap:8px;background:var(--card2);border:1.5px solid var(--line);border-radius:999px;padding:4px 6px 4px 16px;margin:10px 0 14px}
+.fc-searchbar input{border:0;background:transparent;padding:10px 4px;box-shadow:none!important}
+.fc-person{display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid var(--line)}
+.fc-person .grow b{display:block}.fc-person .grow small{color:var(--muted);display:block}
+.fc-person .btn{margin:0;width:auto;padding:9px 15px;min-height:40px}
+.fc-mode-row{display:flex;gap:8px;margin:8px 0 4px}.fc-mode-row button{flex:1}
+body.light{--bg:#f4f0ff;--bg2:#ffffff;--card:#ffffff;--card2:#ede9fe;--line:#c4b5fd;--text:#1b0f3d;--muted:#5b4a8a;
+ background:linear-gradient(180deg,#f7f3ff,#ece5ff)}
+body.light .card,body.light .exrow,body.light .bigcard,body.light .fc-clean-post,body.light .fc-composer,
+body.light .fc-spec-card,body.light .fc-match-card,body.light .statmini,body.light .metric,body.light .feedpost,
+body.light .badge,body.light .recipe,body.light .classcard,body.light .modecard,body.light .abccard,
+body.light .mealcard,body.light .groupcard{background:#fff;border-color:#c4b5fd;color:#1b0f3d;box-shadow:0 8px 22px #4c1d9514}
+body.light input,body.light select,body.light textarea{background:#fff;border-color:#c4b5fd;color:#1b0f3d}
+body.light .fc-searchbar{background:#fff;border-color:#c4b5fd}
+body.light .fc-searchbar input{background:transparent}
+body.light .chip,body.light .seg,body.light .back,body.light .tag,body.light .fc-icon-btn,
+body.light .fc-photo-btn,body.light .fc-strip-btn{background:#ede9fe;border-color:#c4b5fd;color:#1b0f3d}
+body.light .chip.on,body.light .seg button.on{color:#fff}
+body.light .btn.soft{background:#ede9fe;border-color:#c4b5fd;color:#1b0f3d}
+body.light .btn.ghost{background:#fff;color:#1b0f3d}
+body.light #tabbar{background:#fffffffa;border-color:#c4b5fd}
+body.light #fc-topstrip{background:#ffffffee;border-color:#c4b5fd;color:#1b0f3d}
+body.light .fc-brand{color:#1b0f3d}
+body.light .fc-panel{background:linear-gradient(180deg,#ffffff,#f3efff);color:#1b0f3d;border-color:#c4b5fd}
+body.light .fc-drawer-row{color:#1b0f3d}
+body.light .modal>div{background:#fff;color:#1b0f3d;border-color:#c4b5fd}
+body.light .toast{background:#1b0f3d;color:#fff}
+body.light .fc-clean-actions{border-color:#e9e2ff}
+body.light .fc-clean-actions button{color:#5b4a8a}
+body.light .fc-story-circle{color:#1b0f3d}
+body.light .fc-ig-ring .avatar{border-color:#fff}
+body.light .logo b{color:#1b0f3d}
+body.light .listitem,body.light .memberrow,body.light .fc-person{border-color:#e9e2ff}
+body.light .bar{background:#e9e2ff}
+</style>
+<script>
+(function(){try{
+/* ---------- Tema claro/escuro, escolha salva ---------- */
+function fcMode(){
+ var m="";try{m=localStorage.getItem("fitclub_mode")||""}catch(e){}
+ if(m!=="claro"&&m!=="escuro")m=(window.S&&S.theme==="claro")?"claro":"escuro";
+ return m;
+}
+function fcApplyMode(){
+ var m=fcMode();
+ document.body.classList.toggle("light",m==="claro");
+ var meta=document.querySelector('meta[name="theme-color"]');
+ if(meta)meta.setAttribute("content",m==="claro"?"#f4f0ff":"#070124");
+ var cs=document.querySelector('meta[name="color-scheme"]');
+ if(cs)cs.setAttribute("content",m==="claro"?"light":"dark");
+ return m;
+}
+window.fcSetMode=function(v){
+ v=(v==="claro")?"claro":"escuro";
+ try{localStorage.setItem("fitclub_mode",v)}catch(e){}
+ if(window.S){S.theme=v;if(window.save)save()}
+ fcApplyMode();
+ if(window.render)render();
+ if(window.toast)toast(v==="claro"?"Tema claro ligado ☀️":"Tema escuro ligado 🌙");
+};
+window.setTheme=window.fcSetMode; /* botões antigos do Perfil */
+var _renderMode=render;
+render=function(){fcApplyMode();return _renderMode.apply(this,arguments)};
+fcApplyMode();
+
+/* ---------- @usuário ---------- */
+function slug(s){
+ return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+  .toLowerCase().replace(/[^a-z0-9._]+/g,"").replace(/^[._]+|[._]+$/g,"").slice(0,30);
+}
+function myUsername(){
+ if(typeof ensureCommunity==="function")ensureCommunity();
+ var u=slug((S.community&&S.community.username)||(S.user&&S.user.username)||"");
+ if(!u)u=slug(((S.user&&S.user.name)||"fitclub").split(" ").join("."))||"fitclub";
+ return u;
+}
+window.fcSaveUsername=function(){
+ var inp=document.getElementById("fc-username"),bio=document.getElementById("fc-bio");
+ var u=slug(inp?inp.value:"");
+ if(u.length<3)return toast("Escolha um @ com pelo menos 3 letras. 💜");
+ if(typeof ensureCommunity==="function")ensureCommunity();
+ S.community.username=u;S.user.username=u;
+ if(bio)S.community.bio=bio.value.trim().slice(0,150);
+ save();render();toast("Perfil atualizado: @"+u+" 💜");
+};
+window.fcToggleEditProfile=function(){
+ var el=document.getElementById("fc-ig-edit");
+ if(el)el.classList.toggle("open");
+};
+var _igTab="posts";
+window.fcIgTab=function(t){_igTab=t;render()};
+
+function myPosts(){
+ var all=((S.communityPosts||[]).concat(S.socialPosts||[]));
+ return all.filter(function(p){
+  return p.authorId==="voce"||p.mine||p.author===(S.user&&S.user.name);
+ });
+}
+function myReels(){
+ try{var X=JSON.parse(localStorage.getItem("fitclub_spec_v2")||"{}");
+  return Array.isArray(X.reels)?X.reels:[]}catch(e){return[]}
+}
+function followingCount(){
+ var n=0;
+ if(Array.isArray(S.following))n=Math.max(n,S.following.length);
+ if(S.community&&Array.isArray(S.community.following))n=Math.max(n,S.community.following.length);
+ return n;
+}
+function followersCount(){
+ if(Array.isArray(S.followers))return S.followers.length;
+ if(S.community&&Array.isArray(S.community.followers))return S.community.followers.length;
+ return 0;
+}
+
+/* ---------- Perfil como rede social: foto, nome, @, lupa ---------- */
+VIEWS.perfilSocial=function(){
+ if(typeof ensureCommunity==="function")ensureCommunity();
+ var posts=myPosts(),reels=myReels(),u=myUsername();
+ var bio=(S.community&&S.community.bio)||"Treinando um dia de cada vez 💜";
+ var goal=(S.profile&&S.profile.goal)||"";
+ var focuses=(S.profile&&Array.isArray(S.profile.focuses)&&S.profile.focuses.length)
+  ?S.profile.focuses:((S.profile&&S.profile.focus)?[S.profile.focus]:[]);
+ var media=posts.filter(function(p){return p.src||p.photo||p.image});
+ var grid;
+ if(_igTab==="reels"){
+  grid=reels.length?'<div class="fc-post-grid">'+reels.map(function(r){
+    return '<video src="'+r.src+'" muted playsinline></video>'}).join("")+'</div>'
+   :'<p class="muted center" style="margin:26px 0">Nenhum Reel ainda 🎬</p>';
+ }else{
+  grid=media.length?'<div class="fc-post-grid">'+media.map(function(p){
+    var m=p.src||p.photo||p.image;
+    return String(m).indexOf("data:video")===0
+     ?'<video src="'+m+'" muted playsinline></video>'
+     :'<img src="'+m+'" alt="Post">'}).join("")+'</div>'
+   :'<p class="muted center" style="margin:26px 0">Nenhum post ainda. Poste seu treino na Comunidade 💜</p>';
+ }
+ return '<div class="fc-ig-head"><span class="fc-ig-user">@'+esc(u)+'</span>'
+  +'<button class="fc-icon-btn" aria-label="Pesquisar pessoas" onclick="go(\'buscarPessoas\')">🔍</button>'
+  +'<button class="fc-icon-btn" aria-label="Notificações" onclick="go(\'notificacoes\')">🔔</button></div>'
+  +'<div class="fc-ig-top"><label class="fc-ig-ring" aria-label="Trocar foto de perfil">'
+  +(typeof avatarHTML==="function"?avatarHTML(92):'')
+  +'<input type="file" accept="image/*" hidden onchange="setProfilePhoto(this)"></label>'
+  +'<div class="fc-ig-counts">'
+  +'<span><b>'+posts.length+'</b><small>posts</small></span>'
+  +'<span><b>'+followersCount()+'</b><small>seguidores</small></span>'
+  +'<span><b>'+followingCount()+'</b><small>seguindo</small></span>'
+  +'</div></div>'
+  +'<div class="fc-ig-name">'+esc((S.user&&S.user.name)||"Você")+'</div>'
+  +'<p class="fc-ig-bio">'+esc(bio)+'</p>'
+  +(goal||focuses.length?'<div style="margin-top:8px">'
+    +(goal?'<span class="tag">'+esc(goal)+'</span>':"")
+    +focuses.map(function(f){return '<span class="tag">'+esc(f)+'</span>'}).join("")
+    +'</div>':"")
+  +'<div class="fc-ig-actions">'
+  +'<button class="btn soft" onclick="fcToggleEditProfile()">Editar perfil</button>'
+  +'<button class="btn soft" onclick="go(\'fitstory\')">FitStory</button>'
+  +'<button class="btn soft" onclick="go(\'reels\')">Reels</button></div>'
+  +'<div class="fc-ig-edit" id="fc-ig-edit"><div class="card">'
+  +'<label>Nome de usuário (@)</label>'
+  +'<input id="fc-username" value="'+esc(u)+'" autocapitalize="none" placeholder="seu.usuario">'
+  +'<label>Bio</label><textarea id="fc-bio" rows="2" maxlength="150">'+esc(bio)+'</textarea>'
+  +'<label class="btn soft" style="display:block;text-align:center">📷 Trocar foto'
+  +'<input type="file" accept="image/*" hidden onchange="setProfilePhoto(this)"></label>'
+  +'<button class="btn" onclick="fcSaveUsername()">Salvar</button>'
+  +'<button class="btn soft" onclick="go(\'perfil\')">Mais ajustes da conta</button>'
+  +'</div></div>'
+  +'<div class="fc-ig-tabs">'
+  +'<button class="'+(_igTab==="posts"?"on":"")+'" onclick="fcIgTab(\'posts\')">▦ Posts</button>'
+  +'<button class="'+(_igTab==="reels"?"on":"")+'" onclick="fcIgTab(\'reels\')">▶ Reels</button></div>'
+  +grid;
+};
+
+/* ---------- Pesquisa com lupa ---------- */
+function searchPeople(){
+ var out=[],seen={};
+ function add(id,name,username,bio,extra){
+  if(!id||seen[id])return;seen[id]=1;
+  out.push({id:id,name:name||id,username:slug(username||name||id),
+   bio:bio||"",extra:extra||""});
+ }
+ try{
+  if(window.OFFICIAL_PROFILES)Object.keys(OFFICIAL_PROFILES).forEach(function(id){
+   var p=OFFICIAL_PROFILES[id];
+   add(id,p.name,p.username||id,p.bio,[p.role,p.goal,p.interest].filter(Boolean).join(" · "));
+  });
+ }catch(e){}
+ (S.following||[]).forEach(function(f){
+  if(f&&f.id)add(f.id,f.name,f.username||f.id,"","");
+ });
+ if(S.community&&Array.isArray(S.community.following))
+  S.community.following.forEach(function(id){add(id,id,id,"","")});
+ return out.filter(function(p){
+  return !(S.blockedUsers&&S.blockedUsers.indexOf(p.id)>=0);
+ });
+}
+function isFollowing(id){
+ if((S.following||[]).some(function(f){return f&&f.id===id}))return true;
+ return !!(S.community&&Array.isArray(S.community.following)
+  &&S.community.following.indexOf(id)>=0);
+}
+function peopleListHTML(q){
+ q=slug(String(q||"").replace(/^@/,""))||String(q||"").toLowerCase();
+ var list=searchPeople().filter(function(p){
+  if(!q)return true;
+  return (p.name+" @"+p.username+" "+p.bio+" "+p.extra).toLowerCase().indexOf(q)>=0;
+ });
+ if(!list.length)return '<p class="muted center" style="margin:26px 0">Ninguém encontrado 🔍</p>';
+ return list.map(function(p){
+  var ava=(typeof profileAvatarHTML==="function"&&window.OFFICIAL_PROFILES&&OFFICIAL_PROFILES[p.id])
+   ?profileAvatarHTML(p.id,48)
+   :'<div class="avatar" style="width:48px;height:48px">'+esc((p.name||"?")[0].toUpperCase())+'</div>';
+  return '<div class="fc-person">'+ava
+   +'<span class="grow"><b>@'+esc(p.username)+'</b>'
+   +'<small>'+esc(p.name)+(p.extra?" · "+esc(p.extra):"")+'</small></span>'
+   +'<button class="btn '+(isFollowing(p.id)?"soft":"")+'" onclick="fcSpecFollow(\''
+   +esc(p.id)+'\',\''+esc(p.name).replace(/'/g,"")+'\')">'
+   +(isFollowing(p.id)?"Seguindo":"Seguir")+'</button></div>';
+ }).join("");
+}
+window.fcSearchPeople2=function(){
+ var inp=document.getElementById("bp-q"),list=document.getElementById("bp-list");
+ if(inp&&list)list.innerHTML=peopleListHTML(inp.value);
+};
+VIEWS.buscarPessoas=function(){
+ return '<div class="fc-ig-head"><button class="fc-icon-btn" aria-label="Voltar" '
+  +'onclick="go(\'comunidade\')">←</button><span class="fc-ig-user">Pesquisar</span></div>'
+  +'<div class="fc-searchbar"><span aria-hidden="true">🔍</span>'
+  +'<input id="bp-q" placeholder="Pesquisar nome ou @usuário" autocapitalize="none" '
+  +'oninput="fcSearchPeople2()"></div>'
+  +'<div id="bp-list">'+peopleListHTML("")+'</div>'
+  +((S.blockedUsers&&S.blockedUsers.length)
+   ?'<h2>Bloqueados</h2>'+S.blockedUsers.map(function(id){
+      return '<div class="fc-person"><span class="grow"><b>@'+esc(slug(id)||id)+'</b></span>'
+       +'<button class="btn soft" onclick="fcSpecUnblock(\''+esc(id)+'\')">Desbloquear</button></div>'
+     }).join(""):"");
+};
+
+/* Lupa também no topo da Comunidade limpa */
+["comunidade","redeSocial","feedPlus"].forEach(function(v){
+ if(!VIEWS[v])return;
+ var old=VIEWS[v];
+ VIEWS[v]=function(){
+  var h=old.apply(this,arguments);
+  if(h.indexOf("buscarPessoas")<0)
+   h=h.replace('aria-label="Notificações"',
+    'aria-label="Pesquisar pessoas" onclick="go(\'buscarPessoas\')">🔍</button>'
+    +'<button class="fc-icon-btn" aria-label="Notificações"');
+  return h;
+ };
+});
+
+/* ---------- Aba lateral: restante da rede social + tema ---------- */
+var _openDrawer=window.fcOpenDrawer;
+window.fcOpenDrawer=function(){
+ if(_openDrawer)_openDrawer();
+ var body=document.getElementById("fc-drawer-body");
+ if(!body)return;
+ var extra=[
+  ["perfilSocial","👤 Meu perfil @"+myUsername()],
+  ["buscarPessoas","🔍 Pesquisar pessoas"],
+  ["matchFitness","💜 Match Fitness"],
+  ["gruposTreino","👥 Grupos"],
+  ["desafios","🏆 Desafios e ranking"],
+  ["notificacoes","🔔 Notificações"],
+  ["mensagensPlus","💬 Mensagens"],
+  ["fitstory","⭕ FitStory"],
+  ["reels","🎬 Reels"],
+  ["cronogramaMes","🗓️ Cronograma do mês"],
+  ["caloriasMundo","🍎 Calorias e alimentos"],
+  ["evolucaoPrivada","🔒 Evolução privada"],
+  ["trilhaPassos","👣 Passos e trilha"],
+  ["idioma","🌎 Idioma"],
+  ["legalPlay","📜 Privacidade e regras"]
+ ].filter(function(a){
+  return VIEWS[a[0]]&&body.innerHTML.indexOf("'"+a[0]+"'")<0;
+ });
+ var m=fcMode();
+ var block='<h3>💜 Rede social e mais</h3>'
+  +extra.map(function(a){
+    return '<button class="fc-drawer-row" onclick="fcDrawerGo(\''+a[0]+'\')">'
+     +'<span>'+esc(a[1])+'</span><span class="fc-chev">›</span></button>';
+   }).join("")
+  +'<h3>🎨 Tema</h3><div class="fc-mode-row">'
+  +'<button class="chip '+(m==="escuro"?"on":"")+'" onclick="fcSetMode(\'escuro\')">🌙 Escuro</button>'
+  +'<button class="chip '+(m==="claro"?"on":"")+'" onclick="fcSetMode(\'claro\')">☀️ Claro</button>'
+  +'</div>';
+ var exit=document.getElementById("fc-drawer-exit");
+ if(exit)exit.insertAdjacentHTML("beforebegin",block);
+ else body.insertAdjacentHTML("beforeend",block);
+};
+
+if(typeof render==="function")render();
+}catch(e){console.error("FitClub tema/perfil/pesquisa",e)}})();
 </script>
 
 </body>
