@@ -11056,5 +11056,271 @@ if(typeof render==="function")render();
 }catch(e){console.error("FitClub menu lateral",e)}})();
 </script>
 
+<style>
+.fc-spec-chips{display:flex;gap:8px;overflow-x:auto;padding:10px 2px;scrollbar-width:none}
+.fc-spec-chips button{flex:0 0 auto;border:1.5px solid #7c3aed;background:linear-gradient(145deg,#2a1160,#120638);color:#fff;border-radius:999px;padding:11px 15px;font-weight:900;box-shadow:0 0 18px #7c3aed55}
+.fc-spec-hero{border:1.5px solid #a855f7;border-radius:26px;padding:20px;background:radial-gradient(circle at 85% 0,#d946ef55,transparent 42%),linear-gradient(150deg,#2b1065,#090126);box-shadow:0 0 34px #7c3aed66;margin:12px 0}
+.fc-spec-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fc-spec-card{border:1px solid #5b21b6;border-radius:20px;padding:15px;background:#120638;color:#fff}
+.fc-spec-card button{width:100%}.fc-story-row{display:flex;gap:12px;overflow-x:auto;padding:8px 0}.fc-story{flex:0 0 76px;text-align:center;color:#fff;font-size:.78rem}
+.fc-story-ring{width:70px;height:70px;border-radius:50%;padding:3px;background:conic-gradient(#f0abfc,#7c3aed,#22d3ee,#f0abfc);margin:auto}.fc-story-ring img,.fc-story-ring video{width:100%;height:100%;object-fit:cover;border-radius:50%;background:#1e1b4b}
+.fc-reel{border-radius:26px;overflow:hidden;background:#000;border:1.5px solid #7c3aed;margin:14px 0}.fc-reel video{width:100%;aspect-ratio:9/16;object-fit:cover;background:#000}.fc-reel .pad{padding:13px}
+.fc-profile-cover{height:150px;border-radius:28px;background:radial-gradient(circle at 80% 10%,#f0abfc,#7c3aed 38%,#120638 75%);position:relative;overflow:hidden}
+.fc-profile-ava{width:104px;height:104px;border-radius:50%;border:4px solid #e879f9;object-fit:cover;background:#2e1065;margin:-52px 0 0 18px;position:relative}
+.fc-post-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.fc-post-grid img,.fc-post-grid video{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:#1e1b4b}
+.fc-match-card{border:1.5px solid #c026d3;border-radius:28px;padding:20px;background:linear-gradient(155deg,#3b0764,#0b0424);box-shadow:0 0 30px #c026d355}
+.fc-food-row{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid #4c1d95;padding:12px 0}
+.fc-lang{display:flex;gap:8px}.fc-lang button{flex:1}
+@media(max-width:420px){.fc-spec-grid{grid-template-columns:1fr 1fr}}
+</style>
+<script>
+(function(){try{
+var X;try{X=JSON.parse(localStorage.getItem("fitclub_spec_v2")||"{}")}catch(e){X={}}
+X=Object.assign({lang:"pt",stories:[],reels:[],notifs:[],matches:{},matchPrefs:{mode:"motivacao",interest:"",body:"",goal:""},msgs:[],foodLog:[],customFoods:[],plan:null,planEdits:{},evo:{},trail:[],spam:[],hidden:[]},X);
+function xs(){try{localStorage.setItem("fitclub_spec_v2",JSON.stringify(X))}catch(e){if(window.toast)toast("Espaço cheio neste aparelho. Apague um vídeo antigo e tente de novo. 💜")}}
+function e(s){return window.esc?esc(String(s==null?"":s)):String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function nm(){return (window.S&&S.user&&S.user.name)||"Você"}
+function notify(t){X.notifs.unshift({id:Date.now(),text:t,date:new Date().toISOString(),read:false});xs()}
+function people(){var out=[];try{if(window.OFFICIAL_PROFILES)Object.keys(OFFICIAL_PROFILES).forEach(function(id){var p=OFFICIAL_PROFILES[id];out.push({id:id,name:p.name||id,bio:p.bio||"",goal:p.goal||"",interest:p.interest||"",body:p.body||""})})}catch(err){}
+ if(!out.length)out=[{id:"luna",name:"Luna Fit",bio:"Treino e constância",goal:"definir",interest:"academia",body:"definido"},{id:"rafa",name:"Rafa Forte",bio:"Força todo dia",goal:"massa",interest:"musculação",body:"musculoso"},{id:"bella",name:"Bella Move",bio:"Glúteos e mobilidade",goal:"emagrecer",interest:"casa",body:"curvilíneo"}];
+ return out.filter(function(p){return !(window.S&&S.blockedUsers&&S.blockedUsers.indexOf(p.id)>=0)})}
+function following(id){return !!(window.S&&((S.following||[]).some(function(f){return f.id===id})||(S.community&&S.community.following&&S.community.following.indexOf(id)>=0)))}
+window.fcSpecFollow=function(id,name){if(window.toggleFollowPerson)toggleFollowPerson(id,name);else if(window.S){S.following=S.following||[];if(following(id))S.following=S.following.filter(function(f){return f.id!==id});else S.following.push({id:id,name:name});if(window.save)save()}
+ notify((following(id)?"Você começou a seguir ":"Você deixou de seguir ")+name);render()};
+window.fcSpecBlock=function(id,name){if(window.S){S.blockedUsers=S.blockedUsers||[];if(S.blockedUsers.indexOf(id)<0)S.blockedUsers.push(id);if(window.save)save()}notify(name+" foi bloqueado(a).");render()};
+window.fcSpecUnblock=function(id){if(window.S){S.blockedUsers=(S.blockedUsers||[]).filter(function(x){return x!==id});if(window.save)save()}render()};
+function chips(){return '<div class="fc-spec-chips">'
+ +[["feedPlus","🏠 Feed"],["fitstory","⭕ FitStory"],["reels","🎬 Reels"],["matchFitness","💜 Match Fitness"],["buscarPessoas","🔎 Buscar"],["notificacoes","🔔 Avisos"+(X.notifs.some(function(n){return !n.read})?" •":"")],["mensagensPlus","💬 Mensagens"],["perfilSocial","👤 Meu perfil"],["cronogramaMes","🗓️ Mês de treino"],["caloriasMundo","🍎 Calorias"],["evolucaoPrivada","🔒 Evolução"],["trilhaPassos","👣 Passos e trilha"],["idioma","🌎 Idioma"]].map(function(a){return '<button onclick="go(\''+a[0]+'\')">'+a[1]+'</button>'}).join("")+'</div>'}
+function head(t,sub){return (window.topbar?topbar(t,"redeSocial"):'<h1>'+e(t)+'</h1>')+chips()+(sub?'<p class="muted">'+e(sub)+'</p>':"")}
+function fileData(input,cb){var f=input.files&&input.files[0];if(!f)return;var r=new FileReader();r.onload=function(){cb(r.result,f)};r.readAsDataURL(f)}
+/* Feed completo */
+VIEWS.feedPlus=function(){var posts=((window.S&&S.communityPosts)||[]).concat((window.S&&S.socialPosts)||[]);
+ posts=posts.filter(function(p){return X.hidden.indexOf(p.id)<0&&X.spam.indexOf(p.id)<0});
+ var h=head("Feed FitClub","Poste, curta, responda e cuide da sua comunidade.");
+ h+='<div class="card"><textarea id="fp-text" rows="3" placeholder="Como foi seu treino hoje?"></textarea>'
+ +'<label class="btn soft">📷 Foto ou vídeo<input type="file" accept="image/*,video/*" hidden onchange="fcFeedFile(this)"></label>'
+ +'<div id="fp-preview"></div><button class="btn" onclick="fcFeedPost()">Publicar</button></div>';
+ if(!posts.length)h+='<div class="card">Ainda não há posts. Faça o primeiro e inspire alguém. 💜</div>';
+ h+=posts.map(function(p,i){var own=p.authorId==="voce"||p.author===nm()||p.mine;var media=p.src||p.photo||p.image||"";
+  return '<article class="card"><b>'+e(p.author||p.name||nm())+'</b><div class="muted small">'+e(p.date||"")+'</div>'
+  +(media?(String(media).indexOf("data:video")===0?'<video src="'+media+'" controls playsinline style="width:100%;border-radius:18px"></video>':'<img src="'+media+'" style="width:100%;border-radius:18px">'):"")
+  +'<p>'+e(p.caption||p.text||"")+'</p><div class="grid3">'
+  +'<button class="btn sm soft" onclick="fcFeedLike('+i+')">❤️ '+(p.likes||0)+'</button>'
+  +'<button class="btn sm soft" onclick="document.getElementById(\'fc-c'+i+'\').focus()">💬 Responder</button>'
+  +'<button class="btn sm soft" onclick="fcFeedMenu('+i+')">•••</button></div>'
+  +((p.comments||[]).map(function(c){return '<p class="small"><b>'+e(c.name||"Pessoa")+'</b> '+e(c.text||c)+'</p>'}).join(""))
+  +'<input id="fc-c'+i+'" placeholder="Escreva uma resposta..." onkeydown="if(event.key===\'Enter\')fcFeedComment('+i+')">'
+  +'<button class="btn sm" onclick="fcFeedComment('+i+')">Enviar resposta</button></article>'}).join("");
+ return h};
+var feedMedia="";
+window.fcFeedFile=function(inp){fileData(inp,function(src){feedMedia=src;var p=document.getElementById("fp-preview");if(p)p.innerHTML=src.indexOf("data:video")===0?'<video src="'+src+'" controls style="width:100%"></video>':'<img src="'+src+'" style="width:100%;border-radius:16px">'})};
+window.fcFeedPost=function(){var t=document.getElementById("fp-text").value.trim();if(!t&&!feedMedia)return toast("Escreva algo ou escolha uma foto. 💜");
+ S.communityPosts=S.communityPosts||[];S.communityPosts.unshift({id:"p"+Date.now(),authorId:"voce",author:nm(),date:todayKey?todayKey():"",caption:t,src:feedMedia,likes:0,liked:false,comments:[]});feedMedia="";save();notify("Seu post entrou no feed.");render()};
+function allPosts(){return ((window.S&&S.communityPosts)||[]).concat((window.S&&S.socialPosts)||[]).filter(function(p){return X.hidden.indexOf(p.id)<0&&X.spam.indexOf(p.id)<0})}
+window.fcFeedLike=function(i){var p=allPosts()[i];if(!p)return;p.liked=!p.liked;p.likes=Math.max(0,(p.likes||0)+(p.liked?1:-1));save();render()};
+window.fcFeedComment=function(i){var p=allPosts()[i],inp=document.getElementById("fc-c"+i);if(!p||!inp.value.trim())return;p.comments=p.comments||[];p.comments.push({name:nm(),text:inp.value.trim()});save();notify("Resposta enviada.");render()};
+window.fcFeedMenu=function(i){var p=allPosts()[i];if(!p)return;var own=p.authorId==="voce"||p.author===nm();
+ var a=prompt(own?"Digite: editar, excluir, repostar ou cancelar":"Digite: spam, bloquear, repostar ou cancelar","cancelar");if(!a)return;a=a.toLowerCase();
+ if(a==="editar"&&own){var t=prompt("Editar post",p.caption||p.text||"");if(t!=null){p.caption=t;p.text=t;save()}}
+ else if(a==="excluir"&&own){S.communityPosts=(S.communityPosts||[]).filter(function(x){return x!==p});S.socialPosts=(S.socialPosts||[]).filter(function(x){return x!==p});save()}
+ else if(a==="spam"){X.spam.push(p.id);X.hidden.push(p.id);xs();notify("Obrigada por avisar. Vamos cuidar disso.")}
+ else if(a==="bloquear"){fcSpecBlock(p.authorId||p.author||"pessoa",p.author||"Pessoa");return}
+ else if(a==="repostar"){X.stories.unshift({id:Date.now(),src:p.src||p.photo||"",caption:p.caption||p.text||"",source:"repostado",date:Date.now()});xs();notify("Repostado no seu FitStory.")}
+ render()};
+/* FitStory e Reels */
+VIEWS.fitstory=function(){var now=Date.now();X.stories=X.stories.filter(function(s){return now-s.date<86400000});
+ var h=head("FitStory","Da academia, da galeria ou repostado. Some em 24 horas.");
+ h+='<div class="card"><b>Seu FitStory</b><div class="grid3">'
+ +'<label class="btn sm">🏋️ Academia<input type="file" accept="image/*,video/*" capture="environment" hidden onchange="fcStoryFile(this,\'academia\')"></label>'
+ +'<label class="btn sm soft">🖼️ Galeria<input type="file" accept="image/*,video/*" hidden onchange="fcStoryFile(this,\'galeria\')"></label>'
+ +'<button class="btn sm soft" onclick="go(\'feedPlus\')">↻ Repostar</button></div></div>';
+ h+='<div class="fc-story-row">'+X.stories.map(function(s,i){return '<button class="fc-story" style="background:none;border:0" onclick="fcStoryOpen('+i+')"><span class="fc-story-ring">'+(s.src?(String(s.src).indexOf("data:video")===0?'<video src="'+s.src+'" muted playsinline></video>':'<img src="'+s.src+'">'):'<img alt="">')+'</span>'+e(s.source)+'</button>'}).join("")+'</div><div id="story-open"></div>';
+ return h};
+window.fcStoryFile=function(inp,source){fileData(inp,function(src){X.stories.unshift({id:Date.now(),src:src,source:source,date:Date.now()});xs();notify("FitStory publicado.");render()})};
+window.fcStoryOpen=function(i){var s=X.stories[i],el=document.getElementById("story-open");if(!s||!el)return;
+ el.innerHTML='<div class="card">'+(String(s.src).indexOf("data:video")===0?'<video src="'+s.src+'" controls autoplay playsinline style="width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:20px"></video>':'<img src="'+s.src+'" style="width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:20px">')+'<p>'+e(s.caption||"")+'</p><button class="btn soft" onclick="fcStoryDelete('+i+')">Excluir meu FitStory</button></div>'};
+window.fcStoryDelete=function(i){X.stories.splice(i,1);xs();render()};
+VIEWS.reels=function(){var h=head("Reels FitClub","Vídeos da sua galeria, em tela cheia e sem complicação.");
+ h+='<div class="card"><label class="btn">🎬 Escolher vídeo da galeria<input type="file" accept="video/*" hidden onchange="fcReelFile(this)"></label></div>';
+ if(!X.reels.length)h+='<div class="card">Nenhum Reel ainda. Mostre seu treino! 💜</div>';
+ h+=X.reels.map(function(r,i){return '<section class="fc-reel"><video src="'+r.src+'" controls loop playsinline></video><div class="pad"><b>'+e(nm())+'</b><p>'+e(r.caption||"Treino de hoje 💜")+'</p><div class="grid3"><button class="btn sm soft" onclick="fcReelLike('+i+')">❤️ '+(r.likes||0)+'</button><button class="btn sm soft" onclick="fcReelComment('+i+')">💬 Responder</button><button class="btn sm soft" onclick="fcReelDelete('+i+')">Excluir</button></div>'+(r.comments||[]).map(function(c){return '<p class="small">'+e(c)+'</p>'}).join("")+'</div></section>'}).join("");
+ return h};
+window.fcReelFile=function(inp){fileData(inp,function(src){var cap=prompt("Legenda do Reel","Treino de hoje 💜")||"";X.reels.unshift({id:Date.now(),src:src,caption:cap,likes:0,comments:[]});xs();notify("Reel publicado.");render()})};
+window.fcReelLike=function(i){X.reels[i].likes=(X.reels[i].likes||0)+1;xs();render()};
+window.fcReelComment=function(i){var t=prompt("Sua resposta");if(t){X.reels[i].comments=X.reels[i].comments||[];X.reels[i].comments.push(nm()+": "+t);xs();render()}};
+window.fcReelDelete=function(i){if(confirm("Excluir este Reel?")){X.reels.splice(i,1);xs();render()}};
+/* Buscar, avisos, perfil */
+VIEWS.buscarPessoas=function(){return head("Buscar pessoas","Encontre quem treina como você.")
+ +'<div class="card"><input id="bp-q" placeholder="Nome, objetivo ou interesse" oninput="fcSearchPeople()"><div id="bp-list">'+peopleHTML("")+'</div></div>'
+ +((window.S&&S.blockedUsers&&S.blockedUsers.length)?'<div class="card"><b>Bloqueados</b>'+S.blockedUsers.map(function(id){return '<div class="fc-food-row"><span>'+e(id)+'</span><button class="btn sm soft" onclick="fcSpecUnblock(\''+e(id)+'\')">Desbloquear</button></div>'}).join("")+'</div>':"")};
+function peopleHTML(q){q=(q||"").toLowerCase();return people().filter(function(p){return (p.name+" "+p.bio+" "+p.goal+" "+p.interest).toLowerCase().indexOf(q)>=0}).map(function(p){
+ return '<div class="fc-food-row"><span><b>'+e(p.name)+'</b><br><small class="muted">'+e(p.bio||p.goal||"")+'</small></span><span><button class="btn sm" onclick="fcSpecFollow(\''+e(p.id)+'\',\''+e(p.name)+'\')">'+(following(p.id)?"Seguindo":"Seguir")+'</button> <button class="btn sm soft" onclick="fcSpecBlock(\''+e(p.id)+'\',\''+e(p.name)+'\')">Bloquear</button></span></div>'}).join("")||'<p class="muted">Ninguém encontrado.</p>'}
+window.fcSearchPeople=function(){document.getElementById("bp-list").innerHTML=peopleHTML(document.getElementById("bp-q").value)};
+VIEWS.notificacoes=function(){var h=head("Avisos","Curtidas, respostas, seguidores e conquistas.");
+ h+=X.notifs.length?X.notifs.map(function(n){return '<div class="card">'+(n.read?"":"💜 ")+e(n.text)+'<div class="muted small">'+e(new Date(n.date).toLocaleString())+'</div></div>'}).join(""):'<div class="card">Nenhum aviso ainda.</div>';
+ h+='<button class="btn" onclick="fcNotifsRead()">Marcar tudo como lido</button>';return h};
+window.fcNotifsRead=function(){X.notifs.forEach(function(n){n.read=true});xs();render()};
+VIEWS.perfilSocial=function(){var posts=allPosts().filter(function(p){return p.authorId==="voce"||p.author===nm()});
+ var ava=(window.S&&S.community&&S.community.photo)||(window.S&&S.profile&&S.profile.photo)||"";
+ var h=head("Meu perfil","Seu espaço fitness, do seu jeito.");
+ h+='<div class="fc-profile-cover"></div>'+(ava?'<img class="fc-profile-ava" src="'+ava+'">':'<div class="fc-profile-ava" style="display:grid;place-items:center;font-size:2.4rem">💜</div>')
+ +'<div class="card"><h2>'+e(nm())+'</h2><p class="muted">'+e((S.community&&S.community.bio)||"Treinando um dia de cada vez 💜")+'</p>'
+ +'<div class="grid3" style="text-align:center"><span><b>'+posts.length+'</b><br><small>posts</small></span><span><b>'+((S.following||[]).length)+'</b><br><small>seguindo</small></span><span><b>'+X.reels.length+'</b><br><small>reels</small></span></div>'
+ +'<div class="grid3"><button class="btn sm" onclick="go(\'perfil\')">Editar perfil</button><button class="btn sm soft" onclick="go(\'fitstory\')">FitStory</button><button class="btn sm soft" onclick="go(\'reels\')">Reels</button></div></div>'
+ +'<div class="fc-post-grid">'+posts.map(function(p){var m=p.src||p.photo||"";return m?(String(m).indexOf("data:video")===0?'<video src="'+m+'" muted></video>':'<img src="'+m+'">'):'<div class="fc-spec-card">'+e(p.caption||p.text||"💜")+'</div>'}).join("")+'</div>';
+ return h};
+/* Match */
+VIEWS.matchFitness=function(){var p=X.matchPrefs;
+ var h=head("Match Fitness","Livre para você escolher: interesse, corpo igual, mesmo objetivo, motivação ou namoro. Só maiores de 18 anos.");
+ h+='<div class="card"><label>Quero encontrar por</label><select id="mf-mode">'
+ +[["interesse","Interesse"],["corpo","Corpo igual ao meu"],["objetivo","Mesmo objetivo"],["motivacao","Motivação"],["namoro","Namoro"]].map(function(o){return '<option value="'+o[0]+'"'+(p.mode===o[0]?" selected":"")+'>'+o[1]+'</option>'}).join("")
+ +'</select><label>Meu interesse</label><input id="mf-interest" value="'+e(p.interest)+'" placeholder="Ex.: academia, corrida, casa">'
+ +'<label>Meu corpo / objetivo</label><input id="mf-body" value="'+e(p.body)+'" placeholder="Ex.: definido, musculoso, emagrecer">'
+ +'<button class="btn" onclick="fcMatchSave()">Encontrar pessoas</button></div>';
+ var list=people().filter(function(person){if(X.matches[person.id]==="no")return false;
+  if(p.mode==="interesse"&&p.interest)return (person.interest+" "+person.bio).toLowerCase().indexOf(p.interest.toLowerCase())>=0;
+  if(p.mode==="corpo"&&p.body)return (person.body+" "+person.bio).toLowerCase().indexOf(p.body.toLowerCase())>=0;
+  if(p.mode==="objetivo"&&p.body)return (person.goal+" "+person.bio).toLowerCase().indexOf(p.body.toLowerCase())>=0;
+  return true});
+ h+=list.length?list.map(function(person){var liked=X.matches[person.id]==="yes";
+  return '<div class="fc-match-card"><div style="font-size:3rem">💜</div><h2>'+e(person.name)+'</h2><p>'+e(person.bio||"")+'</p><p class="muted">'+e(person.goal||"")+' · '+e(person.interest||"")+'</p>'
+  +(liked?'<p><b>Você curtiu!</b> Se a pessoa curtir também, vocês conversam nas mensagens.</p>':"")
+  +'<div class="grid3"><button class="btn soft" onclick="fcMatch(\''+e(person.id)+'\',\'no\')">Passar</button><button class="btn" onclick="fcMatch(\''+e(person.id)+'\',\'yes\',\''+e(person.name)+'\')">💜 Curtir</button><button class="btn soft" onclick="fcSpecFollow(\''+e(person.id)+'\',\''+e(person.name)+'\')">'+(following(person.id)?"Seguindo":"Seguir")+'</button></div></div>'}).join("")
+  :'<div class="card">Ninguém por aqui agora. Mude o filtro e tente de novo.</div>';
+ return h};
+window.fcMatchSave=function(){X.matchPrefs={mode:document.getElementById("mf-mode").value,interest:document.getElementById("mf-interest").value,body:document.getElementById("mf-body").value,goal:""};xs();render()};
+window.fcMatch=function(id,v,name){X.matches[id]=v;xs();if(v==="yes")notify("Você curtiu "+name+" no Match Fitness.");render()};
+/* Mensagens completas */
+VIEWS.mensagensPlus=function(){var h=head("Mensagens","Texto, áudio, emojis, fotos e arquivos. Sem videochamada, para sua privacidade.");
+ h+='<div class="card"><label>Conversar com</label><select id="mp-to">'+people().map(function(p){return '<option value="'+e(p.name)+'">'+e(p.name)+'</option>'}).join("")+'</select>'
+ +'<div id="mp-list">'+X.msgs.map(function(m){return '<div class="card"><b>'+e(m.from)+'</b> <span class="muted small">para '+e(m.to)+'</span><p>'+e(m.text||"")+'</p>'
+ +(m.src?(String(m.src).indexOf("data:image")===0?'<img src="'+m.src+'" style="width:100%;border-radius:16px">':String(m.src).indexOf("data:audio")===0?'<audio controls src="'+m.src+'" style="width:100%"></audio>':'<a href="'+m.src+'" download="'+e(m.file||"arquivo")+'">📎 '+e(m.file||"Arquivo")+'</a>'):"")
+ +'<button class="btn sm soft" onclick="fcMsgDelete(\''+m.id+'\')">Excluir</button></div>'}).join("")+'</div>'
+ +'<div class="fc-spec-chips">'+["💜","🔥","💪","😂","😍","👏","🏋️","🥗"].map(function(em){return '<button onclick="fcEmoji(\''+em+'\')">'+em+'</button>'}).join("")+'</div>'
+ +'<textarea id="mp-text" rows="2" placeholder="Escreva sua mensagem..."></textarea>'
+ +'<div class="grid3"><button class="btn" onclick="fcMsgSend()">Enviar</button>'
+ +'<label class="btn soft">📷 Foto<input type="file" accept="image/*" hidden onchange="fcMsgFile(this)"></label>'
+ +'<label class="btn soft">📎 Arquivo<input type="file" hidden onchange="fcMsgFile(this)"></label></div>'
+ +'<button class="btn soft" id="mp-rec" onclick="fcMsgAudio()">🎙️ Gravar áudio</button></div>';
+ return h};
+window.fcEmoji=function(em){var t=document.getElementById("mp-text");t.value+=em;t.focus()};
+window.fcMsgSend=function(){var t=document.getElementById("mp-text").value.trim();if(!t)return;X.msgs.push({id:"m"+Date.now(),from:nm(),to:document.getElementById("mp-to").value,text:t});xs();render()};
+window.fcMsgFile=function(inp){fileData(inp,function(src,f){X.msgs.push({id:"m"+Date.now(),from:nm(),to:document.getElementById("mp-to").value,text:"",src:src,file:f.name});xs();render()})};
+window.fcMsgDelete=function(id){X.msgs=X.msgs.filter(function(m){return m.id!==id});xs();render()};
+var recorder=null,chunks=[];
+window.fcMsgAudio=function(){var btn=document.getElementById("mp-rec");
+ if(recorder&&recorder.state==="recording"){recorder.stop();return}
+ if(!navigator.mediaDevices||!window.MediaRecorder)return toast("Áudio não está disponível neste aparelho.");
+ navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){chunks=[];recorder=new MediaRecorder(stream);
+  recorder.ondataavailable=function(ev){chunks.push(ev.data)};
+  recorder.onstop=function(){stream.getTracks().forEach(function(t){t.stop()});var r=new FileReader();r.onload=function(){X.msgs.push({id:"m"+Date.now(),from:nm(),to:document.getElementById("mp-to").value,text:"🎙️ Áudio",src:r.result});xs();render()};r.readAsDataURL(new Blob(chunks,{type:"audio/webm"}))};
+  recorder.start();btn.textContent="⏹️ Parar e enviar áudio"}).catch(function(){toast("Permita o microfone para gravar. 💜")})};
+/* Cronograma do mês */
+VIEWS.cronogramaMes=function(){var p=X.plan||{sessions:1,focus:"corpo todo",days:4,minutes:60,place:"academia",food:"equilibrada",fasting:"não",goal:"definir"};
+ var h=head("Seu mês de treino","Responda e o FitClub monta o mês inteiro. Peso e séries você muda quando quiser.");
+ h+='<div class="card"><label>Quantos treinos por dia?</label><select id="cm-sessions">'+[1,2,3].map(function(n){return '<option'+(p.sessions==n?" selected":"")+'>'+n+'</option>'}).join("")+'</select>'
+ +'<label>O que você quer treinar?</label><input id="cm-focus" value="'+e(p.focus)+'" placeholder="Ex.: glúteos, pernas, corpo todo">'
+ +'<label>Quantos dias por semana?</label><select id="cm-days">'+[2,3,4,5,6].map(function(n){return '<option'+(p.days==n?" selected":"")+'>'+n+'</option>'}).join("")+'</select>'
+ +'<label>Tempo por treino (minutos)</label><input id="cm-min" type="number" value="'+e(p.minutes)+'">'
+ +'<label>Onde?</label><select id="cm-place"><option'+(p.place==="academia"?" selected":"")+'>academia</option><option'+(p.place==="casa"?" selected":"")+'>casa</option></select>'
+ +'<label>Objetivo</label><select id="cm-goal">'+["emagrecer","definir","massa","manter"].map(function(o){return '<option'+(p.goal===o?" selected":"")+'>'+o+'</option>'}).join("")+'</select>'
+ +'<label>O que você gosta de comer?</label><input id="cm-food" value="'+e(p.food)+'">'
+ +'<label>Tem interesse em jejum?</label><select id="cm-fasting"><option'+(p.fasting==="sim"?" selected":"")+'>sim</option><option'+(p.fasting==="não"?" selected":"")+'>não</option></select>'
+ +'<button class="btn" onclick="fcPlanMake()">Montar meu mês 💜</button></div>';
+ h+='<div class="fc-spec-grid"><div class="fc-spec-card"><b>⏱️ Treino</b><div id="timer-work" style="font-size:2rem">00:00</div><button class="btn sm" onclick="fcTimer(\'work\')">Começar / pausar</button></div>'
+ +'<div class="fc-spec-card"><b>🌙 Jejum</b><div id="timer-fast" style="font-size:2rem">00:00:00</div><button class="btn sm" onclick="fcTimer(\'fast\')">Começar / pausar</button><button class="btn sm soft" onclick="go(\'jejum\')">Abrir jejum</button></div></div>';
+ h+='<div class="card"><b>Alongamento e mobilidade</b><p class="muted">Vídeos do YouTube com crédito de quem criou.</p><button class="btn" onclick="go(\'alongamento\')">Ver vídeos creditados</button></div>';
+ if(X.plan&&X.plan.calendar){h+='<h2>Calendário do mês</h2>'+X.plan.calendar.map(function(d,di){
+  return '<div class="card"><b>Dia '+(di+1)+' · '+e(d.title)+'</b>'+(d.exercises.length?d.exercises.map(function(ex,ei){var key=di+"-"+ei,ed=X.planEdits[key]||{weight:"",sets:3,reps:12};
+   return '<div class="fc-food-row"><span>'+e(ex)+'</span><span><input style="width:72px" placeholder="kg" value="'+e(ed.weight)+'" onchange="fcPlanEdit(\''+key+'\',\'weight\',this.value)"> <input style="width:52px" type="number" value="'+e(ed.sets)+'" onchange="fcPlanEdit(\''+key+'\',\'sets\',this.value)">x<input style="width:52px" type="number" value="'+e(ed.reps)+'" onchange="fcPlanEdit(\''+key+'\',\'reps\',this.value)"></span></div>'}).join(""):'<p class="muted">Descanso, água e uma caminhada leve.</p>')+'</div>'}).join("")}
+ return h};
+window.fcPlanMake=function(){var sessions=+document.getElementById("cm-sessions").value,days=+document.getElementById("cm-days").value,focus=document.getElementById("cm-focus").value;
+ var pool=[];try{if(window.EXERCISES)pool=EXERCISES.map(function(x){return x.name||x.nome||String(x)})}catch(err){}
+ if(!pool.length)pool=["Agachamento","Supino","Remada","Elevação pélvica","Desenvolvimento","Rosca","Tríceps","Panturrilha","Prancha","Afundo"];
+ var cal=[];for(var d=0;d<30;d++){var train=(d%7)<days;var ex=[];if(train)for(var s=0;s<sessions;s++)for(var i=0;i<4;i++)ex.push(pool[(d*4+s*3+i)%pool.length]);
+  cal.push({title:train?focus+" · "+sessions+" treino(s)":"Descanso",exercises:ex})}
+ X.plan={sessions:sessions,focus:focus,days:days,minutes:document.getElementById("cm-min").value,place:document.getElementById("cm-place").value,goal:document.getElementById("cm-goal").value,food:document.getElementById("cm-food").value,fasting:document.getElementById("cm-fasting").value,calendar:cal};xs();notify("Seu mês de treino está pronto.");render()};
+window.fcPlanEdit=function(key,field,val){X.planEdits[key]=X.planEdits[key]||{weight:"",sets:3,reps:12};X.planEdits[key][field]=val;xs()};
+var timers={};
+window.fcTimer=function(kind){var el=document.getElementById("timer-"+kind);if(timers[kind]){clearInterval(timers[kind]);timers[kind]=null;return}
+ var start=Date.now()-(kind==="work"?0:0);timers[kind]=setInterval(function(){var s=Math.floor((Date.now()-start)/1000);
+  var hh=Math.floor(s/3600),mm=Math.floor(s%3600/60),ss=s%60;el.textContent=(kind==="fast"?String(hh).padStart(2,"0")+":":"")+String(mm).padStart(2,"0")+":"+String(ss).padStart(2,"0")},500)};
+/* Alimentos do mundo */
+var BASE_FOODS=[
+["Arroz branco cozido","Brasil",130,2.7,28,0.3],["Feijão preto cozido","Brasil",132,8.9,23,0.5],["Frango grelhado","Brasil",165,31,0,3.6],["Ovo cozido","Brasil",155,13,1.1,11],["Banana","Brasil",89,1.1,23,0.3],["Maçã","Brasil",52,0.3,14,0.2],["Manga","Brasil",60,0.8,15,0.4],["Abacaxi","Brasil",50,0.5,13,0.1],["Morango","Brasil",32,0.7,7.7,0.3],["Uva","Brasil",69,0.7,18,0.2],["Laranja","Brasil",47,0.9,12,0.1],["Mamão","Brasil",43,0.5,11,0.3],["Melancia","Brasil",30,0.6,8,0.2],["Abacate","Brasil",160,2,9,15],["Açaí sem açúcar","Brasil",70,1.5,6,5],["Tapioca","Brasil",240,0.2,60,0],["Cuscuz de milho","Brasil",112,2.2,25,0.7],["Batata-doce","Brasil",86,1.6,20,0.1],["Mandioca cozida","Brasil",160,1.4,38,0.3],["Carne moída magra","Brasil",250,26,0,15],["Salmão","Japão",208,20,0,13],["Sushi de salmão","Japão",150,6,24,3],["Tofu","Japão",76,8,2,4.8],["Missô","Japão",199,12,26,6],["Kimchi","Coreia",15,1.1,2.4,0.5],["Arroz coreano","Coreia",130,2.7,28,0.3],["Bibimbap","Coreia",145,5,22,4],["Frango coreano agridoce","Coreia",240,18,20,9],["Pasta cozida","Itália",158,5.8,31,0.9],["Pizza de queijo","Itália",266,11,33,10],["Risoto","Itália",170,4,28,4],["Tortilla de batata","Espanha",150,5,15,7],["Paella","Espanha",160,7,22,4],["Churros","Espanha",380,4,55,16],["Taco de carne","México",220,11,20,10],["Guacamole","México",160,2,9,15],["Feijão mexicano","México",127,8,22,0.5],["Croissant","França",406,8,46,21],["Queijo brie","França",334,21,0.5,28],["Baguete","França",274,9,56,1.6],["Hambúrguer","Estados Unidos",295,17,24,14],["Batata frita","Estados Unidos",312,3.4,41,15],["Manteiga de amendoim","Estados Unidos",588,25,20,50],["Aveia","Estados Unidos",389,17,66,7],["Iogurte grego","Grécia",97,9,3.6,5],["Azeite de oliva","Grécia",884,0,0,100],["Hummus","Líbano",166,8,14,10],["Falafel","Líbano",333,13,32,18],["Curry de frango","Índia",180,18,8,8],["Arroz basmati","Índia",130,2.7,28,0.3],["Naan","Índia",310,9,50,8],["Pad thai","Tailândia",180,7,24,6],["Tom yum","Tailândia",60,5,6,2],["Pho de carne","Vietnã",90,7,12,1.5],["Cuscuz marroquino","Marrocos",112,3.8,23,0.2],["Tagine de frango","Marrocos",150,16,10,5],["Bacalhau","Portugal",105,23,0,0.7],["Pastel de nata","Portugal",300,5,38,14],["Salsicha alemã","Alemanha",300,12,3,27],["Pão preto","Alemanha",250,8,45,3],["Pierogi","Polônia",220,6,38,5],["Borscht","Ucrânia",50,2,8,1],["Salmão defumado","Noruega",117,18,0,4],["Queijo cottage","Brasil",98,11,3.4,4.3],["Leite integral","Brasil",61,3.2,4.8,3.3],["Whey protein","Brasil",400,80,8,6],["Barra de proteína","Brasil",350,30,35,10],["Granola","Brasil",471,10,64,20],["Pão integral","Brasil",247,13,41,3.4],["Queijo minas","Brasil",264,17,3,20],["Requeijão","Brasil",257,9,3,23],["Atum enlatado","Brasil",132,28,0,1],["Sardinha","Brasil",208,25,0,11],["Castanha-do-pará","Brasil",659,14,12,67],["Amendoim","Brasil",567,26,16,49],["Chocolate ao leite","Brasil",535,7.6,59,30],["Sorvete de creme","Brasil",207,3.5,24,11],["Refrigerante de cola","Brasil",42,0,11,0],["Suco de laranja","Brasil",45,0.7,10,0.2],["Café sem açúcar","Brasil",1,0.1,0,0],["Chá verde","Japão",1,0,0.2,0],["Kiwi","Nova Zelândia",61,1.1,15,0.5],["Pera","Portugal",57,0.4,15,0.1],["Pêssego","China",39,0.9,10,0.3],["Ameixa","China",46,0.7,11,0.3],["Cereja","Turquia",63,1.1,16,0.2],["Figo","Turquia",74,0.8,19,0.3],["Romã","Irã",83,1.7,19,1.2],["Tâmara","Arábia Saudita",282,2.5,75,0.4],["Coco","Filipinas",354,3.3,15,33],["Maracujá","Brasil",97,2.2,23,0.7],["Goiaba","Brasil",68,2.6,14,1],["Caqui","Japão",70,0.6,19,0.2],["Lichia","China",66,0.8,17,0.4],["Pitaya","Vietnã",60,1.2,13,0.4]
+];
+var BRANDS=[["Iogurte natural","Marca A",63,5,5,2],["Iogurte natural","Marca B",75,4,8,3],["Iogurte proteico","Marca A",85,10,6,1],["Iogurte proteico","Marca B",95,12,8,1.5],["Barra de cereal","Marca A",380,6,68,9],["Barra de cereal","Marca B",420,5,72,12],["Pão de forma","Marca A",265,8,49,4],["Pão de forma","Marca B",290,7,54,5],["Leite desnatado","Marca A",35,3.4,5,0.1],["Leite desnatado","Marca B",42,3.2,5.5,0.5],["Queijo muçarela","Marca A",300,22,3,23],["Queijo muçarela","Marca B",330,20,2,27],["Granola","Marca A",440,9,62,17],["Granola","Marca B",490,8,68,21],["Whey","Marca A",390,82,6,5],["Whey","Marca B",420,75,10,7]];
+function allFoods(){return BASE_FOODS.map(function(f){return{name:f[0],country:f[1],brand:"",kcal:f[2],p:f[3],c:f[4],g:f[5]}})
+ .concat(BRANDS.map(function(f){return{name:f[0],country:"Brasil",brand:f[1],kcal:f[2],p:f[3],c:f[4],g:f[5]}}))
+ .concat(X.customFoods)}
+VIEWS.caloriasMundo=function(){var goal=2000;try{if(window.computeTargets&&S.profile)goal=computeTargets(S.profile).kcal||goal}catch(e){}
+ var total=X.foodLog.reduce(function(a,f){return a+f.kcal},0),diff=Math.round(total-goal);
+ var countries=["Todos"].concat(Array.from(new Set(allFoods().map(function(f){return f.country}))).sort());
+ var h=head("Calorias do mundo","Alimentos de vários países, frutas e marcas. Valores por 100 g; a soma usa os gramas que você colocar.");
+ h+='<div class="fc-spec-hero"><b>Hoje: '+Math.round(total)+' kcal</b><p>Meta: '+goal+' kcal · '+(diff>0?diff+" kcal acima da meta":Math.abs(diff)+" kcal abaixo da meta")+'</p>'
+ +X.foodLog.map(function(f,i){return '<div class="fc-food-row"><span>'+e(f.name)+' · '+f.grams+' g</span><span>'+Math.round(f.kcal)+' kcal <button class="btn sm soft" onclick="fcFoodRemove('+i+')">Excluir</button></span></div>'}).join("")+'</div>';
+ h+='<div class="card"><input id="food-q" placeholder="Buscar alimento, fruta ou marca" oninput="fcFoodSearch()"><select id="food-country" onchange="fcFoodSearch()">'+countries.map(function(c){return '<option>'+e(c)+'</option>'}).join("")+'</select><div id="food-list">'+foodHTML("","Todos")+'</div></div>';
+ h+='<div class="card"><b>Adicionar alimento manual</b><input id="mf-name" placeholder="Nome"><div class="grid3"><input id="mf-kcal" type="number" placeholder="kcal/100g"><input id="mf-p" type="number" placeholder="proteína"><input id="mf-c" type="number" placeholder="carboidrato"></div><input id="mf-g" type="number" placeholder="gordura por 100g"><button class="btn" onclick="fcFoodManual()">Salvar alimento</button></div>';
+ h+='<div class="card"><button class="btn soft" onclick="go(\'receitas\')">🍽️ Receitas com imagens</button> <button class="btn soft" onclick="go(\'fotoPrato\')">📷 Foto do prato</button></div>';
+ return h};
+function foodHTML(q,country){q=(q||"").toLowerCase();return allFoods().filter(function(f){return(country==="Todos"||f.country===country)&&(f.name+" "+f.country+" "+f.brand).toLowerCase().indexOf(q)>=0}).slice(0,80).map(function(f){
+ var idx=allFoods().indexOf(f);return '<div class="fc-food-row"><span><b>'+e(f.name)+'</b>'+(f.brand?' · '+e(f.brand):"")+'<br><small class="muted">'+e(f.country)+' · '+f.kcal+' kcal · P '+f.p+'g · C '+f.c+'g · G '+f.g+'g por 100g</small></span><span><input id="fg-'+idx+'" type="number" value="100" style="width:76px"> g <button class="btn sm" onclick="fcFoodAdd('+idx+')">Adicionar</button></span></div>'}).join("")||'<p class="muted">Nenhum alimento encontrado.</p>'}
+window.fcFoodSearch=function(){document.getElementById("food-list").innerHTML=foodHTML(document.getElementById("food-q").value,document.getElementById("food-country").value)};
+window.fcFoodAdd=function(idx){var f=allFoods()[idx],grams=+document.getElementById("fg-"+idx).value||100;
+ X.foodLog.push({name:f.name+(f.brand?" "+f.brand:""),grams:grams,kcal:f.kcal*grams/100,p:f.p*grams/100,c:f.c*grams/100,g:f.g*grams/100});xs();render()};
+window.fcFoodRemove=function(i){X.foodLog.splice(i,1);xs();render()};
+window.fcFoodManual=function(){var name=document.getElementById("mf-name").value.trim();if(!name)return toast("Coloque o nome do alimento.");
+ X.customFoods.push({name:name,country:"Meu alimento",brand:"",kcal:+document.getElementById("mf-kcal").value||0,p:+document.getElementById("mf-p").value||0,c:+document.getElementById("mf-c").value||0,g:+document.getElementById("mf-g").value||0});xs();render()};
+/* Evolução privada, trilha, idioma, legal */
+VIEWS.evolucaoPrivada=function(){var ev=X.evo;
+ var h=head("Evolução privada","Só você vê. Foto anterior, do mês e atual, com medidas de antes e agora.");
+ h+='<div class="fc-spec-grid">'+[["antes","Anterior"],["mes","Do mês"],["atual","Atual"]].map(function(a){
+  return '<div class="fc-spec-card"><b>'+a[1]+'</b>'+(ev[a[0]]?'<img src="'+ev[a[0]]+'" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:16px">':'<div style="font-size:3rem">📷</div>')
+  +'<label class="btn sm">Escolher foto<input type="file" accept="image/*" hidden onchange="fcEvoPhoto(this,\''+a[0]+'\')"></label></div>'}).join("")+'</div>';
+ h+='<div class="card"><b>Medidas</b>'+["Peso (kg)","Cintura (cm)","Quadril (cm)","Braço (cm)","Coxa (cm)"].map(function(m,i){
+  return '<div class="fc-food-row"><span>'+m+'</span><span><input style="width:76px" placeholder="antes" value="'+e((ev.measures||{})[i+"a"]||"")+'" onchange="fcMeasure(\''+i+'a\',this.value)"> <input style="width:76px" placeholder="agora" value="'+e((ev.measures||{})[i+"n"]||"")+'" onchange="fcMeasure(\''+i+'n\',this.value)"></span></div>'}).join("")+'</div>';
+ var workouts=(window.S&&S.workouts)||[],week=workouts.filter(function(w){return Date.now()-new Date(w.date).getTime()<7*86400000}).length;
+ h+='<div class="card"><b>Relatório da semana</b><p>Treinos: '+week+'<br>Água registrada: '+(((window.S&&S.water)||[]).length)+' vezes<br>Peso atual: '+e((window.S&&S.weights&&S.weights.length)?S.weights[S.weights.length-1].kg+" kg":"ainda não registrado")+'</p><button class="btn soft" onclick="go(\'relatorios\')">Ver relatórios completos</button></div>';
+ return h};
+window.fcEvoPhoto=function(inp,key){fileData(inp,function(src){X.evo[key]=src;xs();render()})};
+window.fcMeasure=function(key,val){X.evo.measures=X.evo.measures||{};X.evo.measures[key]=val;xs()};
+VIEWS.trilhaPassos=function(){var dist=X.trail.reduce(function(a,p,i,arr){if(!i)return a;var q=arr[i-1];var R=6371000,dLat=(p.lat-q.lat)*Math.PI/180,dLon=(p.lon-q.lon)*Math.PI/180;var x=Math.sin(dLat/2)**2+Math.cos(q.lat*Math.PI/180)*Math.cos(p.lat*Math.PI/180)*Math.sin(dLon/2)**2;return a+2*R*Math.asin(Math.sqrt(x))},0);
+ var steps=Math.round(dist/0.75);
+ var h=head("Passos e trilha","Caminhe, veja seu caminho e poste sua conquista.");
+ h+='<div class="fc-spec-hero"><b style="font-size:2rem">'+steps.toLocaleString()+' passos</b><p>'+(dist/1000).toFixed(2)+' km nesta trilha</p>'
+ +'<div class="grid3"><button class="btn" onclick="fcTrailStart()">▶️ Começar</button><button class="btn soft" onclick="fcTrailStop()">⏹️ Parar</button><button class="btn soft" onclick="fcTrailPost('+steps+')">🏆 Postar conquista</button></div></div>';
+ h+='<div class="card"><b>Relógio inteligente</b><p class="muted">Conecte quando seu relógio estiver por perto. Sem relógio, o celular conta sua caminhada aqui.</p><button class="btn soft" onclick="go(\'passos\')">Abrir passos e relógio</button></div>';
+ h+='<div class="card"><b>Seu caminho</b><p class="muted">'+(X.trail.length?X.trail.length+" pontos marcados na sua trilha.":"Comece a caminhar para desenhar sua trilha.")+'</p><button class="btn soft" onclick="fcTrailClear()">Apagar trilha</button></div>';
+ return h};
+var watchId=null;
+window.fcTrailStart=function(){if(!navigator.geolocation)return toast("Localização não está disponível neste aparelho.");
+ watchId=navigator.geolocation.watchPosition(function(pos){X.trail.push({lat:pos.coords.latitude,lon:pos.coords.longitude,date:Date.now()});xs();render()},function(){toast("Permita a localização para marcar sua trilha. 💜")},{enableHighAccuracy:true})};
+window.fcTrailStop=function(){if(watchId!=null)navigator.geolocation.clearWatch(watchId);watchId=null;toast("Trilha salva. 💜")};
+window.fcTrailClear=function(){X.trail=[];xs();render()};
+window.fcTrailPost=function(steps){S.communityPosts=S.communityPosts||[];S.communityPosts.unshift({id:"p"+Date.now(),authorId:"voce",author:nm(),date:todayKey?todayKey():"",caption:"🏆 Conquista: "+steps.toLocaleString()+" passos hoje! Quem vem comigo?",likes:0,comments:[]});save();notify("Conquista postada no feed.");go("feedPlus")};
+var I18N={
+en:{"Início":"Home","Treino":"Workout","Nutrição":"Nutrition","Evolução":"Progress","Comunidade":"Community","Mais":"More","Mensagens":"Messages","Buscar pessoas":"Search people","Avisos":"Notifications","Meu perfil":"My profile","Seu mês de treino":"Your training month","Calorias do mundo":"World calories","Evolução privada":"Private progress","Passos e trilha":"Steps and trail","Idioma":"Language","Sair da conta":"Log out","Publicar":"Post","Enviar":"Send","Seguir":"Follow","Seguindo":"Following","Bloquear":"Block","Desbloquear":"Unblock","Excluir":"Delete","Responder":"Reply","Começar":"Start","Entrar":"Log in","Criar conta":"Create account","Continuar como convidado":"Continue as guest","Feed FitClub":"FitClub Feed","Match Fitness":"Fitness Match","Receitas":"Recipes","Desafios":"Challenges","Grupos":"Groups","Jejum":"Fasting","Água":"Water"},
+es:{"Início":"Inicio","Treino":"Entrenamiento","Nutrição":"Nutrición","Evolução":"Evolución","Comunidade":"Comunidad","Mais":"Más","Mensagens":"Mensajes","Buscar pessoas":"Buscar personas","Avisos":"Avisos","Meu perfil":"Mi perfil","Seu mês de treino":"Tu mes de entrenamiento","Calorias do mundo":"Calorías del mundo","Evolução privada":"Evolución privada","Passos e trilha":"Pasos y ruta","Idioma":"Idioma","Sair da conta":"Salir","Publicar":"Publicar","Enviar":"Enviar","Seguir":"Seguir","Seguindo":"Siguiendo","Bloquear":"Bloquear","Desbloquear":"Desbloquear","Excluir":"Eliminar","Responder":"Responder","Começar":"Empezar","Entrar":"Entrar","Criar conta":"Crear cuenta","Continuar como convidado":"Continuar como invitado","Feed FitClub":"Feed FitClub","Match Fitness":"Match Fitness","Receitas":"Recetas","Desafios":"Desafíos","Grupos":"Grupos","Jejum":"Ayuno","Água":"Agua"}};
+VIEWS.idioma=function(){return head("Idioma","Português, inglês e espanhol, direto no app.")
+ +'<div class="card fc-lang"><button class="btn" onclick="fcLang(\'pt\')">🇧🇷 Português</button><button class="btn soft" onclick="fcLang(\'en\')">🇺🇸 English</button><button class="btn soft" onclick="fcLang(\'es\')">🇪🇸 Español</button></div>'};
+window.fcLang=function(lang){X.lang=lang;xs();render()};
+function translate(){if(X.lang==="pt")return;var dict=I18N[X.lang]||{};
+ document.querySelectorAll("body *").forEach(function(el){if(el.children.length)return;var t=(el.textContent||"").trim();if(dict[t])el.textContent=dict[t]});
+ document.querySelectorAll("input[placeholder],textarea[placeholder]").forEach(function(el){if(dict[el.placeholder])el.placeholder=dict[el.placeholder]})}
+VIEWS.legalPlay=function(){return head("Tudo certinho","Privacidade, regras e sua conta, em linguagem simples.")
+ +'<div class="card">'+[["privacidade","🔒 Política de privacidade"],["termos","📜 Termos de uso"],["criancaEca","🧒 Crianças e adolescentes"],["direitosLgpd","💜 Seus direitos"],["segurancaDados","🛡️ Segurança dos dados"],["moderacao","🚨 Denúncia e moderação"],["excluirConta","🗑️ Excluir conta e dados"]].map(function(a){return '<button class="btn soft" style="width:100%;margin:5px 0" onclick="go(\''+a[0]+'\')">'+a[1]+'</button>'}).join("")
+ +'<p class="muted">Sua entrada fica guardada até você sair ou excluir a conta. Comunidade e Match são só para maiores de 18 anos.</p></div>'};
+/* Ligação com telas existentes, sem apagar nada */
+["redeSocial","home","mais","comunidade"].forEach(function(v){if(VIEWS[v]){var old=VIEWS[v];VIEWS[v]=function(){return chips()+old.apply(this,arguments)}}});
+if(window.drawerHTML){var oldDrawer=drawerHTML;window.drawerHTML=function(){var h=oldDrawer();
+ var extra='<h3>Novo no FitClub</h3>'+[["feedPlus","🏠 Feed"],["fitstory","⭕ FitStory"],["reels","🎬 Reels"],["matchFitness","💜 Match Fitness"],["buscarPessoas","🔎 Buscar pessoas"],["notificacoes","🔔 Avisos"],["mensagensPlus","💬 Mensagens completas"],["perfilSocial","👤 Meu perfil"],["cronogramaMes","🗓️ Mês de treino"],["caloriasMundo","🍎 Calorias do mundo"],["evolucaoPrivada","🔒 Evolução privada"],["trilhaPassos","👣 Passos e trilha"],["idioma","🌎 Idioma"],["legalPlay","📜 Privacidade e regras"]].map(function(a){
+  return '<button class="fc-drawer-row" onclick="fcDrawerGo(\''+a[0]+'\')">'+a[1]+'<span class="fc-chev">›</span></button>'}).join("");
+ return h.replace('<button id="fc-drawer-exit"',extra+'<button id="fc-drawer-exit"')}}
+var oldRender=window.render;
+if(oldRender){window.render=function(){oldRender.apply(this,arguments);try{translate()}catch(e){}}}
+window.addEventListener("beforeunload",function(){xs();if(window.save)save()});
+if(window.render)render();
+}catch(e){console.error("FitClub especificação",e)}})();
+</script>
+
 </body>
 </html>
