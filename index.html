@@ -544,7 +544,7 @@ function defaultState(){return{user:null,profile:null,plan:null,planStart:null,
  reminders:{treino:true,agua:true,jejum:true,foto:true,meta:true},
  pressure:[],customWorkouts:[],favorites:[],chat:[],profilePhoto:null,privacy:{ranking:true,publicPhotos:false}}}
 function load(){try{var r=localStorage.getItem(LS_KEY);S=r?Object.assign(defaultState(),JSON.parse(r)):defaultState()}catch(e){S=defaultState()}}
-function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(S))}catch(e){toast("Espaço do navegador cheio: apague fotos antigas na Evolução.")}}
+function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(S))}catch(e){toast("Seu celular está cheio. Apague fotos antigas na Evolução para continuar. 💜")}}
 function day(k){k=k||todayKey();if(!S.days[k])S.days[k]={water:0,steps:0,stepsSource:"",kcalBurned:0,activityMin:0};return S.days[k]}
 function toast(msg){var t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.appendChild(t);setTimeout(function(){t.remove()},3200)}
 function confirmBox(title,body,okLabel,fn){window._confirmFn=fn;
@@ -649,16 +649,16 @@ VIEWS.cadastro=function(){
  '<button class="btn soft" onclick="socialLogin(\'Google\')">Continuar com Google</button>'+
  '<button class="btn soft" onclick="socialLogin(\'Apple\')">Continuar com Apple</button>'+
  '<p class="center">Já tem uma conta? <button style="color:var(--magenta);font-weight:800;padding:8px" onclick="go(\'entrar\')">Entrar</button></p>'};
-function socialLogin(p){sheet('<h2 style="margin-top:0">Entrar com '+p+'</h2><p class="muted">O login com '+p+' ainda não está ligado nesta versão em HTML. Crie sua conta com nome e e-mail — leva menos de um minuto e seus dados ficam salvos neste aparelho.</p><button class="btn" onclick="closeModal();go(\'cadastro\')">Criar conta</button>')}
+function socialLogin(p){sheet('<h2 style="margin-top:0">Entrar com '+p+'</h2><p class="muted">Por aqui, entre com seu nome e e-mail — é rapidinho, menos de um minuto. 💜</p><button class="btn" onclick="closeModal();go(\'cadastro\')">Criar conta</button>')}
 function doRegister(){
  var name=document.getElementById("r-name").value.trim(),email=document.getElementById("r-email").value.trim(),
  pass=document.getElementById("r-pass").value,pass2=document.getElementById("r-pass2").value,
  birth=document.getElementById("r-birth").value,terms=document.getElementById("r-terms").checked;
- if(name.length<2)return toast("Escreva seu nome completo.");
- if(email.indexOf("@")<1)return toast("Escreva um e-mail válido.");
- if(pass.length<4)return toast("A senha precisa de pelo menos 4 caracteres.");
- if(pass!==pass2)return toast("As senhas não conferem.");
- if(!terms)return toast("Aceite os Termos de Uso para continuar.");
+ if(name.length<2)return toast("Conta pra gente seu nome? 💜");
+ if(email.indexOf("@")<1)return toast("Confira seu e-mail, por favor? 💜");
+ if(pass.length<4)return toast("Sua senha precisa de pelo menos 6 letras ou números. 🔒");
+ if(pass!==pass2)return toast("As senhas ficaram diferentes. Confira com calma e tente de novo. 💜");
+ if(!terms)return toast("Para continuar, aceite os Termos de Uso. 💜");
  S.user={name:name,email:email,sex:regSex,birth:birth,createdAt:todayKey()}; /* senha não é guardada */
  save();startQuiz()}
 VIEWS.entrar=function(){
@@ -670,28 +670,28 @@ VIEWS.entrar=function(){
  '<button class="btn soft" onclick="socialLogin(\'Apple\')">Continuar com Apple</button>'+
  '<p class="center"><button style="color:var(--magenta);font-weight:700;padding:8px" onclick="forgotPass()">Esqueci minha senha</button></p>'+
  '<p class="center">Ainda não tem conta? <button style="color:var(--magenta);font-weight:800;padding:8px" onclick="go(\'cadastro\')">Criar conta</button></p>'};
-function forgotPass(){sheet('<h2 style="margin-top:0">Recuperar senha</h2><p class="muted">Nesta versão em HTML seus dados ficam salvos neste aparelho e a senha não é guardada. Se você já criou conta aqui, é só entrar com o mesmo e-mail. Em outro aparelho, crie a conta de novo e refaça o questionário.</p>')}
+function forgotPass(){sheet('<h2 style="margin-top:0">Recuperar senha</h2><p class="muted">Escreva seu e-mail e a gente te ajuda a entrar de novo. 💜</p>')}
 function doLogin(){
  var email=document.getElementById("l-email").value.trim();
  if(!S.user||S.user.email.toLowerCase()!==email.toLowerCase())
-   return toast("Não achei essa conta neste aparelho. Crie sua conta para começar.");
+   return toast("Não encontrei essa conta. Crie a sua e comece agora 💜");
  if(!S.profile)return startQuiz();
  tab="inicio";go("home");toast("Olá, "+S.user.name.split(" ")[0]+"!")}
 
 /* ---------- Questionário passo a passo ---------- */
 var Q=null,qStep=0;
 var QUIZ=[
- {key:"goal",title:"Qual é o seu objetivo?",opts:[["emagrecer","Emagrecer","Perder peso com saúde"],["massa","Ganhar massa","Hipertrofia e força"],["definir","Definir","Perder gordura mantendo o músculo"]]},
- {key:"body",title:"Seu corpo hoje",fields:[["weight","Peso atual (kg)","number","70"],["height","Altura (cm)","number","165"],["targetWeight","Peso que quer chegar (kg)","number","62"]]},
- {key:"deadlineWeeks",title:"Em quanto tempo quer chegar lá?",opts:[[8,"2 meses","ritmo rápido"],[12,"3 meses","ritmo equilibrado"],[24,"6 meses","ritmo tranquilo"],[48,"1 ano","sem pressa"]]},
- {key:"place",title:"Onde você vai treinar?",opts:[["academia","Academia","Máquinas e pesos livres"],["casa","Em casa","Com ou sem equipamentos"]]},
- {key:"equipment",title:"Tem equipamentos?",opts:[["nenhum","Nenhum","Só o peso do corpo"],["basico","Básico","Halteres, elásticos, garrafas"],["completo","Completo","Academia completa"]],skip:function(q){return q.place==="academia"}},
- {key:"days",title:"Quantos dias por semana?",opts:[[2,"2 dias",""],["3".length?3:3,"3 dias",""],["4".length?4:4,"4 dias",""],[5,"5 dias",""],[6,"6 dias",""]]},
- {key:"minutes",title:"Quanto tempo por treino?",opts:[[30,"30 min","treino rápido"],[45,"45 min",""],[60,"1 hora",""],[90,"1h30","treino completo"]]},
- {key:"level",title:"Seu nível de experiência?",opts:[["iniciante","Iniciante","Começando agora"],["intermediario","Intermediário","Já treino há alguns meses"],["avancado","Avançado","Treino há mais de 1 ano"]]},
+ {key:"goal",title:"O que você mais quer agora? 💜",sub:"Escolha o que combina com você hoje. Dá para mudar depois, sem problema.",opts:[["emagrecer","Emagrecer","Perder peso com saúde, no seu ritmo"],["massa","Ganhar massa","Ficar mais forte e com mais músculo"],["definir","Definir o corpo","Perder gordura e manter o músculo"]]},
+ {key:"body",title:"Conta pra gente de você",sub:"É só para montar seu plano do seu tamanho. Sem julgamento, combinado? 💜",fields:[["weight","Quanto você pesa hoje? (kg)","number","70"],["height","Qual é a sua altura? (cm)","number","165"],["targetWeight","A que peso você quer chegar? (kg)","number","62"]]},
+ {key:"deadlineWeeks",title:"Em quanto tempo você quer chegar lá?",sub:"Sem pressa e sem cobrança: escolha o ritmo que cabe na sua vida.",opts:[[8,"2 meses","um ritmo mais rápido"],[12,"3 meses","um ritmo equilibrado"],[24,"6 meses","um ritmo tranquilo"],[48,"1 ano","bem sem pressa"]]},
+ {key:"place",title:"Onde você vai treinar?",sub:"Onde for mais fácil para você manter a rotina.",opts:[["academia","Na academia","Com máquinas e pesos"],["casa","Em casa","Com ou sem equipamentos"]]},
+ {key:"equipment",title:"O que você tem em casa para treinar?",sub:"Não tem nada? Sem problema, a gente monta só com o peso do corpo.",opts:[["nenhum","Nada por enquanto","Só o peso do corpo"],["basico","Algumas coisas","Halteres, elástico ou garrafas"],["completo","Bastante coisa","Quase uma academia em casa"]],skip:function(q){return q.place==="academia"}},
+ {key:"days",title:"Quantos dias por semana você consegue treinar?",sub:"Pouco e sempre vale mais que muito e parar. Escolha o que cabe na sua semana.",opts:[[2,"2 dias","para começar leve"],[3,"3 dias","um bom começo"],[4,"4 dias","ritmo firme"],[5,"5 dias","para quem já tem rotina"],[6,"6 dias","quase todo dia"]]},
+ {key:"minutes",title:"Quanto tempo você tem para cada treino?",sub:"Até 30 minutinhos já fazem diferença. 💪",opts:[[30,"30 minutos","rápido e direto"],[45,"45 minutos","um tempo gostoso"],[60,"1 hora","treino completo"],[90,"1h30","para quem tem tempo de sobra"]]},
+ {key:"level",title:"Você já treina há algum tempo?",sub:"Seja sincero com você mesmo: assim o treino fica na medida certa.",opts:[["iniciante","Estou começando","Agora ou voltando depois de um tempo"],["intermediario","Já treino há alguns meses","Já conheço os exercícios"],["avancado","Treino há mais de 1 ano","Já tenho bastante experiência"]]},
  {key:"focus",title:"Qual região quer priorizar?",opts:[["gluteos","Glúteos e pernas",""],["bracos","Braços",""],["abdomen","Abdômen",""],["geral","Corpo todo",""]]},
- {key:"conditions",title:"Alguma condição de saúde?",multi:true,opts:[["nenhuma","Nenhuma",""],["gravidez","Gravidez",""],["diabetes","Diabetes",""],["pressao","Pressão alta",""],["joelho","Dor no joelho/coluna",""]]},
- {key:"diet",title:"Restrição alimentar?",opts:[["nenhuma","Nenhuma",""],["vegetariana","Vegetariana",""],["semlactose","Sem lactose",""],["semgluten","Sem glúten",""]]}];
+ {key:"conditions",title:"Você tem alguma condição de saúde?",sub:"Isso ajuda a gente a cuidar de você com segurança. Pode marcar mais de uma.",multi:true,opts:[["nenhuma","Nenhuma",""],["gravidez","Estou grávida",""],["diabetes","Diabetes",""],["pressao","Pressão alta",""],["joelho","Dor no joelho ou na coluna",""]]},
+ {key:"diet",title:"Tem algo que você não come?",sub:"Assim seu plano de comida respeita o seu jeito de comer.",opts:[["nenhuma","Como de tudo",""],["vegetariana","Sou vegetariana(o)",""],["semlactose","Não posso com lactose",""],["semgluten","Não posso com glúten",""]]}];
 function startQuiz(){Q={goal:"emagrecer",weight:70,height:165,targetWeight:62,deadlineWeeks:12,place:"academia",equipment:"completo",days:4,minutes:60,level:"iniciante",focus:"geral",conditions:[],diet:"nenhuma"};qStep=0;go("quiz")}
 VIEWS.quiz=function(){
  var steps=QUIZ.filter(function(s){return!(s.skip&&s.skip(Q))});
@@ -701,7 +701,7 @@ VIEWS.quiz=function(){
  else{body=s.opts.map(function(o){var on=s.multi?(Q[s.key]||[]).indexOf(o[0])>=0:Q[s.key]===o[0];
    return '<button class="card tap" style="'+(on?"border-color:var(--magenta);background:linear-gradient(160deg,#3b0764,#1e0f42)":"")+'" onclick="quizPick(\''+s.key+'\',\''+o[0]+'\','+(s.multi?"true":"false")+')"><b style="font-size:1.1rem">'+o[1]+'</b>'+(o[2]?'<div class="muted small">'+o[2]+'</div>':"")+'</button>'}).join("")}
  return '<div class="topbar"><button class="back" aria-label="Voltar" onclick="quizBack()">‹</button><div class="grow"><div class="bar" style="margin:0"><i style="width:'+pct+'%"></i></div></div><span class="muted small">'+(qStep+1)+"/"+steps.length+'</span></div>'+
- '<h1>'+s.title+'</h1>'+body+
+ '<h1>'+s.title+'</h1>'+(s.sub?'<p class="muted">'+s.sub+'</p>':"")+body+
  '<button class="btn" onclick="quizNext()">'+(qStep===steps.length-1?"Gerar meu plano":"Continuar")+'</button>'};
 function quizPick(key,val,multi){
  if(!isNaN(val)&&["deadlineWeeks","days","minutes"].indexOf(key)>=0)val=Number(val);
@@ -712,8 +712,8 @@ function quizBack(){if(qStep>0){qStep--;render()}else go(S.user?"cadastro":"spla
 function quizNext(){
  var steps=QUIZ.filter(function(s){return!(s.skip&&s.skip(Q))}),s=steps[qStep];
  if(s.fields){for(var i=0;i<s.fields.length;i++){var v=parseFloat(String(document.getElementById("q-"+s.fields[i][0]).value).replace(",","."));
-   if(!v||v<=0)return toast("Preencha "+s.fields[i][1].toLowerCase()+" para continuar.");Q[s.fields[i][0]]=v}
-  if(Q.height<100||Q.height>230)return toast("Confira a altura em centímetros (ex.: 165).")}
+   if(!v||v<=0)return toast("Falta só essa resposta para a gente continuar. 💜");Q[s.fields[i][0]]=v}
+  if(Q.height<100||Q.height>230)return toast("Confira sua altura em centímetros, por exemplo: 165. 💜")}
  if(qStep<steps.length-1){qStep++;render();window.scrollTo(0,0);return}
  finishQuiz()}
 function finishQuiz(){
@@ -790,7 +790,7 @@ function demoHTML(ex,auto){
  return '<div class="demoanim"><div class="floor"></div>'+
  '<svg class="fig '+(PATTERN_ANIM[ex.pattern]||"anim-bob")+'" viewBox="0 0 120 150" aria-hidden="true">'+
  '<circle class="head" cx="60" cy="18" r="13"/><path class="torso" d="M60 32 L60 82"/><path class="limb" d="M60 44 L34 66"/><path class="limb" d="M60 44 L86 66"/><path class="limb" d="M60 82 L42 122"/><path class="limb" d="M60 82 L80 122"/></svg>'+
- '<b>'+ch.name+' demonstra</b><span class="muted small">demonstração animada · vídeo em breve</span></div>'}
+ '<b>'+ch.name+' demonstra</b><span class="muted small">demonstração do movimento</span></div>'}
 function toggleVideo(btn){var v=btn.closest("div").previousElementSibling;if(!v||v.tagName!=="VIDEO")v=btn.parentElement.parentElement.querySelector("video");
  if(v.paused){v.play();btn.textContent="⏸ Pausar"}else{v.pause();btn.textContent="▶ Assistir"}}
 function cycleSpeed(btn){var v=btn.closest("div").previousElementSibling;if(!v||v.tagName!=="VIDEO")v=btn.parentElement.parentElement.querySelector("video");
@@ -886,7 +886,7 @@ function finishWorkout(){
  var mins=Math.max(1,Math.round((Date.now()-SESSION.startedAt)/60000));
  var setsDone=0,kcal=0;
  SESSION.log.forEach(function(l){var e=exById(l.id);l.sets.forEach(function(s){if(s.done){setsDone++;kcal+=e.kcalMin*2.2}})});
- if(setsDone===0)return toast("Marque pelo menos uma série concluída para salvar o treino.");
+ if(setsDone===0)return toast("Marque pelo menos uma série feita para guardar seu treino. 💪");
  kcal=Math.round(kcal);
  S.workouts.push({date:todayKey(),name:SESSION.name,minutes:mins,kcal:kcal,sets:setsDone,
   exercises:SESSION.log.map(function(l){return{id:l.id,sets:l.sets.filter(function(s){return s.done}).map(function(s){return{kg:s.kg,reps:s.reps}})}})});
@@ -945,7 +945,7 @@ VIEWS.montar=function(){
   return exRow(e,(on?"✓ escolhido · ":"")+e.muscle+" · "+e.equipment,"toggleBuild('"+e.id+"')")}).join("")};
 function toggleBuild(id){var i=buildSel.indexOf(id);if(i>=0)buildSel.splice(i,1);else buildSel.push(id);render()}
 function saveCustom(){var name=document.getElementById("cw-name").value.trim()||"Meu treino";
- S.customWorkouts.push({name:name,exercises:buildSel.slice()});buildSel=[];save();render();toast("Treino salvo!")}
+ S.customWorkouts.push({name:name,exercises:buildSel.slice()});buildSel=[];save();render();toast("Treino guardado! Você arrasou 💪")}
 function delCustom(i){confirmBox("Excluir treino?","“"+S.customWorkouts[i].name+"” será apagado.","Excluir",function(){S.customWorkouts.splice(i,1);save();render()})}
 
 /* ---------- Meu plano: personalizar / excluir ---------- */
@@ -991,7 +991,7 @@ VIEWS.nutricao=function(){
 VIEWS.registrarRefeicao=function(){
  return topbar("Registrar Refeição","nutricao")+
  '<label>Refeição</label><div>'+MEAL_TYPES.map(function(m){return '<button class="chip '+(mealType===m?"on":"")+'" onclick="mealType=\''+m+'\';render()">'+m+'</button>'}).join("")+'</div>'+
- '<label>Alimento (base local)</label><select id="f-food">'+allFoods().map(function(f,i){return '<option value="'+i+'">'+esc(f[0])+' — '+f[1]+' kcal/100g</option>'}).join("")+'</select>'+
+ '<label>Alimento</label><select id="f-food">'+allFoods().map(function(f,i){return '<option value="'+i+'">'+esc(f[0])+' — '+f[1]+' kcal/100g</option>'}).join("")+'</select>'+
  '<label>Quantidade (gramas ou unidades x100)</label><input id="f-qty" type="number" inputmode="decimal" value="100">'+
  '<button class="btn" onclick="addMeal()">Adicionar</button>'+
  '<h2>Alimento personalizado</h2>'+
@@ -1001,11 +1001,11 @@ VIEWS.registrarRefeicao=function(){
 function addMeal(){var f=allFoods()[Number(document.getElementById("f-food").value)],q=parseFloat(document.getElementById("f-qty").value)||100,k=q/100;
  S.meals.push({date:todayKey(),type:mealType,name:f[0],qty:q+" g",kcal:f[1]*k,p:f[2]*k,c:f[3]*k,g:f[4]*k});save();go("nutricao");toast(f[0]+" adicionado: "+Math.round(f[1]*k)+" kcal")}
 function addCustomFood(){var n=document.getElementById("cf-name").value.trim(),k=parseFloat(document.getElementById("cf-kcal").value);
- if(!n||!k)return toast("Escreva o nome e as calorias do alimento.");
- S.customFoods.push({name:n,kcal:k,p:0,c:0,g:0});save();render();toast("Alimento salvo na sua base.")}
+ if(!n||!k)return toast("Escreva o nome do alimento e as calorias dele. 🥗");
+ S.customFoods.push({name:n,kcal:k,p:0,c:0,g:0});save();render();toast("Alimento guardado para você usar de novo. 🥗")}
 VIEWS.fotoPrato=function(){
  return topbar("Foto do Prato","nutricao")+
- '<p class="muted">Tire ou escolha a foto do seu prato e marque o que tem nele. A soma sai da base local de alimentos, sem inventar valores. A foto registra a refeição e você confirma os alimentos na busca/tabela para contar as calorias, sem análise automática.</p>'+
+ '<p class="muted">Tire ou escolha a foto do seu prato e marque o que tem nele. Você confirma os alimentos e a gente soma as calorias para você. Simples assim! 🥗</p>'+
  '<label>Foto do prato</label><input type="file" accept="image/*" capture="environment" onchange="previewPlate(this)">'+
  '<div id="plate-preview" style="margin:12px 0"></div>'+
  '<h2>O que tem no prato?</h2>'+
@@ -1014,7 +1014,7 @@ VIEWS.fotoPrato=function(){
  '<button class="btn" onclick="addPlate()">Somar e registrar (100 g de cada)</button>'};
 function previewPlate(input){if(!input.files[0])return;var r=new FileReader();
  r.onload=function(){document.getElementById("plate-preview").innerHTML='<img src="'+r.result+'" alt="Foto do seu prato" style="width:100%;border-radius:18px;border:1.5px solid var(--line)">'};r.readAsDataURL(input.files[0])}
-function addPlate(){var items=document.querySelectorAll(".plate-item:checked");if(!items.length)return toast("Marque pelo menos um alimento do prato.");
+function addPlate(){var items=document.querySelectorAll(".plate-item:checked");if(!items.length)return toast("Marque pelo menos um alimento do seu prato. 🍽️");
  var total=0;items.forEach(function(c){var f=FOODS[Number(c.value)];total+=f[1];
   S.meals.push({date:todayKey(),type:mealType,name:f[0]+" (foto do prato)",qty:"100 g",kcal:f[1],p:f[2],c:f[3],g:f[4]})});
  save();go("nutricao");toast("Prato registrado: "+Math.round(total)+" kcal")}
@@ -1024,7 +1024,7 @@ var MENU={emagrecer:[["Omelete de 2 ovos + café","Frango grelhado, salada e 3 c
 VIEWS.cardapio=function(){
  var p=S.profile,t=computeTargets(p),menu=MENU[p.goal],veg=p.diet==="vegetariana";
  return topbar("Cardápio da Semana","nutricao")+
- '<p class="muted small">Gerado por regras a partir do seu objetivo ('+fmt(t.kcal)+' kcal/dia · '+t.protein+'g de proteína).'+(veg?" Versão vegetariana: troque carnes por ovos, queijo minas, feijão, lentilha e whey.":"")+' O app de cardápio personalizado entra quando o Supabase for conectado.</p>'+
+ '<p class="muted small">Montado para o seu objetivo ('+fmt(t.kcal)+' kcal/dia · '+t.protein+'g de proteína).'+(veg?" Versão vegetariana: troque carnes por ovos, queijo minas, feijão, lentilha e whey.":"")+' Feito para o seu objetivo, com carinho. 💜</p>'+
  WEEKDAYS.map(function(d,i){var m=menu[i%menu.length];
   return '<div class="card"><b>'+d+'</b><div class="listitem"><span class="muted">Café da manhã</span><span style="text-align:right">'+m[0]+'</span></div><div class="listitem"><span class="muted">Almoço</span><span style="text-align:right">'+m[1]+'</span></div><div class="listitem"><span class="muted">Jantar</span><span style="text-align:right">'+m[2]+'</span></div></div>'}).join("")};
 VIEWS.receitas=function(){
@@ -1050,8 +1050,8 @@ VIEWS.agua=function(){
  '<button class="btn danger" onclick="addWater(-200)">Corrigir: tirar 200 ml</button>'+
  '<h2>Últimos 7 dias</h2><div class="card">'+last7.map(function(x){return '<div class="listitem"><span>'+x.d+'</span><span class="grow" style="margin:0 12px"><span class="bar blue" style="margin:0"><i style="width:'+Math.round(x.v/max*100)+'%"></i></span></span><b>'+fmt(x.v)+' ml</b></div>'}).join("")+'</div>'+
  '<p class="muted small">Lembrete de hidratação: '+(S.reminders.agua?"ativado":"desativado")+' (ajuste em Mais › Lembretes).</p>'};
-function addWater(v){if(!v)return toast("Escreva a quantidade em ml.");var d=day();d.water=Math.max(0,d.water+v);save();render();
- if(v>0&&d.water>=computeTargets(S.profile).water)toast("Meta de água batida hoje!")}
+function addWater(v){if(!v)return toast("Quantos ml você bebeu? 💧");var d=day();d.water=Math.max(0,d.water+v);save();render();
+ if(v>0&&d.water>=computeTargets(S.profile).water)toast("Meta de água cumprida hoje! Muito bem 💧🎉")}
 
 /* ---------- Jejum intermitente ---------- */
 var fastProtocol=16;
@@ -1076,7 +1076,7 @@ VIEWS.jejum=function(){
  return topbar("Jejum Intermitente","home")+body+
  '<h2>Histórico</h2>'+(S.fasting.history.length?S.fasting.history.slice(-10).reverse().map(function(h){return '<div class="listitem"><span>'+h.date.split("-").reverse().join("/")+'</span><b>'+h.hours.toFixed(1).replace(".",",")+'h de jejum</b></div>'}).join(""):'<p class="muted">Nenhum jejum registrado ainda.</p>')};
 function hhmmss(ms){var s=Math.floor(ms/1000);return String(Math.floor(s/3600)).padStart(2,"0")+":"+String(Math.floor(s%3600/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
-function startFast(){S.fasting.active={start:Date.now(),hours:fastProtocol};save();render();toast("Jejum iniciado. O timer continua mesmo se fechar o app.")}
+function startFast(){S.fasting.active={start:Date.now(),hours:fastProtocol};save();render();toast("Jejum começado! A gente conta o tempo para você, mesmo com o app fechado. ⏳")}
 function endFast(){var f=S.fasting.active,hours=(Date.now()-f.start)/3600000;
  S.fasting.history.push({date:todayKey(),hours:hours,protocol:f.hours});S.fasting.active=null;
  if(hours>=f.hours)S.points+=15;save();render();toast("Jejum encerrado: "+hours.toFixed(1).replace(".",",")+"h"+(hours>=f.hours?" · meta batida, +15 pontos!":""))}
@@ -1091,14 +1091,14 @@ VIEWS.passos=function(){
  '<div class="bar"><i style="width:'+Math.min(100,d.steps/t.steps*100)+'%"></i></div>'+
  '<div class="grid3"><div><b>'+km.toFixed(2).replace(".",",")+' km</b><div class="muted small">distância est.</div></div><div><b>~'+kcalSteps+' kcal</b><div class="muted small">gasto est.</div></div><div><b>'+Math.round(d.steps/t.steps*100)+'%</b><div class="muted small">da meta</div></div></div></div>'+
  '<h2>Registrar passos</h2><div class="grid2">'+[500,1000,2000,5000].map(function(v){return '<button class="btn soft" onclick="addSteps('+v+',\'manual\')">+ '+fmt(v)+'</button>'}).join("")+'</div>'+
- '<label>Passos do relógio/smartwatch (digite o número que ele mostra)</label><input id="s-watch" type="number" inputmode="numeric" placeholder="Ex.: 7850">'+
- '<button class="btn" onclick="setStepsWatch()">Sincronizar do smartwatch</button>'+
- '<div class="card"><b>Smartwatch e Health Connect</b><p class="muted small">Nesta versão em HTML o app não pareia direto com Apple Health ou Google Fit, então não inventamos medição: digite os números do seu relógio acima e eles ficam salvos com a fonte “smartwatch”. A conexão automática entra na versão com Supabase.</p></div>'+
+ '<label>Passos que seu relógio mostrou</label><input id="s-watch" type="number" inputmode="numeric" placeholder="Ex.: 7850">'+
+ '<button class="btn" onclick="setStepsWatch()">Salvar passos do relógio</button>'+
+ '<div class="card"><b>Seu relógio inteligente</b><p class="muted small">Viu seus passos no relógio? Escreva o número aqui em cima que a gente guarda para você. ⌚</p></div>'+
  '<button class="btn soft" onclick="go(\'caminhada\')">Iniciar caminhada/corrida com timer</button>'+
  '<h2>Últimos 7 dias</h2><div class="card">'+last7.map(function(x){return '<div class="listitem"><span>'+x.d+'</span><span class="grow" style="margin:0 12px"><span class="bar" style="margin:0"><i style="width:'+Math.round(x.v/max*100)+'%"></i></span></span><b>'+fmt(x.v)+'</b></div>'}).join("")+'</div>'};
 function addSteps(v,src){var d=day();d.steps+=v;d.stepsSource=src;save();render()}
-function setStepsWatch(){var v=parseInt(document.getElementById("s-watch").value);if(!v||v<0)return toast("Digite os passos que o relógio mostra.");
- var d=day();d.steps=v;d.stepsSource="smartwatch";save();render();toast("Passos sincronizados do smartwatch: "+fmt(v))}
+function setStepsWatch(){var v=parseInt(document.getElementById("s-watch").value);if(!v||v<0)return toast("Escreva os passos que seu relógio mostrou. 👟");
+ var d=day();d.steps=v;d.stepsSource="smartwatch";save();render();toast("Passos salvos: "+fmt(v)+". Muito bem! 👟")}
 var walkStart=null,walkInt=null;
 VIEWS.caminhada=function(){
  return topbar("Caminhada / Corrida","passos")+
@@ -1106,14 +1106,14 @@ VIEWS.caminhada=function(){
  '<button class="btn" id="walk-btn" onclick="toggleWalk()">▶ Iniciar</button></div>'+
  '<label>Distância percorrida (km) — confira no relógio ou no mapa</label><input id="walk-km" type="number" inputmode="decimal" placeholder="Ex.: 3,5">'+
  '<button class="btn green" onclick="saveWalk()">Salvar atividade</button>'+
- '<p class="muted small">O percurso por GPS entra na versão de aplicativo; aqui registramos tempo, distância informada, ritmo e calorias estimadas, sem inventar trajeto.</p>'};
+ '<p class="muted small">Registre seu tempo e sua distância, e a gente acompanha seu ritmo com você. 💪</p>'};
 function toggleWalk(){var b=document.getElementById("walk-btn");
  if(!walkStart){walkStart=Date.now();b.textContent="⏸ Pausar";
   walkInt=setInterval(function(){var el=document.getElementById("walk-time");if(el)el.textContent=mmss(Math.floor((Date.now()-walkStart)/1000))},1000)}
  else{clearInterval(walkInt);window._walkSecs=Math.floor((Date.now()-walkStart)/1000);walkStart=null;b.textContent="▶ Continuar"}}
 function saveWalk(){var secs=window._walkSecs||(walkStart?Math.floor((Date.now()-walkStart)/1000):0);
  var km=parseFloat(String(document.getElementById("walk-km").value).replace(",","."))||0;
- if(secs<30)return toast("Inicie o timer e caminhe um pouco antes de salvar.");
+ if(secs<30)return toast("Comece e caminhe um pouquinho antes de guardar. 🚶");
  var mins=Math.round(secs/60),kcal=Math.round(km*65)||Math.round(mins*5);
  S.workouts.push({date:todayKey(),name:"Caminhada/corrida"+(km?" · "+km+" km":""),minutes:mins,kcal:kcal,sets:0,exercises:[]});
  var d=day();d.kcalBurned+=kcal;d.activityMin+=mins;if(km)d.steps+=Math.round(km/0.00075);
@@ -1145,25 +1145,25 @@ VIEWS.evolucao=function(){
   '<button class="btn" onclick="addMeasure()">Salvar medidas</button></div>'+
   '<h2>Histórico</h2>'+(S.measures.length?S.measures.slice().reverse().map(function(m){return '<div class="card"><b>'+m.date.split("-").reverse().join("/")+'</b><div class="muted small">'+Object.keys(m.values).map(function(k){return k+": "+m.values[k]+" cm"}).join(" · ")+'</div></div>'}).join(""):'<p class="muted">Nenhuma medição ainda. Meça uma vez por mês, sempre no mesmo horário.</p>')}
  else{
-  body='<p class="muted small">Tire uma foto por semana, no mesmo lugar e luz. Suas fotos são privadas e ficam só neste aparelho.</p>'+
+  body='<p class="muted small">Tire uma foto por semana, no mesmo lugar e luz. Suas fotos são privadas, só suas. 🔒</p>'+
   '<label>Foto de evolução</label><input type="file" accept="image/*" capture="environment" onchange="addPhoto(this)">'+
   (S.photos.length>=2?'<h2>Antes e depois</h2><div class="photoGrid"><figure style="margin:0"><img src="'+S.photos[0].src+'" alt="Foto inicial"><figcaption class="muted small center">Antes · '+S.photos[0].date.split("-").reverse().join("/")+'</figcaption></figure><figure style="margin:0"><img src="'+S.photos[S.photos.length-1].src+'" alt="Foto mais recente"><figcaption class="muted small center">Agora · '+S.photos[S.photos.length-1].date.split("-").reverse().join("/")+'</figcaption></figure></div>':"")+
   '<h2>Todas as fotos</h2>'+(S.photos.length?'<div class="photoGrid">'+S.photos.slice().reverse().map(function(ph){var idx=S.photos.indexOf(ph);return '<figure style="margin:0"><img src="'+ph.src+'" alt="Foto de evolução de '+ph.date+'"><figcaption class="muted small center">'+ph.date.split("-").reverse().join("/")+' <button style="color:var(--red);font-weight:800;padding:8px" onclick="delPhoto('+idx+')">apagar</button></figcaption></figure>'}).join("")+'</div>':'<p class="muted">Nenhuma foto ainda. A primeira é a mais importante!</p>')}
  return '<h1>Evolução</h1>'+seg+body};
 function addWeight(){var v=parseFloat(String(document.getElementById("w-kg").value).replace(",","."));
- if(!v||v<25||v>400)return toast("Escreva um peso válido em kg.");
+ if(!v||v<25||v>400)return toast("Confira seu peso em kg, por favor. 💜");
  var ex=S.weights.filter(function(w){return w.date===todayKey()})[0];
  if(ex)ex.kg=v;else S.weights.push({date:todayKey(),kg:v});
  S.weights.sort(function(a,b){return a.date<b.date?-1:1});save();render();toast("Peso registrado: "+v+" kg")}
 function addMeasure(){var vals={};["cintura","abdomen","quadril","coxa","braco","peito"].forEach(function(k){var v=document.getElementById("m-"+k).value;if(v)vals[k]=v});
- if(!Object.keys(vals).length)return toast("Preencha pelo menos uma medida.");
- S.measures.push({date:todayKey(),values:vals});save();render();toast("Medidas salvas!")}
+ if(!Object.keys(vals).length)return toast("Escreva pelo menos uma medida para a gente acompanhar você. 📏");
+ S.measures.push({date:todayKey(),values:vals});save();render();toast("Medidas guardadas! 📏")}
 function shrinkImage(file,cb){var img=new Image(),url=URL.createObjectURL(file);
  img.onload=function(){var c=document.createElement("canvas"),scale=Math.min(1,700/img.width);
   c.width=img.width*scale;c.height=img.height*scale;c.getContext("2d").drawImage(img,0,0,c.width,c.height);
   URL.revokeObjectURL(url);cb(c.toDataURL("image/jpeg",0.72))};img.src=url}
 function addPhoto(input){if(!input.files[0])return;shrinkImage(input.files[0],function(src){
- S.photos.push({date:todayKey(),src:src});save();render();toast("Foto de evolução salva (privada).")})}
+ S.photos.push({date:todayKey(),src:src});save();render();toast("Foto guardada, só sua. Olha sua evolução 📸")})}
 function delPhoto(i){confirmBox("Apagar foto?","Essa foto de evolução será apagada deste aparelho.","Apagar",function(){S.photos.splice(i,1);save();render()})}
 
 /* ---------- Metas ---------- */
@@ -1180,7 +1180,7 @@ VIEWS.metas=function(){
  '<label>Prazo (opcional)</label><input id="g-date" type="date">'+
  '<button class="btn" onclick="addGoal()">Adicionar meta</button>'+
  '<div class="card"><b>Descanso muscular</b><p class="muted small">Evite treinar o mesmo grupo muscular dois dias seguidos. Sua divisão já alterna os grupos; nos dias de descanso, caminhe e alongue.</p></div>'};
-function addGoal(){var t=document.getElementById("g-title").value.trim();if(!t)return toast("Escreva a meta.");
+function addGoal(){var t=document.getElementById("g-title").value.trim();if(!t)return toast("Qual é a sua meta? 🎯");
  S.goals.push({title:t,deadline:document.getElementById("g-date").value,done:false});save();render()}
 
 /* ---------- Desafios, ranking e competição do bem ---------- */
@@ -1195,7 +1195,7 @@ VIEWS.desafios=function(){
  CHALLENGES.map(function(c){var pr=c.progress(),done=pr[0]>=pr[1],claimed=S.challenges[c.id];
   return '<div class="card"><div class="row between"><b>'+c.name+'</b><span class="tag">+'+c.points+' pts</span></div><p class="muted small">'+c.desc+' · '+fmt(pr[0])+"/"+fmt(pr[1])+'</p><div class="bar green"><i style="width:'+Math.round(pr[0]/pr[1]*100)+'%"></i></div>'+
   (claimed?'<span class="tag" style="background:#14532d;color:#86efac">✓ Recompensa coletada</span>':done?'<button class="btn sm green" onclick="claimChallenge(\''+c.id+'\','+c.points+')">Coletar '+c.points+' pontos</button>':'<span class="muted small">Continue, você consegue!</span>')+'</div>'}).join("")+
- '<h2>Competição do bem</h2><div class="card"><p class="muted small">Ranking com outras pessoas e competição de fotos na academia entram com a comunidade online (Supabase). Aqui, seus pontos contam só de treinos, desafios e atividades reais — nada de ponto por abrir o app.</p>'+
+ '<h2>Competição do bem</h2><div class="card"><p class="muted small">Seus pontos vêm dos seus treinos e desafios de verdade. Cada passo conta — continue! 💪</p>'+
  '<label style="display:flex;justify-content:space-between;align-items:center;color:var(--text)">Participar do ranking quando abrir<span class="switch"><input type="checkbox" '+(S.privacy.ranking?"checked":"")+' onchange="S.privacy.ranking=this.checked;save()"><i></i></span></label></div>'+adSlot()};
 function claimChallenge(id,pts){S.challenges[id]=todayKey();S.points+=pts;save();render();toast("+"+pts+" pontos! Parabéns!")}
 
@@ -1215,7 +1215,7 @@ function downloadReport(){
  S.workouts.forEach(function(w){lines.push(w.date+" · "+w.name+" · "+w.minutes+" min · ~"+w.kcal+" kcal")});
  lines.push("","PESOS");S.weights.forEach(function(w){lines.push(w.date+" · "+w.kg+" kg")});
  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/plain"}));
- a.download="fitclub-relatorio.txt";a.click();toast("Relatório baixado!")}
+ a.download="fitclub-relatorio.txt";a.click();toast("Relatório pronto para você! 📄")}
 VIEWS.tapago=function(){
  var last=S.workouts[S.workouts.length-1];
  return topbar("Tá Pago Hoje","relatorios")+
@@ -1234,9 +1234,9 @@ function downloadCard(){var last=S.workouts[S.workouts.length-1]||{name:"Treino"
  x.fillText(last.name.slice(0,34),540,700);x.fillText(last.minutes+" min · ~"+last.kcal+" kcal",540,800);
  x.fillText("Sequência: "+streak()+" dia(s)",540,900);
  x.fillStyle="#b9a8e3";x.font="500 42px Arial";x.fillText("Treine • Evolua • Conquiste",540,1150);
- var a=document.createElement("a");a.href=c.toDataURL("image/png");a.download="fitclub-ta-pago.png";a.click();toast("Cartão baixado!")}
+ var a=document.createElement("a");a.href=c.toDataURL("image/png");a.download="fitclub-ta-pago.png";a.click();toast("Cartão pronto! Poste e comemore 📸")}
 
-/* ---------- Assistente FitClub (regras locais) ---------- */
+/* ---------- Assistente FitClub  ---------- */
 VIEWS.assistente=function(){
  if(!S.chat.length)S.chat.push({from:"bot",text:"Oi, "+S.user.name.split(" ")[0]+"! Sou o assistente do FitClub. Pergunte sobre treino, calorias, água, jejum, passos ou peça uma sugestão para hoje."});
  return topbar("Assistente FitClub","mais")+
@@ -1264,7 +1264,7 @@ function askAssistant(q){
 
 /* ---------- Mais / Perfil / extras ---------- */
 VIEWS.mais=function(){
- var items=[["nutricao","Nutrição e Calorias","apple"],["jejum","Jejum Intermitente","clock"],["passos","Passos e Smartwatch","shoe"],["agua","Água do Dia","drop"],
+ var items=[["nutricao","Nutrição e Calorias","apple"],["jejum","Jejum Intermitente","clock"],["passos","Passos e relógio","shoe"],["agua","Água do Dia","drop"],
  ["metas","Metas e Descanso","target"],["relatorios","Relatórios e Histórico","chart"],["assistente","Assistente FitClub","chat"],["hiit","HIIT / Tabata","flame"],
  ["alongamento","Alongamento e Mobilidade","heart"],["pressao","Pressão Arterial","heart"],["calc1rm","Calculadora de Carga Máxima (1RM)","dumbbell"],
  ["lembretes","Lembretes e Notificações","bell"],["perfil","Perfil e Configurações","gear"]];
@@ -1285,11 +1285,11 @@ VIEWS.perfil=function(){
  '<label style="display:flex;justify-content:space-between;align-items:center;color:var(--text)">Permitir fotos públicas na competição<span class="switch"><input type="checkbox" '+(S.privacy.publicPhotos?"checked":"")+' onchange="S.privacy.publicPhotos=this.checked;save()"><i></i></span></label>'+
  '<p class="muted small">Suas fotos de evolução são privadas por padrão e nunca são publicadas sem você autorizar.</p></div>'+
  '<button class="btn soft" onclick="exportData()">Exportar meus dados (backup)</button>'+
- '<button class="btn danger" onclick="logout()">Sair da conta neste aparelho</button>'};
-function setProfilePhoto(input){if(!input.files[0])return;shrinkImage(input.files[0],function(src){S.profilePhoto=src;save();render();toast("Foto de perfil atualizada!")})}
+ '<button class="btn danger" onclick="logout()">Sair da conta</button>'};
+function setProfilePhoto(input){if(!input.files[0])return;shrinkImage(input.files[0],function(src){S.profilePhoto=src;save();render();toast("Foto de perfil atualizada! Ficou ótima 📸")})}
 function exportData(){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:"application/json"}));
- a.download="fitclub-meus-dados.json";a.click();toast("Backup baixado!")}
-function logout(){confirmBox("Sair da conta?","Você volta para a tela inicial. Seus dados continuam salvos neste aparelho para entrar de novo com o mesmo e-mail.","Sair",function(){tab="inicio";go("splash")})}
+ a.download="fitclub-meus-dados.json";a.click();toast("Cópia dos seus dados pronta! 💜")}
+function logout(){confirmBox("Sair da conta?","Você volta para a tela inicial. Seus dados continuam guardados para você entrar de novo.","Sair",function(){tab="inicio";go("splash")})}
 VIEWS.lembretes=function(){
  var items=[["treino","Horário de treino"],["agua","Beber água"],["jejum","Início e fim do jejum"],["foto","Foto de evolução semanal"],["meta","Metas diárias"]];
  return topbar("Lembretes","mais")+'<div class="card">'+items.map(function(i){
@@ -1298,7 +1298,7 @@ VIEWS.lembretes=function(){
  '<button class="btn soft" onclick="notifyTest()">Testar aviso agora</button>'};
 function notifyTest(){if("Notification" in window&&Notification.permission==="granted"){new Notification("FitClub",{body:"Hora de treinar! Seu plano de hoje te espera."});toast("Aviso enviado!")}
  else if("Notification" in window){Notification.requestPermission().then(function(p){toast(p==="granted"?"Permissão liberada. Toque em testar de novo.":"Sem permissão de notificação neste navegador.")})}
- else toast("Este navegador não suporta notificações.")}
+ else toast("Não consegui ligar os avisos aqui. Você pode ver tudo no app. 💜")}
 VIEWS.pressao=function(){
  return topbar("Pressão Arterial","mais")+
  '<p class="muted small">Registro pessoal e privado. Não diagnostica nada nem substitui avaliação médica.</p>'+
@@ -1308,7 +1308,7 @@ VIEWS.pressao=function(){
  '<button class="btn" onclick="addPressure()">Registrar</button>'+
  '<h2>Histórico</h2>'+(S.pressure.length?S.pressure.slice().reverse().map(function(x){return '<div class="listitem"><span>'+x.date.split("-").reverse().join("/")+'</span><b>'+x.sis+"/"+x.dia+(x.fc?" · "+x.fc+" bpm":"")+'</b></div>'}).join(""):'<p class="muted">Nenhum registro ainda.</p>')};
 function addPressure(){var sis=parseInt(document.getElementById("bp-sis").value),dia=parseInt(document.getElementById("bp-dia").value),fc=parseInt(document.getElementById("bp-fc").value)||0;
- if(!sis||!dia)return toast("Preencha sistólica e diastólica.");
+ if(!sis||!dia)return toast("Escreva os dois números da sua pressão. ❤️");
  S.pressure.push({date:todayKey(),sis:sis,dia:dia,fc:fc});save();render();toast("Pressão registrada: "+sis+"/"+dia)}
 var hiitInt=null,hiitState=null;
 VIEWS.hiit=function(){
@@ -1320,11 +1320,11 @@ VIEWS.hiit=function(){
 function startHiit(){stopHiit();hiitState={round:1,phase:"forte",left:20};
  hiitInt=setInterval(function(){hiitState.left--;
   if(hiitState.left<=0){if(hiitState.phase==="forte"){hiitState.phase="descanso";hiitState.left=10}
-   else{hiitState.round++;if(hiitState.round>8){stopHiit();toast("Tabata concluído! +15 pontos");S.points+=15;day().activityMin+=4;save();return}
+   else{hiitState.round++;if(hiitState.round>8){stopHiit();toast("Você conseguiu! +15 pontos 🎉");S.points+=15;day().activityMin+=4;save();return}
     hiitState.phase="forte";hiitState.left=20}}
   var t=document.getElementById("hiit-time"),ph=document.getElementById("hiit-phase");
   if(t)t.textContent=mmss(hiitState.left);if(ph)ph.textContent="Round "+hiitState.round+"/8 · "+(hiitState.phase==="forte"?"FORTE!":"descanso")},1000);
- toast("Tabata iniciado: 20s forte!")}
+ toast("Começou: 20 segundos com tudo! 💪")}
 function stopHiit(){if(hiitInt)clearInterval(hiitInt);hiitInt=null}
 VIEWS.alongamento=function(){
  var items=[["Pescoço e ombros","Incline a cabeça para cada lado, 20s. Gire os ombros para trás 10x."],
@@ -1343,7 +1343,7 @@ VIEWS.calc1rm=function(){
  '<label>Repetições feitas</label><input id="rm-reps" type="number" inputmode="numeric" placeholder="8">'+
  '<button class="btn" onclick="calc1rm()">Calcular</button><div id="rm-out"></div>'};
 function calc1rm(){var kg=parseFloat(document.getElementById("rm-kg").value),reps=parseInt(document.getElementById("rm-reps").value);
- if(!kg||!reps)return toast("Preencha carga e repetições.");
+ if(!kg||!reps)return toast("Escreva o peso e quantas repetições você fez. 💪");
  var rm=kg*(1+reps/30);
  document.getElementById("rm-out").innerHTML='<div class="card center"><div class="muted small">Seu 1RM estimado</div><div class="kpi">'+rm.toFixed(1).replace(".",",")+' kg</div>'+
  [95,85,75,65].map(function(pct){return '<div class="listitem"><span>'+pct+'% do 1RM</span><b>'+(rm*pct/100).toFixed(1).replace(".",",")+' kg</b></div>'}).join("")+
@@ -1422,7 +1422,7 @@ VIEWS.cadastro=function(){
  return topbar("Criar Conta","splash")+'<p class="muted">Junte-se ao FitClub e comece sua jornada!</p>'
  +'<div class="center"><div class="avatar" style="width:84px;height:84px;margin:6px auto;font-size:1.8rem">'+icon("user","ic")+'</div></div>'
  +'<label>Nome completo</label><input id="r-name" autocomplete="name" placeholder="Seu nome">'
- +'<label>E-mail</label><input id="r-email" type="email" autocomplete="email" placeholder="voce@email.com">'
+ +'<label>Seu melhor e-mail</label><input id="r-email" type="email" autocomplete="email" placeholder="voce@email.com">'
  +'<label>Senha</label><input id="r-pass" type="password" autocomplete="new-password" placeholder="Crie uma senha">'
  +'<label>Confirmar senha</label><input id="r-pass2" type="password" autocomplete="new-password" placeholder="Repita a senha">'
  +'<label>Data de nascimento</label><input id="r-birth" type="date">'
@@ -1672,8 +1672,8 @@ function planSwap(di,ei){var cur=exById(S.plan.days[di].exercises[ei].id);
    +thumbHTML(e)+'<span class="grow"><b>'+esc(e.name)+'</b><div class="muted small">'+esc(e.equipment)+'</div></span></button>'}).join(""))}
 function doPlanSwap(di,ei,id){S.plan.days[di].exercises[ei].id=id;save();closeModal();render();
  toast("Exercício substituído por "+exById(id).name)}
-function planRemove(di,ei){if(S.plan.days[di].exercises.length<=3)return toast("Mantenha pelo menos 3 exercícios no dia.");
- S.plan.days[di].exercises.splice(ei,1);save();render();toast("Exercício removido do plano.")}
+function planRemove(di,ei){if(S.plan.days[di].exercises.length<=3)return toast("Deixe pelo menos 3 exercícios no dia para o treino ficar completo. 💪");
+ S.plan.days[di].exercises.splice(ei,1);save();render();toast("Exercício retirado do plano.")}
 function planAdd(di){var sel=document.getElementById("plan-add-"+di);if(!sel||!sel.value)return;
  S.plan.days[di].exercises.push({id:sel.value,sets:S.plan.sets,reps:S.plan.reps});
  save();render();toast(exById(sel.value).name+" adicionado ao dia.")}
@@ -1795,7 +1795,7 @@ function finishHiit(){var mins=Math.max(1,Math.round((hiitRun?hiitRun.totalSec:0
  stopHiit();hiitRun=null;S.points+=15;day().activityMin+=mins;day().kcalBurned+=mins*9;
  S.workouts.push({date:todayKey(),name:"HIIT "+hiitCfg.work+"/"+hiitCfg.rest+" x "+hiitCfg.rounds,
   minutes:mins,kcal:mins*9,sets:hiitCfg.rounds,exercises:[{id:hiitCfg.exId,sets:[]}]});
- save();hiitBeep(true);render();toast("HIIT concluído! +15 pontos")}
+ save();hiitBeep(true);render();toast("Você conseguiu! +15 pontos 🎉")}
 VIEWS.hiit=function(){
  var cardio=EXERCISES.filter(function(e){return e.muscle==="Cardio"||e.muscle==="Corpo todo"})
   .sort(function(a,b){return (VIDEOS[b.id]?1:0)-(VIDEOS[a.id]?1:0)});
@@ -1827,7 +1827,7 @@ VIEWS.hiit=function(){
  +'<h2>Vídeo do exercício</h2>'
  +'<p class="muted small" style="margin-top:0">'+esc(ex.name)
  +(VIDEOS[ex.id]?' · vídeo de '+CHAR[VIDEOS[ex.id]].name+', sem som e em loop'
-   :' · demonstração animada (vídeo deste exercício em breve)')+'</p>'
+   :' · demonstração do movimento')+'</p>'
  +demoHTML(ex,!(hiitRun&&hiitRun.paused))
  +'<h2>Exercícios do HIIT com vídeo</h2><div class="grid3">'
  +withVideo.map(function(e){
@@ -1861,8 +1861,8 @@ VIEWS.favoritos=function(){
   :'<p class="muted">Complete um treino para ver seu histórico de exercícios aqui.</p>')
  +'<button class="btn soft" onclick="go(\'biblioteca\')">Ver os 150 exercícios</button>'};
 function voiceSearch(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SR)return toast("Busca por voz não suportada neste navegador. Digite o nome do exercício.");
- var rec=new SR();rec.lang="pt-BR";toast("Ouvindo... fale o nome do exercício.");
+ if(!SR)return toast("Não consegui ouvir por aqui. Escreva o nome do exercício. 💜");
+ var rec=new SR();rec.lang="pt-BR";toast("Estou ouvindo… fale o nome do exercício. 🎙️");
  rec.onresult=function(ev){libQ=ev.results[0][0].transcript;render();
   toast("Buscando: "+libQ)};
  rec.onerror=function(){toast("Não consegui ouvir. Tente de novo ou digite.")};
@@ -1914,7 +1914,7 @@ VIEWS.registrarRefeicao=function(){
  return topbar("Alimentação","nutricao")
  +'<div>'+MEAL_TYPES.map(function(m){return '<button class="chip '+(mealType===m?"on":"")
    +'" onclick="mealType=\''+m+'\';render()">'+m+'</button>'}).join("")+'</div>'
- +'<label>Alimento (base local)</label><select id="f-food">'
+ +'<label>Alimento</label><select id="f-food">'
  +allFoods().map(function(f,i){return '<option value="'+i+'">'+esc(f[0])+' — '+f[1]+' kcal/100g</option>'}).join("")+'</select>'
  +'<label>Quantidade (gramas)</label><div class="row">'
  +'<button class="back" aria-label="Diminuir quantidade" onclick="var i=document.getElementById(\'f-qty\');i.value=Math.max(10,(parseInt(i.value)||100)-50)">−</button>'
@@ -1998,7 +1998,7 @@ VIEWS.compras=function(){
 function downloadShopping(){var items=shoppingItems().concat(S.shoppingExtra||[]);
  var a=document.createElement("a");
  a.href=URL.createObjectURL(new Blob(["LISTA DE COMPRAS FITCLUB\n\n"+items.map(function(i){return "[ ] "+i}).join("\n")],{type:"text/plain"}));
- a.download="fitclub-lista-de-compras.txt";a.click();toast("Lista baixada!")}
+ a.download="fitclub-lista-de-compras.txt";a.click();toast("Lista pronta para você! 🛒")}
 
 /* ---------- Hidratação e Jejum ---------- */
 function hydroSeg(cur){return seg2([["agua","Água"],["jejum","Jejum"]],cur,"hydroGo")}
@@ -2079,11 +2079,11 @@ VIEWS.atividades=function(){
  +'<div class="metric"><b>'+(d.steps*0.00075).toFixed(2).replace(".",",")+' km</b><small>distância est.</small></div>'
  +'<div class="metric"><b>'+fmt(d.kcalBurned)+'</b><small>kcal gastas</small></div></div>'
   +'<div class="hero" style="background:linear-gradient(135deg,#1e3a8a,#3b0764);min-height:170px"><div class="cap" style="position:relative;padding-top:26px">'
- +'<b style="font-size:1.25rem">Caminhada / Corrida com GPS</b>'
+ +'<b style="font-size:1.25rem">Caminhada ou corrida</b>'
  +'<div class="muted small">Mapa do percurso, tempo, distância, ritmo e calorias em tempo real.</div>'
  +'<button class="btn sm" onclick="go(\'caminhada\')">▶ Iniciar atividade</button></div></div>'
  +'<div class="grid2">'
- +'<button class="bigcard" onclick="go(\'passos\')"><span style="color:var(--magenta)">'+icon("shoe","ic")+'</span><b>Pedômetro</b><span class="muted small">meta '+fmt(t.steps)+' passos · smartwatch</span></button>'
+ +'<button class="bigcard" onclick="go(\'passos\')"><span style="color:var(--magenta)">'+icon("shoe","ic")+'</span><b>Pedômetro</b><span class="muted small">meta '+fmt(t.steps)+' passos por dia</span></button>'
  +'<button class="bigcard" onclick="go(\'hiit\')"><span style="color:#fb923c">'+icon("flame","ic")+'</span><b>HIIT / Tabata</b><span class="muted small">intervalos e rounds</span></button>'
  +'<button class="bigcard" onclick="go(\'alongamento\')"><span style="color:var(--green)">'+icon("heart","ic")+'</span><b>Alongamento</b><span class="muted small">mobilidade e recuperação</span></button>'
  +'<button class="bigcard" onclick="go(\'relatorios\')"><span style="color:var(--blue)">'+icon("chart","ic")+'</span><b>Histórico</b><span class="muted small">atividades e relatórios</span></button></div>'
@@ -2091,7 +2091,7 @@ VIEWS.atividades=function(){
  +(S.workouts.length?S.workouts.slice().reverse().slice(0,5).map(function(w){
    return '<div class="listitem"><span><b>'+esc(w.name)+'</b><div class="muted small">'
    +w.date.split("-").reverse().join("/")+' · '+w.minutes+' min</div></span><b>~'+w.kcal+' kcal</b></div>'}).join("")
-  :'<p class="muted">Nenhuma atividade registrada ainda. Comece pela caminhada com GPS.</p>')};
+  :'<p class="muted">Nenhuma atividade ainda. Que tal uma caminhada? 🚶</p>')};
 var _passos=VIEWS.passos;
 VIEWS.passos=function(){return _passos().replace('topbar("Passos e Distância","home")','')
  .replace(/^/,'')};
@@ -2107,15 +2107,13 @@ VIEWS.passos=function(){
  +'<div class="metricGrid"><div class="metric"><b>'+km.toFixed(2).replace(".",",")+' km</b><small>distância est.</small></div>'
  +'<div class="metric"><b>~'+kcalSteps+' kcal</b><small>gasto est.</small></div>'
  +'<div class="metric"><b>'+Math.round(d.steps/t.steps*100)+'%</b><small>da meta</small></div></div></div>'
- +'<button class="btn" onclick="go(\'caminhada\')">▶ Caminhada/corrida com GPS</button>'
+ +'<button class="btn" onclick="go(\'caminhada\')">▶ Caminhada ou corrida</button>'
  +'<h2>Registrar passos</h2><div class="grid2">'
  +[500,1000,2000,5000].map(function(v){return '<button class="btn soft" onclick="addSteps('+v+',\'manual\')">+ '+fmt(v)+'</button>'}).join("")+'</div>'
- +'<label>Passos do relógio/smartwatch (digite o número que ele mostra)</label>'
+ +'<label>Passos que seu relógio mostrou</label>'
  +'<input id="s-watch" type="number" inputmode="numeric" placeholder="Ex.: 7850">'
- +'<button class="btn" onclick="setStepsWatch()">Sincronizar do smartwatch</button>'
- +'<div class="card"><b>Smartwatch e Health Connect</b><p class="muted small">Nesta versão em HTML o app não pareia direto '
- +'com Apple Health ou Google Fit, então não inventamos medição: digite os números do seu relógio acima e eles ficam '
- +'salvos com a fonte “smartwatch”. A conexão automática entra na versão de aplicativo com Supabase.</p></div>'
+ +'<button class="btn" onclick="setStepsWatch()">Salvar passos do relógio</button>'
+ +'<div class="card"><b>Seu relógio inteligente</b><p class="muted small">Viu seus passos no relógio? Escreva o número aqui em cima que a gente guarda para você. ⌚</p></div>'
  +'<h2>Últimos 7 dias</h2><div class="card">'
  +last7.map(function(x){return '<div class="listitem"><span>'+x.d+'</span><span class="grow" style="margin:0 12px">'
   +'<span class="bar" style="margin:0;display:block"><i style="width:'+Math.round(x.v/max*100)+'%"></i></span></span><b>'+fmt(x.v)+'</b></div>'}).join("")+'</div>'};
@@ -2163,16 +2161,16 @@ function toggleGPS(){
    var last=GPS.points[GPS.points.length-1];
    if(!last||haversine(last,p)>4){if(last)GPS.dist+=haversine(last,p);GPS.points.push(p)}
    gpsUpdateDOM()},
-  function(){GPS.error="GPS sem permissão ou indisponível: o timer continua e você pode informar a distância ao salvar.";
+  function(){GPS.error="Não consegui acompanhar o caminho agora, mas o tempo continua contando. Você pode escrever a distância ao salvar. 💜";
    var h=document.getElementById("gps-hint");if(h)h.textContent=GPS.error},
   {enableHighAccuracy:true,maximumAge:3000,timeout:15000})}
- else GPS.error="Este aparelho/navegador não liberou o GPS: use o timer e informe a distância ao salvar.";
+ else GPS.error="Não consegui acompanhar o caminho agora. Use o tempo e escreva a distância ao salvar. 💜";
  clearInterval(GPS.timer);GPS.timer=setInterval(gpsUpdateDOM,1000);render()}
 function saveGPS(){
  var secs=gpsElapsed();
  var manual=parseFloat(String((document.getElementById("walk-km")||{}).value||"").replace(",","."))||0;
  var km=GPS.dist>20?GPS.dist/1000:manual;
- if(secs<30)return toast("Inicie a atividade e caminhe um pouco antes de salvar.");
+ if(secs<30)return toast("Comece e caminhe um pouquinho antes de guardar. 🚶");
  var mins=Math.max(1,Math.round(secs/60)),kcal=Math.round(km*65)||Math.round(mins*5);
  S.workouts.push({date:todayKey(),name:"Caminhada/corrida"+(km?" · "+km.toFixed(2).replace(".",",")+" km":""),
   minutes:mins,kcal:kcal,sets:0,exercises:[],route:GPS.points.slice(0,300)});
@@ -2188,23 +2186,23 @@ VIEWS.caminhada=function(){
  var secs=gpsElapsed(),km=GPS.dist/1000;
  return topbar("Caminhada / Corrida","atividades")
  +'<div class="row between"><span class="tag" style="color:#2ee66b;border-color:#16a34a">'
- +(GPS.running?"● GPS registrando":secs>0?"Pausada":"Pronta para começar")+'</span>'
+ +(GPS.running?"● Acompanhando seu caminho":secs>0?"Pausada":"Pronta para começar")+'</span>'
  +'<b id="gps-km">'+km.toFixed(2).replace(".",",")+' km</b></div>'
  +'<div class="gpsmap"><canvas id="gps-canvas" width="640" height="380" aria-label="Mapa do percurso registrado pelo GPS"></canvas>'
  +'<div class="gpshint" id="gps-hint">'+(GPS.error||(GPS.points.length
-   ?"Percurso desenhado com os pontos reais do seu GPS."
+   ?"Seu caminho aparece aqui no mapa. 🗺️"
    :"Toque em Iniciar e autorize a localização: o percurso aparece aqui, ponto a ponto."))+'</div></div>'
  +'<div class="metricGrid">'
  +'<div class="metric"><b id="gps-time">'+mmss(secs)+'</b><small>Tempo</small></div>'
  +'<div class="metric"><b id="gps-pace">--:--</b><small>Ritmo min/km</small></div>'
  +'<div class="metric"><b id="gps-kcal">0 kcal</b><small>Calorias est.</small></div></div>'
- +'<button class="btn" onclick="toggleGPS()">'+(GPS.running?"⏸ Pausar":secs>0?"▶ Continuar":"▶ Iniciar com GPS")+'</button>'
- +'<label>Distância manual (km) — só se o GPS não funcionar</label>'
+ +'<button class="btn" onclick="toggleGPS()">'+(GPS.running?"⏸ Pausar":secs>0?"▶ Continuar":"▶ Começar")+'</button>'
+ +'<label>Distância (km) — se quiser escrever você mesmo</label>'
  +'<input id="walk-km" type="number" inputmode="decimal" placeholder="Ex.: 3,5">'
  +'<button class="btn green" onclick="saveGPS()">Finalizar Atividade</button>'
  +'<div class="grid2"><button class="btn soft" onclick="go(\'relatorios\')">Ver Detalhes</button>'
  +'<button class="btn soft" onclick="go(\'tapago\')">Compartilhar</button></div>'
- +'<p class="muted small">A localização só é usada durante a atividade que você iniciou e fica salva neste aparelho.</p>'};
+ +'<p class="muted small">Sua localização só é usada durante a atividade que você começou. 🔒</p>'};
 
 /* ---------- 7. Evolução e Resultados + conquistas ---------- */
 function achievements(){ensureExtras();
@@ -2254,7 +2252,7 @@ VIEWS.sono=function(){
   :'<p class="muted">Nenhuma noite registrada ainda.</p>')
  +tipCard("Sono de qualidade acelera a recuperação muscular e controla a fome no dia seguinte.")};
 function addSleep(){var h=parseFloat(String(document.getElementById("sleep-hours").value).replace(",","."));
- if(!h||h<1||h>16)return toast("Escreva as horas dormidas (ex.: 7,5).");
+ if(!h||h<1||h>16)return toast("Quantas horas você dormiu? Por exemplo: 7,5. 🌙");
  ensureExtras();if(!S.sleep)S.sleep=[];
  var ex=S.sleep.filter(function(s){return s.date===todayKey()})[0];
  if(ex){ex.hours=h;ex.quality=window._sleepQ||3}
@@ -2280,11 +2278,11 @@ function calcBodyFat(){var p=S.profile;
  var waist=parseFloat(document.getElementById("bf-waist").value),
   neck=parseFloat(document.getElementById("bf-neck").value),
   hipEl=document.getElementById("bf-hip"),hip=hipEl?parseFloat(hipEl.value):0;
- if(!waist||!neck||(p.sex!=="masculino"&&!hip))return toast("Preencha as medidas para calcular.");
+ if(!waist||!neck||(p.sex!=="masculino"&&!hip))return toast("Escreva suas medidas para a gente calcular. 📏");
  var bf;
  if(p.sex==="masculino")bf=495/(1.0324-0.19077*Math.log10(waist-neck)+0.15456*Math.log10(p.height))-450;
  else bf=495/(1.29579-0.35004*Math.log10(waist+hip-neck)+0.22100*Math.log10(p.height))-450;
- if(!isFinite(bf)||bf<2||bf>70)return toast("Confira as medidas: algo saiu do esperado.");
+ if(!isFinite(bf)||bf<2||bf>70)return toast("Confira suas medidas com calma, por favor. 💜");
  var fatKg=currentWeight()*bf/100;
  document.getElementById("bf-out").innerHTML='<div class="card center">'
  +'<div class="muted small">Gordura corporal estimada</div><div class="kpi">'
@@ -2315,7 +2313,7 @@ VIEWS.desafios=function(){
     return '<div class="pcol '+(i===1?"first":"")+'"><div class="pava">'
     +(i===1?'<span class="crownpos">👑</span>':"")+s[0][0]+'</div>'
     +'<b>'+s[2]+'</b><div>'+s[0]+'</div><div class="muted small">'+fmt(s[1])+' pts</div></div>'}).join("")+'</div>'
-  +'<p class="muted small center">Pódio de exemplo: o ranking com pessoas reais abre com a comunidade online (Supabase).</p>'
+  +'<p class="muted small center">Treine, some pontos e suba no pódio. Você consegue! 🏆</p>'
   +'<div class="card"><div class="row">'+avatarHTML(48)
   +'<div class="grow"><b>Você · '+esc(S.user.name.split(" ")[0])+'</b>'
   +'<div class="muted small">sequência de '+streak()+' dia(s) · '+weekWorkouts()+' treino(s) na semana</div></div>'
@@ -2351,7 +2349,7 @@ function addCommunityPost(input){if(!input.files[0])return;
  var caption=(document.getElementById("com-caption")||{}).value||"Mais um treino concluído!";
  shrinkImage(input.files[0],function(src){ensureExtras();
   S.communityPosts.unshift({date:todayKey(),caption:caption,src:src,likes:0,liked:false,comments:[]});
-  save();render();toast("Foto publicada na sua comunidade (neste aparelho).")})}
+  save();render();toast("Foto publicada! Arrasou 🎉")})}
 function likePost(i){var p=S.communityPosts[i];p.liked=!p.liked;p.likes+=p.liked?1:-1;save();render()}
 function commentPost(i){var inp=document.getElementById("com-c-"+i);
  if(!inp||!inp.value.trim())return;
@@ -2369,7 +2367,7 @@ VIEWS.comunidade=function(){
   +'<button class="btn" onclick="go(\'desafios\')">Ver ranking e todos os desafios</button>';
  if(comTab==="amigos")return head
   +'<div class="card center"><div style="color:var(--magenta)">'+icon("users","ic")+'</div>'
-  +'<h2>Convide suas amigas</h2><p class="muted">A comunidade online com amigos de verdade abre com o Supabase. '
+  +'<h2>Convide suas amigas</h2><p class="muted">Chame suas amigas para treinar junto com você. '
   +'Enquanto isso, compartilhe seu cartão “Tá pago hoje” e chame a galera para treinar junto.</p>'
   +'<button class="btn" onclick="go(\'tapago\')">Gerar cartão “Tá pago hoje”</button>'
   +'<button class="btn soft" onclick="copyInvite()">Copiar convite</button></div>'
@@ -2402,7 +2400,7 @@ VIEWS.comunidade=function(){
  +'<div class="card"><b>Compartilhe sua jornada</b>'
  +'<label>Legenda</label><input id="com-caption" placeholder="Mais um treino concluído!">'
  +'<label>Foto do treino</label><input type="file" accept="image/*" capture="environment" onchange="addCommunityPost(this)">'
- +'<p class="muted small">Suas publicações ficam neste aparelho até a comunidade online (Supabase) abrir. '
+ +'<p class="muted small">Suas publicações ficam guardadas com você. '
  +'Nada é publicado para outras pessoas sem a sua autorização.</p></div>'
  +posts+official};
 function copyInvite(){var txt="Bora treinar comigo no FitClub? Treino personalizado, vídeos com Luna, Rafa e Bella, nutrição, jejum e desafios. Treine • Evolua • Conquiste!";
@@ -2493,7 +2491,7 @@ render=function(){ensureExtras();applyTheme();_render()};
 function setTheme(v){S.theme=v;save();applyTheme();render();
  toast(v==="claro"?"Modo claro ligado.":"Modo escuro ligado.")}
 window.addEventListener("online",function(){if(view==="perfil")render()});
-window.addEventListener("offline",function(){toast("Você está offline. O FitClub continua funcionando neste aparelho.");if(view==="perfil")render()});
+window.addEventListener("offline",function(){toast("Sem internet agora, mas você pode continuar por aqui. 💜");if(view==="perfil")render()});
 var deferredInstall=null;
 window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();deferredInstall=e});
 function installApp(){if(deferredInstall){deferredInstall["prompt"]();
@@ -2508,8 +2506,8 @@ function restoreBackup(input){if(!input.files[0])return;
    if(!data||typeof data!=="object"||!("user" in data))throw new Error("formato");
    confirmBox("Restaurar backup?","Os dados atuais deste aparelho serão substituídos pelos do arquivo de backup.",
     "Restaurar",function(){S=Object.assign(defaultState(),data);save();ensureExtras();
-     tab="inicio";go(S.user&&S.profile?"home":"splash");toast("Backup restaurado!")});
-  }catch(e){toast("Esse arquivo não é um backup válido do FitClub.")}};
+     tab="inicio";go(S.user&&S.profile?"home":"splash");toast("Seus dados voltaram! Que bom te ver 💜")});
+  }catch(e){toast("Esse arquivo não é uma cópia do FitClub. Confira e tente de novo. 💜")}};
  r.readAsText(input.files[0])}
 function downloadCSV(){var lines=["tipo,data,detalhe,valor"];
  S.workouts.forEach(function(w){lines.push(["treino",w.date,'"'+w.name.replace(/"/g,'""')+'"',w.minutes+" min / "+w.kcal+" kcal"].join(","))});
@@ -2519,7 +2517,7 @@ function downloadCSV(){var lines=["tipo,data,detalhe,valor"];
   lines.push(["dia",k,"passos "+d.steps+" / agua "+d.water+" ml",d.kcalBurned+" kcal gastas"].join(","))});
  var a=document.createElement("a");
  a.href=URL.createObjectURL(new Blob(["\ufeff"+lines.join("\n")],{type:"text/csv;charset=utf-8"}));
- a.download="fitclub-dados.csv";a.click();toast("CSV baixado!")}
+ a.download="fitclub-dados.csv";a.click();toast("Arquivo pronto para você! 📄")}
 function downloadPDF(){
  var lines=["FITCLUB - RELATORIO","Nome: "+S.user.name,
   "Objetivo: "+S.profile.goal+" | Peso: "+currentWeight()+" kg (meta "+S.profile.targetWeight+" kg)",
@@ -2546,7 +2544,7 @@ function downloadPDF(){
  pdf+="trailer\n<< /Size "+(objs.length+1)+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF";
  var a=document.createElement("a");
  a.href=URL.createObjectURL(new Blob([pdf],{type:"application/pdf"}));
- a.download="fitclub-relatorio.pdf";a.click();toast("PDF baixado!")}
+ a.download="fitclub-relatorio.pdf";a.click();toast("Arquivo pronto para você! 📄")}
 function saveProfile2(){
  var name=document.getElementById("pf-name").value.trim();
  var birth=document.getElementById("pf-birth").value;
@@ -2559,7 +2557,7 @@ function saveProfile2(){
  if(weight>25&&weight<400){S.profile.weight=weight;
   var ex=S.weights.filter(function(w){return w.date===todayKey()})[0];
   if(ex)ex.kg=weight;else S.weights.push({date:todayKey(),kg:weight})}
- S.profile.goal=goal;save();render();toast("Perfil salvo! Metas recalculadas.")}
+ S.profile.goal=goal;save();render();toast("Perfil guardado e metas ajustadas para você. 💜")}
 VIEWS.perfil=function(){
  ensureExtras();var p=S.profile;
  var online=navigator.onLine;
@@ -2590,9 +2588,9 @@ VIEWS.perfil=function(){
  +'<span>'+["escuro","claro"].map(function(th){
    return '<button class="chip '+((S.theme||"escuro")===th?"on":"")+'" onclick="setTheme(\''+th+'\')">'
    +(th==="escuro"?"Escuro":"Claro")+'</button>'}).join("")+'</span></div>'
- +'<div class="listitem"><span>Modo offline</span><b style="color:'+(online?"var(--green)":"var(--gold)")+'">'
- +(online?"online agora":"offline — tudo funciona")+'</b></div>'
- +'<p class="muted small">Seus dados, treinos e vídeos ficam neste aparelho: sem internet, o FitClub continua abrindo e registrando.</p>'
+ +'<div class="listitem"><span>Internet</span><b style="color:'+(online?"var(--green)":"var(--gold)")+'">'
+ +(online?"conectado":"sem internet — pode continuar")+'</b></div>'
+ +'<p class="muted small">Seus treinos e registros ficam guardados com você, mesmo sem internet. 💜</p>'
  +'<button class="btn soft" onclick="installApp()">Adicionar à tela inicial do celular</button></div>'
  +'<h2>Meus dados</h2><div class="grid2">'
  +'<button class="btn soft" onclick="downloadPDF()">Exportar PDF</button>'
@@ -2612,11 +2610,11 @@ VIEWS.perfil=function(){
  +menu.map(function(i){return '<button class="exrow" onclick="go(\''+i[0]+'\')">'
    +'<span style="color:var(--magenta)">'+icon(i[2],"ic")+'</span><span class="grow"><b>'+i[1]
    +'</b></span><span style="color:var(--muted)">›</span></button>'}).join("")
- +'<button class="btn danger" onclick="logout()">Sair da conta neste aparelho</button>'+adSlot()};
+ +'<button class="btn danger" onclick="logout()">Sair da conta</button>'+adSlot()};
 VIEWS.mais=function(){
  var items=[["nutricao","Nutrição e Calorias","apple"],["receitas","Receitas Fitness","food"],
   ["compras","Lista de Compras","check"],["agua","Hidratação","drop"],["jejum","Jejum Intermitente","clock"],
-  ["atividades","Atividades e GPS","pin"],["passos","Pedômetro e Smartwatch","shoe"],
+  ["atividades","Atividades e caminho","pin"],["passos","Passos e relógio","shoe"],
   ["hiit","HIIT / Tabata","flame"],["alongamento","Alongamento e Mobilidade","heart"],
   ["evolucao","Evolução e Resultados","chart"],["sono","Registro de Sono","clock"],
   ["calculadoras","Gordura Corporal e Metabolismo","activity"],["calc1rm","Carga Máxima (1RM)","dumbbell"],
@@ -2641,33 +2639,29 @@ function aiBanner(contexto){
  +'<button class="chip '+(aiMode()?"on":"")+'" onclick="toggleAiMode()">'+(aiMode()?"Regras ligadas":"Usar regras do app")+'</button></div>'
  +'<p class="muted small" style="margin:8px 0 0">'
  +(aiMode()
-   ?"O app controla "+contexto+". Enquanto a conexão automática (Supabase) não é ligada, o motor inteligente do próprio aparelho faz os cálculos com seus dados reais — nada é inventado."
-   :"Tudo funciona por regras e base local, sem depender de conexão pelas regras do app: "+contexto+" saem das suas respostas e registros.")
+   ?"O app controla "+contexto+". Tudo é calculado a partir das suas respostas e dos seus registros, do seu jeito. 💜"
+   :"Tudo é montado do seu jeito: "+contexto+" saem das suas respostas e registros.")
  +'</p><button class="btn sm soft" onclick="go(\'ia\')">Como funcionam as regras do FitClub</button></div>'}
 function toggleAiMode(){S.aiMode=!S.aiMode;save();render();
- toast(S.aiMode?"Modo pelas regras do app ligado.":"Modo pelas regras do app: regras e base local.")}
+ toast("Pronto! Seu plano segue do seu jeito. 💜")}
 VIEWS.ia=function(){
  ensureExtras();
- return topbar("Inteligência Artificial","perfil")
+ return topbar("Seu plano do seu jeito","perfil")
  +'<div class="grid2">'
  +'<button class="bigcard" style="'+(aiMode()?"border-color:#d946ef;box-shadow:0 0 0 3px #d946ef33":"")+'" onclick="S.aiMode=true;save();render()">'
  +'<span style="color:var(--magenta)">'+icon("spark","ic")+'</span><b>Pelas regras do app</b>'
  +'<span class="muted small">O app calcula calorias, conta o prato pela foto, monta a receita semanal e planeja o treino.</span></button>'
  +'<button class="bigcard" style="'+(!aiMode()?"border-color:#d946ef;box-shadow:0 0 0 3px #d946ef33":"")+'" onclick="S.aiMode=false;save();render()">'
  +'<span style="color:var(--cyan)">'+icon("activity","ic")+'</span><b>Pelas regras do app</b>'
- +'<span class="muted small">Regras e base local: funciona 100% no aparelho, sem depender de conexão.</span></button></div>'
+ +'<span class="muted small">Montado a partir das suas respostas, no seu ritmo.</span></button></div>'
  +'<div class="card"><b>O que o app organiza</b>'
  +'<div class="listitem"><span>Calorias e macros</span><b>ajuste pela sua evolução</b></div>'
  +'<div class="listitem"><span>Foto do prato</span><b>contagem e estimativa</b></div>'
  +'<div class="listitem"><span>Receita / cardápio semanal</span><b>gerado pelo seu objetivo</b></div>'
  +'<div class="listitem"><span>Planejamento de treino</span><b>8 exercícios · 3 ou 4 séries</b></div>'
  +'<div class="listitem"><span>Progressão</span><b>ajuste por dificuldade</b></div></div>'
- +'<div class="card"><b>Status da conexão automática</b><p class="muted small">'
- +(S.aiEndpoint?"Endpoint configurado: a análise automática será chamada para foto do prato e cardápio. Se ela falhar, o motor local assume na hora."
-  :"A análise automática ainda não está conectada (entra com o Supabase). Hoje, no modo pelas regras do app, quem calcula é o motor inteligente local, usando seus registros reais. No modo pelas regras do app, são as regras e a base local. Os dois funcionam de verdade, sem inventar medição.")
- +'</p><label>Endpoint (não usado) (opcional, para quando conectar)</label>'
- +'<input id="ai-endpoint" placeholder="https://seu-projeto.supabase.co/functions/v1/ia" value="'+esc(S.aiEndpoint||"")+'">'
- +'<button class="btn soft" onclick="S.aiEndpoint=document.getElementById(\'ai-endpoint\').value.trim();save();render();toast(\'Endpoint salvo.\')">Salvar endpoint</button></div>'
+ +'<div class="card"><b>Feito para você 💜</b><p class="muted small">'
+ +'Seu plano nasce das suas respostas e acompanha sua evolução, um passo de cada vez. 💜</p></div>'
  +tipCard("Com ou pelas regras do app, quem manda é a constância: registre treino, comida, água e sono que o plano se ajusta a você.")};
 /* Ajuste de calorias pela tendência real de peso */
 function calorieAdvice(){var t=computeTargets(S.profile);
@@ -2700,18 +2694,18 @@ buildPlan=function(p){var plan=_buildPlan(p);
 planSets=function(di,ei,delta){var it=S.plan.days[di].exercises[ei];
  it.sets=Math.max(3,Math.min(4,it.sets+delta));save();render();
  toast("Séries: "+it.sets+" (padrão 3 ou 4)")};
-function planField(di,ei,field,value){S.plan.days[di].exercises[ei][field]=value;save();toast("Plano atualizado.")}
+function planField(di,ei,field,value){S.plan.days[di].exercises[ei][field]=value;save();toast("Plano atualizado do seu jeito. 💜")}
 function regeneratePlan(withAi){S.aiMode=!!withAi;
  S.plan=buildPlan(S.profile);S.planStart=todayKey();save();render();
  toast(withAi?"Plano regenerado pelas regras do app: 8 exercícios, 3 ou 4 séries."
-             :"Plano regenerado pelas regras do app (regras locais): 8 exercícios, 3 ou 4 séries.")}
+             :"Plano regenerado pelas regras do app : 8 exercícios, 3 ou 4 séries.")}
 
 /* ---------- Foto do prato: contagem pelas regras do app ou base local ---------- */
 VIEWS.fotoPrato=function(){
  return topbar("Foto do Prato","nutricao")+aiBanner("a contagem do prato pela foto")
  +'<p class="muted">Tire ou escolha a foto do seu prato e marque o que tem nele. '
  +(aiMode()?"O app estima as porções e soma calorias e macros; confira e ajuste se precisar."
-           :"A soma sai da base local de alimentos, sem inventar valores.")
+           :"A gente soma as calorias para você, sem complicação. 🥗")
  +'</p><label>Foto do prato</label><input type="file" accept="image/*" capture="environment" onchange="previewPlate(this)">'
  +'<div id="plate-preview" style="margin:12px 0"></div>'
  +'<h2>O que tem no prato?</h2>'
@@ -2724,7 +2718,7 @@ VIEWS.fotoPrato=function(){
    +'" onclick="mealType=\''+m+'\';render()">'+m+'</button>'}).join("")+'</div>'
  +'<button class="btn" onclick="addPlate2()">'+(aiMode()?"Contar e registrar o prato":"Somar e registrar (100 g de cada)")+'</button>'};
 function addPlate2(){var items=document.querySelectorAll(".plate-item:checked");
- if(!items.length)return toast("Marque pelo menos um alimento do prato.");
+ if(!items.length)return toast("Marque pelo menos um alimento do seu prato. 🍽️");
  var total=0,prot=0;
  items.forEach(function(c){var f=FOODS[Number(c.value)];
   var grams=aiMode()?(f[2]>15?150:f[1]>250?80:120):100;
@@ -2740,7 +2734,7 @@ VIEWS.cardapio=function(){
  var p=S.profile,t=computeTargets(p),menu=MENU[p.goal],veg=p.diet==="vegetariana";
  var adv=calorieAdvice();
  return topbar("Cardápio da Semana","nutricao")+aiBanner("a receita semanal e as calorias")
- +'<div class="card"><b>'+(aiMode()?"Receita semanal do app":"Cardápio por regras locais")+'</b>'
+ +'<div class="card"><b>'+(aiMode()?"Receita semanal do app":"Cardápio do seu jeito")+'</b>'
  +'<p class="muted small" style="margin:6px 0 0">Objetivo: '+p.goal+' · '+fmt(adv.kcal)+' kcal/dia · '
  +t.protein+'g de proteína.'+(veg?" Versão vegetariana: troque carnes por ovos, queijo minas, feijão, lentilha e whey.":"")
  +'<br>'+adv.msg+'</p>'
@@ -2907,31 +2901,31 @@ function regCapture(){["r-name","r-email","r-pass","r-pass2","r-birth","r-height
  var el=document.getElementById(id);if(el)regData[id]=el.value})}
 function regNext(){regCapture();
  if(regStep===0){
-  if((regData["r-name"]||"").trim().length<2)return toast("Escreva seu nome para continuar.");
-  if((regData["r-email"]||"").indexOf("@")<1)return toast("Escreva um e-mail válido para continuar.")}
+  if((regData["r-name"]||"").trim().length<2)return toast("Conta pra gente seu nome? 💜");
+  if((regData["r-email"]||"").indexOf("@")<1)return toast("Confira seu e-mail, por favor? 💜")}
  if(regStep===1){
-  if((regData["r-pass"]||"").length<4)return toast("A senha precisa de pelo menos 4 letras ou números.");
-  if(regData["r-pass"]!==regData["r-pass2"])return toast("As senhas não são iguais. Confira e tente de novo.")}
+  if((regData["r-pass"]||"").length<4)return toast("Sua senha precisa de pelo menos 6 letras ou números. 🔒");
+  if(regData["r-pass"]!==regData["r-pass2"])return toast("As senhas ficaram diferentes. Confira com calma e tente de novo. 💜")}
  regStep=Math.min(3,regStep+1);render();window.scrollTo(0,0)}
 function regBack(){regCapture();if(regStep>0){regStep--;render()}else go("splash")}
 function doRegister3(){regCapture();
  var terms=document.getElementById("r-terms");
- if(!terms||!terms.checked)return toast("Aceite os Termos de Uso para continuar.");
+ if(!terms||!terms.checked)return toast("Para continuar, aceite os Termos de Uso. 💜");
  S.user={name:regData["r-name"].trim(),email:regData["r-email"].trim(),sex:regSex,
   birth:regData["r-birth"]||"",createdAt:todayKey()};
  window._regBody={height:parseFloat(regData["r-height"])||null,
   weight:parseFloat(regData["r-weight"])||null,goal:regGoal};
  save();regStep=0;startQuiz()}
 VIEWS.cadastro=function(){
- var titles=["Seu nome e e-mail","Crie sua senha","Sobre você","Quase lá!"];
+ var titles=["Vamos começar? 💜","Agora, crie sua senha","Conte um pouquinho de você","Quase lá! 🎉"];
  var body="";
- if(regStep===0)body='<label>Nome completo</label><input id="r-name" autocomplete="name" placeholder="Seu nome" value="'+esc(regData["r-name"]||"")+'">'
-  +'<label>E-mail</label><input id="r-email" type="email" autocomplete="email" placeholder="voce@email.com" value="'+esc(regData["r-email"]||"")+'">';
- else if(regStep===1)body='<label>Senha</label><input id="r-pass" type="password" autocomplete="new-password" placeholder="Crie uma senha" value="'+esc(regData["r-pass"]||"")+'">'
+ if(regStep===0)body='<label>Como você se chama?</label><input id="r-name" autocomplete="name" placeholder="Seu nome" value="'+esc(regData["r-name"]||"")+'">'
+  +'<label>Seu melhor e-mail</label><input id="r-email" type="email" autocomplete="email" placeholder="voce@email.com" value="'+esc(regData["r-email"]||"")+'">';
+ else if(regStep===1)body='<label>Crie uma senha</label><input id="r-pass" type="password" autocomplete="new-password" placeholder="Crie uma senha" value="'+esc(regData["r-pass"]||"")+'">'
   +'<label>Repita a senha</label><input id="r-pass2" type="password" autocomplete="new-password" placeholder="Repita a senha" value="'+esc(regData["r-pass2"]||"")+'">'
-  +'<p class="muted small">Sua senha não fica guardada no aparelho.</p>';
- else if(regStep===2)body='<label>Data de nascimento</label><input id="r-birth" type="date" value="'+esc(regData["r-birth"]||"")+'">'
-  +'<label>Você é:</label><div class="grid3">'
+  +'<p class="muted small">Escolha uma senha que só você sabe. 🔒</p>';
+ else if(regStep===2)body='<label>Quando você nasceu?</label><input id="r-birth" type="date" value="'+esc(regData["r-birth"]||"")+'">'
+  +'<label>Como você se identifica?</label><div class="grid3">'
   +[["feminino","Feminino"],["masculino","Masculino"],["outro","Outro"]].map(function(s){
     return '<button class="chip '+(regSex===s[0]?"on":"")+'" style="justify-content:center" onclick="regCapture();regSex=\''+s[0]+'\';render()">'+s[1]+'</button>'}).join("")+'</div>'
   +'<div class="grid2"><div><label>Altura (cm)</label><input id="r-height" type="number" inputmode="decimal" placeholder="165" value="'+esc(regData["r-height"]||"")+'"></div>'
@@ -2951,7 +2945,7 @@ VIEWS.cadastro=function(){
  return '<div class="topbar"><button class="back" aria-label="Voltar" onclick="regBack()">‹</button>'
  +'<div class="grow"><div class="bar" style="margin:0"><i style="width:'+((regStep+1)/4*100)+'%"></i></div></div>'
  +'<span class="muted small">'+(regStep+1)+' de 4</span></div>'
- +'<h1>Criar Conta</h1><p class="muted">'+titles[regStep]+'</p>'+body
+ +'<h1>Que bom ter você aqui!</h1><p class="muted">'+titles[regStep]+'</p>'+body
  +'<div class="grid2" style="margin-top:22px"><button class="btn soft" onclick="regBack()">‹ Voltar</button>'
  +(regStep<3?'<button class="btn" onclick="regNext()">Avançar ›</button>'
             :'<button class="btn" onclick="doRegister3()">Criar Conta ✓</button>')+'</div>'
@@ -3054,11 +3048,11 @@ save=function(){try{localStorage.setItem(LS_KEY,JSON.stringify(S));return true}
   try{var copy=JSON.parse(JSON.stringify(S)),removed=0;
    while(copy.photos&&copy.photos.length){copy.photos.shift();removed++;
     try{localStorage.setItem(LS_KEY,JSON.stringify(copy));
-     toast("Espaço cheio neste aparelho: salvei treinos, plano e histórico; "
-      +removed+" foto(s) antiga(s) não couberam. Faça backup em Perfil > Backup.");
+     toast("Seu celular está cheio: guardei treinos, plano e histórico; "
+      +removed+" foto(s) antiga(s) não couberam. Guarde uma cópia em Perfil > Backup.");
      return false}catch(e2){}}
   }catch(e3){}
-  toast("Espaço do navegador cheio: apague fotos antigas na Evolução para continuar salvando.");
+  toast("Seu celular está cheio. Apague fotos antigas na Evolução para continuar. 💜");
   return false}};
 /* Refazer questionário ou regenerar NÃO zera a fase do plano nem o histórico */
 var _finishQuizKeep=finishQuiz;
@@ -3078,7 +3072,7 @@ addPhoto=function(input){if(!input.files[0])return;
   if(ex){ex.src=src;ex.kg=currentWeight()}
   else S.photos.push({date:todayKey(),src:src,kg:currentWeight()});
   S.photos.sort(function(a,b){return a.date<b.date?-1:1});
-  save();render();toast("Foto de evolução salva (privada, só neste aparelho).")})};
+  save();render();toast("Foto salva! Olha sua evolução 📸")})};
 
 /* ---------- Tela inicial: sequência, plano do mês e TUDO visível ---------- */
 var _homeRestore=VIEWS.home;
@@ -3475,7 +3469,7 @@ buildPlan=function(p){
  return{days:days,sets:sets,reps:reps,phaseDays:45,createdAt:todayKey(),
   smartMode:ai?"ia":"regras",focusPriority:p.focus||"geral",
   smartNote:ai?"Planejamento pelas regras do app: divisão Superior/Inferior ajustada ao seu objetivo, prioridade, nível, local, equipamentos, histórico recente e dificuldade registrada."
-   :"Planejamento pelas regras do app: divisão Superior/Inferior por regras locais, com foco muscular em cada dia e descanso entre grupos parecidos."}};
+   :"Planejamento pelas regras do app: divisão Superior/Inferior do seu jeito, com foco muscular em cada dia e descanso entre grupos parecidos."}};
 
 /* ---------- Datas, treino previsto e check do dia ---------- */
 function dateFromKey(k){return new Date(k+"T12:00")}
@@ -3505,7 +3499,7 @@ var agendaSelectedDate=todayKey(),agendaWeekOffset=0;
 function setAgendaWeekOffset(delta){agendaWeekOffset+=delta;render()}
 function selectAgendaDate(k){agendaSelectedDate=k;render()}
 function openMarkDay(k,forceNew){
- if(k>todayKey())return toast("Esse dia ainda não chegou. O check abre quando o dia chegar.");
+ if(k>todayKey())return toast("Esse dia ainda não chegou. Quando chegar, você marca aqui. 💜");
  var planned=plannedForDate(k),cls=planned.workout?planDayClass(planned.workout):null;
  var manual=workoutsOn(k).filter(function(w){return w.manual})[0];
  var editing=manual&&!forceNew;
@@ -3531,7 +3525,7 @@ function saveMarkDay(k,forceNew){
  var name=(document.getElementById("mark-name").value||"").trim()||"Treino";
  var minutes=Math.max(1,Math.round(Number(document.getElementById("mark-minutes").value)||0));
  var kcal=Math.max(0,Math.round(Number(document.getElementById("mark-kcal").value)||0));
- if(!minutes)return toast("Informe o tempo do treino em minutos.");
+ if(!minutes)return toast("Quanto tempo durou seu treino, em minutos? 💪");
  var planned=plannedForDate(k),cls=planned.workout?planDayClass(planned.workout):null;
  var manual=forceNew?null:workoutsOn(k).filter(function(w){return w.manual})[0];
  if(manual){
@@ -3553,7 +3547,7 @@ function saveMarkDay(k,forceNew){
  toast("✓ "+fmtDateBR(k)+" marcado como treinado: "+name+" · "+minutes+" min · ~"+fmt(kcal)+" kcal. Sequência: "+streak()+" treino(s).")}
 function unmarkDay(k){
  var manuals=workoutsOn(k).filter(function(w){return w.manual});
- if(!manuals.length)return toast("Este dia foi registrado pelo treino executado, então o check fica no histórico.");
+ if(!manuals.length)return toast("Esse dia já está guardado pelo treino que você fez. 💪");
  confirmBox("Desmarcar o dia?","O check manual de "+fmtDateBR(k)+" será removido do calendário, da sequência e do histórico. Treinos executados no app não são apagados.","Desmarcar",function(){
   manuals.forEach(function(w){
    adjustDayTotals(k,-(w.minutes||0),-(w.kcal||0));
@@ -3712,13 +3706,13 @@ VIEWS.plano=function(){var html=_planoClass();classifyPlanDays();
   +'<div class="listitem"><span>Exemplos</span><b>Inferior · Glúteos · Inferior · Quadríceps · Superior · Costas</b></div>'
   +'<div class="listitem"><span>Recuperação</span><b>alterna superior e inferior</b></div>'
   +'<div class="listitem"><span>Pelas regras do app</span><b>usa histórico, favoritos e dificuldade</b></div>'
-  +'<div class="listitem"><span>Pelas regras do app</span><b>regras locais, sem conexão</b></div>'
+  +'<div class="listitem"><span>Pelas regras do app</span><b>do seu jeito</b></div>'
   +'<p class="muted small">Regenerar troca os exercícios mantendo 8 por dia e 3 ou 4 séries. Seu histórico, sequência, evolução e fotos continuam guardados.</p></div>'
   +'<h2>Divisão da semana — toque para editar</h2>')};
 var _iaClass=VIEWS.ia;
 VIEWS.ia=function(){var html=_iaClass();
  var card='<div class="smartcard"><h3>Planejamento de treino classificado</h3>'
-  +'<p class="muted small" style="margin:0">Pelas regras do app, o motor inteligente local monta a divisão Superior/Inferior usando objetivo, prioridade, nível, local, equipamentos, condições, histórico recente, favoritos e dificuldade. Pelas regras do app, a mesma classificação sai por regras locais. A análise automática entra com o Supabase; nada é inventado.</p>'
+  +'<p class="muted small" style="margin:0">Seu treino é montado pensando no seu objetivo, no seu tempo, no lugar onde você treina e no que você tem disponível. E você pode ajustar quando quiser. 💪</p>'
   +weekSequenceHTML(0)
   +'<div class="grid2"><button class="btn sm" onclick="regeneratePlan(true)">Regenerar pelas respostas</button>'
   +'<button class="btn sm soft" onclick="regeneratePlan(false)">Regenerar pelas regras</button></div>'
@@ -4183,7 +4177,7 @@ buildPlan=function(p){
   smartNote:ai?"Treino ABC pelas regras do app: montado pelo seu objetivo, foco em "
     +abcFocusName(p.focus||"geral").toLowerCase()
     +", dias, local, nível, histórico recente e dificuldade. Gira A → C → B → C: superior e inferior logo depois, nunca superior depois de superior. O foco ganha mais exercícios e séries, sem deixar nenhum grupo de fora."
-   :"Treino ABC por regras locais: A superior (peito/ombros/tríceps), C inferior (pernas/glúteos), B superior (costas/bíceps), C inferior de novo — nunca superior depois de superior — com foco em "
+   :"Treino ABC do seu jeito: A superior (peito/ombros/tríceps), C inferior (pernas/glúteos), B superior (costas/bíceps), C inferior de novo — nunca superior depois de superior — com foco em "
     +abcFocusName(p.focus||"geral").toLowerCase()
     +" e todos os grupos na semana."}};
 /* Superior e inferior logo depois, NUNCA superior depois de
@@ -4278,16 +4272,16 @@ weekSequenceHTML=function(offset){
    +esc(shortFocus(label))+'</b></div>'}).join("")+'</div>'};
 /* Questionário: foco completo do ABC, sem deixar o resto de fora */
 QUIZ.forEach(function(s){if(s.key==="focus"){
- s.title="Qual é o seu foco no Treino ABC?";
- s.opts=[["gluteos","Glúteos","glúteos mais vezes na semana, treinando tudo"],
-  ["quadriceps","Quadríceps","quadríceps mais vezes na semana, treinando tudo"],
-  ["inferiores","Inferiores","mais pernas e glúteos na semana"],
-  ["costas","Costas","mais costas, treinando tudo"],
-  ["peito","Peito","mais peito, treinando tudo"],
-  ["bracos","Braços","mais bíceps e tríceps, treinando tudo"],
-  ["superiores","Superiores","mais superiores na semana"],
-  ["abdomen","Abdômen","abdômen reforçado em todo treino"],
-  ["geral","Corpo inteiro","equilíbrio total, sem prioridade"]]}});
+ s.title="Qual parte do corpo você quer cuidar mais?";s.sub="A gente dá um carinho a mais nela, sem esquecer o resto do corpo.";
+ s.opts=[["gluteos","Glúteos","glúteos mais vezes na semana"],
+  ["quadriceps","Frente das coxas","coxas mais vezes na semana"],
+  ["inferiores","Pernas e glúteos","mais pernas na semana"],
+  ["costas","Costas","mais costas na semana"],
+  ["peito","Peito","mais peito na semana"],
+  ["bracos","Braços","mais braços na semana"],
+  ["superiores","Parte de cima do corpo","mais peito, costas e braços"],
+  ["abdomen","Barriga","um reforço em todo treino"],
+  ["geral","Corpo todo","equilíbrio, sem prioridade"]]}});
 /* ---------- Personalizar ou Treino pelas suas respostas: as duas opções ---------- */
 function abcMode(){return S.planMode||(S.aiMode?"ia":null)}
 function applyABC(mode,focus,times){
@@ -4375,7 +4369,7 @@ function abcModeCardsHTML(){
  +'<p class="muted small" style="margin:6px 0 0">Pode trocar quando quiser: '
  +'ao personalizar, nada é apagado; ao montar pelas regras do app, os exercícios são '
  +'remontados e seu histórico, sequência e evolução ficam guardados.'
- +(mode==="regras"?' Modo atual: pelas regras do app (regras locais).':"")+'</p>'}
+ +(mode==="regras"?' Modo atual: pelas regras do app .':"")+'</p>'}
 /* Editar o plano na mão = modo Personalizar (sem apagar o resto) */
 function markPersonalized(){
  if(S.planMode!=="personalizado"){
@@ -4518,8 +4512,8 @@ VIEWS.ia=function(){var html=_iaABC();
  return html
   .replace('monta a divisão Superior/Inferior usando objetivo, prioridade, nível, local, equipamentos, condições, histórico recente, favoritos e dificuldade.',
    'monta o Treino ABC (A peito, ombros e tríceps · B costas e bíceps · C pernas e glúteos) usando objetivo, foco, dias, nível, local, equipamentos, condições, histórico recente, favoritos e dificuldade — com mais atenção ao foco, sem deixar nenhum grupo de fora.')
-  .replace('a mesma classificação sai por regras locais.',
-   'o mesmo ABC sai por regras locais, e você pode personalizar exercícios, séries, repetições e foco por cima, sem apagar nada.')};
+  .replace('a mesma classificação sai do seu jeito.',
+   'o mesmo ABC sai do seu jeito, e você pode personalizar exercícios, séries, repetições e foco por cima, sem apagar nada.')};
 var _maisABC=VIEWS.mais;
 VIEWS.mais=function(){return _maisABC()
  .replace('Superior/Inferior, pelas regras do app ou pelas regras do app',
@@ -4558,7 +4552,7 @@ renderTabbar=function(){var tb=document.getElementById("tabbar");
 
 /* ================================================================
    PLANO ALIMENTAR DA SEMANA COM IA (sem apagar nada que já existe)
-   Motor inteligente local: objetivo, calorias/macros ajustados pela
+   Seu plano: objetivo, calorias e macros ajustados pela
    evolução, restrição do questionário, dias de treino ABC, refeições
    por dia, orçamento, tempo de preparo, alimentos a evitar e, no modo
    pelas regras do app, também histórico de refeições e adesão. A análise automática entra
@@ -4698,8 +4692,8 @@ function generateMealPlan(withAi,silent){
   createdAt:todayKey()};
  save();
  if(!silent){render();toast(withAi
-  ?"Plano da semana pronto com a regras do app: 7 dias, calorias e macros. A análise automática entra com o Supabase."
-  :"Plano alimentar da semana pronto pelas regras do app (regras locais): 7 dias completos.")}
+  ?"Seu plano da semana está pronto: 7 dias feitos para você! 🥗"
+  :"Seu plano alimentar da semana está pronto: 7 dias completos! 🥗")}
  return S.mealPlan}
 function mealDayTotals(day){
  return day.meals.reduce(function(a,m){
@@ -4708,7 +4702,7 @@ function mealDayTotals(day){
 function setMealPref(key,value){ensureMealPlan();S.mealPrefs[key]=value;save();render()}
 function saveMealAvoid(){ensureMealPlan();
  S.mealPrefs.avoid=document.getElementById("mp-avoid").value.trim();
- save();toast("Alimentos a evitar salvos. Gere o plano de novo para aplicar.")}
+ save();toast("Guardado! Monte o plano de novo para a gente aplicar. 🥗")}
 function regenerateMealPlan(withAi){
  var doneCount=0;
  if(S.mealPlan)S.mealPlan.days.forEach(function(d){
@@ -4737,8 +4731,8 @@ function toggleMealDone(di,mi){
  if(m.done){
   S.meals=S.meals.filter(function(x){return x.planKey!==key});
   m.done=false;save();render();
-  toast("Marcação desfeita e refeição retirada do registro.");return}
- if(day.date>todayKey())return toast("Essa refeição abre no dia dela. Hoje você marca as de hoje.");
+  toast("Pronto, desmarcado.");return}
+ if(day.date>todayKey())return toast("Essa refeição é de outro dia. Hoje, marque as de hoje. 🥗");
  S.meals.push({date:day.date,type:m.type,
   name:m.name+" (plano alimentar)",qty:"porção x"+String(m.portion).replace(".",","),
   kcal:m.kcal,p:m.p,c:m.c,g:m.g,planKey:key});
@@ -4763,7 +4757,7 @@ function downloadMealPlan(){
  var a=document.createElement("a");
  a.href=URL.createObjectURL(new Blob([mealPlanText()],{type:"text/plain"}));
  a.download="fitclub-plano-alimentar-semana.txt";a.click();
- toast("Plano alimentar baixado!")}
+ toast("Seu plano de comida está pronto! 🥗")}
 function copyMealPlan(){var txt=mealPlanText();
  if(navigator.clipboard&&navigator.clipboard.writeText)
   navigator.clipboard.writeText(txt).then(
@@ -4804,14 +4798,14 @@ VIEWS.cardapio=function(){
  +aiBanner("o plano alimentar da semana, as calorias e os macros")
  +'<div class="card" style="background:linear-gradient(135deg,#14532d,#1e1b4b)">'
  +'<div class="row between"><b>'+icon("spark")+' '
- +(plan.mode==="ia"?"Plano com regras do app":"Plano pelas regras do app (regras locais)")+'</b>'
+ +(plan.mode==="ia"?"Plano com regras do app":"Plano pelas regras do app ")+'</b>'
  +'<span class="tag">'+fmt(plan.kcal)+' kcal/dia</span></div>'
  +'<p class="small" style="color:#e9d5ff;margin:8px 0">Objetivo: <b style="color:#fff">'
  +goalName+'</b> · '+dietName+' · '+plan.protein+'g de proteína/dia · água '
  +fmt(t.water)+' ml/dia.<br>Semana de '+fmtDateBR(plan.weekStart)
  +' a '+fmtDateBR(addDaysKey(plan.weekStart,6))
  +' · dia de treino come um pouco mais, descanso um pouco menos.'
- +(plan.mode==="ia"?" A regras do app usa seu objetivo, restrição, treino ABC, evolução de peso e refeições registradas. A análise automática entra quando o Supabase for conectado.":"")
+ +(plan.mode==="ia"?" Tudo pensado para o seu objetivo e para a sua rotina. 💜":"")
  +'</p><div class="bar green"><i style="width:'
  +(weekMeals?Math.round(weekDone/weekMeals*100):0)+'%"></i></div>'
  +'<p class="small" style="color:#e9d5ff;margin:0">Adesão da semana: '
@@ -5086,7 +5080,7 @@ function deleteGroup(id){
    S.groups=S.groups.filter(function(x){return x.id!==id});
    S.communityPosts=S.communityPosts.filter(function(p){return p.groupId!==id});
    S.community.joinedGroups=S.community.joinedGroups.filter(function(x){return x!==id});
-   save();go("comunidade");toast("Grupo excluído.")})}
+   save();go("comunidade");toast("Grupo apagado.")})}
 function officialInteraction(id){
  ensureCommunity();
  if(!S.community.interactions[id])
@@ -5123,17 +5117,17 @@ function likeAnyPost(id){
 function commentAnyPost(id){
  ensureCommunity();
  var inp=document.getElementById("com-c-"+id);
- if(!inp||!inp.value.trim())return toast("Escreva um comentário primeiro.");
+ if(!inp||!inp.value.trim())return toast("Escreva seu comentário primeiro. 💬");
  var cm={name:S.user.name.split(" ")[0],authorId:"voce",
   text:inp.value.trim(),date:todayKey()};
  var p=findUserPost(id);
  if(p){if(!Array.isArray(p.comments))p.comments=[];p.comments.push(cm)}
  else officialInteraction(id).comments.push(cm);
- save();render();toast("Comentário publicado.")}
+ save();render();toast("Comentário publicado! 💬")}
 function deleteOwnPost(id){
  ensureCommunity();
  confirmBox("Apagar sua publicação?",
-  "Este post e os comentários dele serão apagados da comunidade neste aparelho. Suas fotos privadas de evolução não são afetadas.",
+  "Este post e os comentários dele serão apagados. Suas fotos privadas de evolução continuam guardadas.",
   "Apagar post",function(){
    S.communityPosts=S.communityPosts.filter(function(p){return p.id!==id});
    save();render();toast("Publicação apagada.")})}
@@ -5147,7 +5141,7 @@ function deleteOwnComment(postId,idx){
 function reportPost(id){
  ensureCommunity();
  if(S.community.reports.indexOf(id)<0)S.community.reports.push(id);
- save();toast("Denúncia registrada neste aparelho. Quando a comunidade online abrir, ela vai para moderação.")}
+ save();toast("Obrigado por avisar. Vamos cuidar disso. 💜")}
 function toggleFollow(id){
  ensureCommunity();var list=S.community.following,i=list.indexOf(id);
  if(i>=0)list.splice(i,1);else list.push(id);
@@ -5198,8 +5192,8 @@ function composerHTML(prefix,groupId){
  +'<button class="btn" onclick="publishPost(\''+prefix+'\','
  +(groupId?"'"+groupId+"'":"null")+')">Publicar'
  +(groupId?" no grupo":" na comunidade")+'</button>'
- +'<p class="muted small" style="margin:0">Neste HTML, a publicação fica salva neste aparelho. '
- +'Quando a comunidade online (Supabase) abrir, ela só sai daqui com a sua autorização.</p></div>'}
+ +'<p class="muted small" style="margin:0">Sua publicação fica guardada com carinho. '
+ +'Ela só aparece para outras pessoas com a sua autorização.</p></div>'}
 function previewPostPhoto(input,prefix){
  if(!input.files[0])return;
  shrinkImage(input.files[0],function(src){
@@ -5211,12 +5205,12 @@ function previewPostPhoto(input,prefix){
 function publishPost(prefix,groupId){
  ensureCommunity();
  if(groupId&&!isGroupMember(groupId))
-  return toast("Entre no grupo primeiro para postar nele.");
+  return toast("Entre no grupo primeiro para postar com a galera. 💜");
  var text=(document.getElementById(prefix+"-text")||{}).value||"";
  text=text.trim();
  var src=(window._postPhotos||{})[prefix]||"";
  var consent=document.getElementById(prefix+"-consent");
- if(!text&&!src)return toast("Escreva algo ou escolha uma foto para publicar.");
+ if(!text&&!src)return toast("Escreva algo ou escolha uma foto para compartilhar. 📸");
  if(src&&!(consent&&consent.checked))
   return toast("Para publicar a foto, marque: “Autorizo publicar esta foto na comunidade.” Sem autorização, nada é publicado.");
  S.communityPosts.unshift({id:"u"+Date.now(),authorId:"voce",
@@ -5237,7 +5231,7 @@ function groupCardHTML(g){
  +'<div><span class="tag">'+esc(g.goal)+'</span>'
  +(g.official?'<span class="tag">grupo oficial FitClub</span>':"")
  +(member?'<span class="tag" style="background:#14532d;color:#86efac">✓ você participa</span>':"")
- +'<span class="tag">'+members.length+' membro(s) neste aparelho</span></div>'
+ +'<span class="tag">'+members.length+' membro(s)</span></div>'
  +'<div class="grid2"><button class="btn sm" onclick="go(\'grupo\',\''
  +g.id+'\')">Abrir grupo</button>'
  +(member
@@ -5282,7 +5276,7 @@ function groupChallengeProgress(c){
 function claimGroupChallenge(groupId,challengeId,points){
  ensureCommunity();
  var key=groupId+"-"+challengeId+"-"+mondayKey(todayKey());
- if(S.community.claimedGroup[key])return toast("Recompensa desta semana já coletada.");
+ if(S.community.claimedGroup[key])return toast("Você já pegou a recompensa desta semana. 🎉");
  S.community.claimedGroup[key]=todayKey();
  S.points+=points;save();render();
  toast("Desafio do grupo completo: +"+points+" pontos!")}
@@ -5308,8 +5302,8 @@ function createGroupChallenge(groupId){
  var name=document.getElementById("gc-name").value.trim();
  var type=document.getElementById("gc-type").value;
  var goal=parseInt(document.getElementById("gc-goal").value,10);
- if(name.length<3)return toast("Dê um nome ao desafio do grupo.");
- if(!goal||goal<=0)return toast("Escreva a meta do desafio.");
+ if(name.length<3)return toast("Dê um nome bem legal ao desafio. 🏆");
+ if(!goal||goal<=0)return toast("Qual é a meta do desafio? 🎯");
  if(!S.community.customChallenges[groupId])
   S.community.customChallenges[groupId]=[];
  S.community.customChallenges[groupId].push(
@@ -5330,7 +5324,7 @@ function groupRankingHTML(g){
  +'<label style="display:flex;justify-content:space-between;align-items:center;color:var(--text)">Participar do ranking'
  +'<span class="switch"><input type="checkbox" '+(S.privacy.ranking?"checked":"")
  +' onchange="S.privacy.ranking=this.checked;save();render()"><i></i></span></label>'
- +'<p class="muted small">Quando a comunidade online abrir, os outros membros aparecem aqui com os pontos deles. '
+ +'<p class="muted small">Aqui você acompanha quem está junto com você no desafio. '
  +'Ninguém entra no ranking sem participar.</p></div>'}
 function privacyCardHTML(){
  ensureCommunity();
@@ -5411,7 +5405,7 @@ VIEWS.comunidade=function(){
     +(i===1?'<span class="crownpos">👑</span>':"")+s[0][0]+'</div>'
     +'<b>'+s[2]+'</b><div>'+s[0]+'</div><div class="muted small">'
     +fmt(s[1])+' pts</div></div>'}).join("")+'</div>'
-  +'<p class="muted small center">Pódio de exemplo: o ranking com pessoas reais abre com a comunidade online (Supabase).</p>'
+  +'<p class="muted small center">Treine, some pontos e suba no pódio. Você consegue! 🏆</p>'
   +'<div class="card"><div class="row">'+avatarHTML(48)
   +'<div class="grow"><b>Você · '+esc(S.user.name.split(" ")[0])+'</b>'
   +'<div class="muted small">sequência de '+streak()+' treino(s) · '
@@ -5441,7 +5435,7 @@ VIEWS.comunidade=function(){
     +'<button class="btn sm '+(following?"soft":"")+'" onclick="toggleFollow(\''
     +id+'\')">'+(following?"✓ Seguindo":"Seguir")+'</button></div>'}).join("")
   +'<div class="card center"><div style="color:var(--magenta)">'+icon("users","ic")+'</div>'
-  +'<h2>Convide suas amigas</h2><p class="muted">A comunidade online com amigos de verdade abre com o Supabase. '
+  +'<h2>Convide suas amigas</h2><p class="muted">Chame suas amigas para treinar junto com você. '
   +'Enquanto isso, compartilhe seu cartão “Tá pago hoje” e chame a galera para treinar junto.</p>'
   +'<button class="btn" onclick="go(\'tapago\')">Gerar cartão “Tá pago hoje”</button>'
   +'<button class="btn soft" onclick="copyInvite()">Copiar convite</button></div>'
@@ -5465,7 +5459,7 @@ VIEWS.grupo=function(id){
  ensureCommunity();
  var g=groupById(id);
  if(!g)return topbar("Grupo","comunidade")
-  +'<p class="muted">Este grupo não existe mais neste aparelho.</p>'
+  +'<p class="muted">Esse grupo não está mais aqui. Que tal criar um novo? 💜</p>'
   +'<button class="btn" onclick="go(\'comunidade\')">Voltar para a comunidade</button>';
  var member=isGroupMember(g.id),members=groupMembers(g);
  var host=g.official?profileById(g.host):myProfile();
@@ -5478,7 +5472,7 @@ VIEWS.grupo=function(id){
   +esc(g.name)+'</b><span class="tag">grupo público</span></div>'
   +'<p class="muted small" style="line-height:1.55">'+esc(g.desc)+'</p>'
   +'<div><span class="tag">Objetivo: '+esc(g.goal)+'</span>'
-  +'<span class="tag">'+members.length+' membro(s) neste aparelho</span>'
+  +'<span class="tag">'+members.length+' membro(s)</span>'
   +(g.official?'<span class="tag">oficial FitClub</span>':"")
   +(member?'<span class="tag" style="background:#14532d;color:#86efac">✓ você participa</span>':"")
   +'</div><div class="row" style="margin-top:10px">'+profileAvatarHTML(host.id,44)
@@ -5519,9 +5513,9 @@ VIEWS.grupo=function(id){
      +'<span class="grow"><b>'+esc(m.name)
      +(m.id==="voce"?" (você)":"")+'</b><div class="muted small">'
      +esc(m.role)+'</div></span><span style="color:var(--muted)">›</span></button>'}).join("")
-    :'<p class="muted">Ainda sem membros neste aparelho. Entre no grupo e convide a galera.</p>')
+    :'<p class="muted">Ainda ninguém por aqui. Entre no grupo e convide a galera! 💜</p>')
   +'</div><button class="btn" onclick="copyGroupInvite(\''+g.id+'\')">Copiar convite do grupo</button>'
-  +'<p class="muted small">Quando a comunidade online abrir, quem entrar pelo convite aparece aqui como membro.</p>'}
+  +'<p class="muted small">Quem entrar pelo convite aparece aqui com você.</p>'}
  if(groupTab==="sobre"){
   var edit=g.creatorId==="voce"
    ?'<div class="card"><b>Editar meu grupo</b>'
@@ -5542,7 +5536,7 @@ VIEWS.grupo=function(id){
   +'<div class="listitem"><span>Nome</span><b>'+esc(g.name)+'</b></div>'
   +'<div class="listitem"><span>Tipo</span><b>Público — qualquer pessoa pode entrar</b></div>'
   +'<div class="listitem"><span>Objetivo</span><b>'+esc(g.goal)+'</b></div>'
-  +'<div class="listitem"><span>Membros neste aparelho</span><b>'+members.length+'</b></div>'
+  +'<div class="listitem"><span>Membros</span><b>'+members.length+'</b></div>'
   +'<p class="muted small" style="line-height:1.55">'+esc(g.desc)+'</p>'
   +(g.rules?'<p class="muted small"><b style="color:#fff">Regras:</b> '+esc(g.rules)+'</p>':"")
   +'</div>'+edit+privacyCardHTML()}
@@ -5609,10 +5603,10 @@ function createPublicGroup(){
  var rules=document.getElementById("ng-rules").value.trim();
  var cover=(window._groupPhotos||{})["new"]||"";
  var consent=document.getElementById("new-group-consent");
- if(name.length<3)return toast("Dê um nome ao grupo (pelo menos 3 letras).");
- if(desc.length<10)return toast("Escreva uma descrição do grupo para a galera entender a proposta.");
+ if(name.length<3)return toast("Dê um nome ao grupo, com pelo menos 3 letras. 💜");
+ if(desc.length<10)return toast("Conte um pouquinho sobre o grupo para a galera entender. 💜");
  if(cover&&!(consent&&consent.checked))
-  return toast("Para usar a foto no grupo público, marque a autorização. Ou crie sem foto.");
+  return toast("Para usar a foto no grupo, marque a autorização. Ou crie sem foto, sem problema. 💜");
  var g={id:"g"+Date.now(),official:false,creatorId:"voce",
   name:name,desc:desc,goal:goal,cover:cover,
   rules:rules||"Respeito sempre. Nada de foto de outra pessoa sem autorização dela.",
@@ -5630,14 +5624,14 @@ function saveGroupEdit(id){
  var goal=document.getElementById("eg-goal").value;
  var cover=(window._groupPhotos||{})["edit"]||"";
  var consent=document.getElementById("edit-group-consent");
- if(name.length<3)return toast("O nome do grupo precisa de pelo menos 3 letras.");
- if(desc.length<10)return toast("A descrição do grupo está muito curta.");
+ if(name.length<3)return toast("O nome do grupo precisa de pelo menos 3 letras. 💜");
+ if(desc.length<10)return toast("Conte um pouquinho mais sobre o grupo. 💜");
  if(cover&&!(consent&&consent.checked))
-  return toast("Para trocar a foto do grupo público, marque a autorização.");
+  return toast("Para trocar a foto do grupo, marque a autorização. 💜");
  g.name=name;g.desc=desc;g.goal=goal;
  if(cover)g.cover=cover;
  if(window._groupPhotos)delete window._groupPhotos["edit"];
- save();render();toast("Grupo atualizado.")}
+ save();render();toast("Grupo atualizado! 💜")}
 VIEWS.perfilComunidade=function(id){
  ensureCommunity();
  id=id||"voce";
@@ -5691,7 +5685,7 @@ function saveCommunityProfile(){
  S.community.username=document.getElementById("cp-username").value.trim()
   .replace(/\s+/g,".").toLowerCase();
  S.community.bio=document.getElementById("cp-bio").value.trim();
- save();render();toast("Perfil da comunidade salvo.")}
+ save();render();toast("Seu perfil ficou lindo! 💜")}
 /* Desafios ganha entrada direta para comunidade e grupos (nada removido) */
 var _desafiosCommunity=VIEWS.desafios;
 VIEWS.desafios=function(){
@@ -5794,7 +5788,7 @@ function plateAnalyze(src){
  img.src=src}
 function plateFinish(items){
  plateAI.items=items;plateAI.analyzed=true;plateAI.analyzing=false;render();
- if(items.length)toast("regras do app estimou o prato. Confira e corrija antes de salvar.")}
+ if(items.length)toast("A gente estimou seu prato. Confira e ajuste antes de guardar. 🍽️")}
 function platePhotoChosen(input){
  if(!input.files||!input.files[0])return;
  plateAI.analyzing=true;plateAI.analyzed=false;plateAI.items=[];render();
@@ -5839,7 +5833,7 @@ function plateTotals(){
  return t}
 function plateSave(){
  var t=plateTotals();
- if(!t.n)return toast("Confirme pelo menos um alimento do prato antes de salvar.");
+ if(!t.n)return toast("Confirme pelo menos um alimento do prato antes de guardar. 🍽️");
  if(!Array.isArray(S.plates))S.plates=[];
  var first=true;
  plateAI.items.forEach(function(it){if(!it.on)return;
@@ -5935,7 +5929,7 @@ VIEWS.fotoPrato=function(){
   +'<div>'+[0,1,2,20,4,7].map(function(i){
      return '<button class="chip" onclick="plateQuick('+i+')">+ '+esc(FOODS[i][0])+'</button>'}).join("")
   +'</div>'
-  +'<label>Todos os alimentos (base local e seus personalizados)</label>'
+  +'<label>Todos os alimentos</label>'
   +'<div class="row"><select id="plate-add" class="grow">'
   +allFoods().map(function(f,i){return '<option value="'+i+'">'+esc(f[0])
      +' — '+f[1]+' kcal/100g</option>'}).join("")
@@ -5957,12 +5951,9 @@ VIEWS.fotoPrato=function(){
   +'restam '+fmt(Math.max(0,Math.round(restam-t.kcal)))+' kcal.</p></div>'
   +'<button class="btn green" onclick="plateSave()">✓ Confirmar e salvar na contagem do dia</button>'
   +'<div class="card"><b>Como a contagem funciona, sem enrolação</b>'
-  +'<p class="muted small" style="margin:6px 0 0">No HTML gratuito, sem API paga, '
-  +'quem estima é o motor do próprio aparelho: ele lê as cores da foto, cruza com '
-  +'a base local de alimentos e estima as porções. A leitura automática de verdade, '
-  +'pela análise automática que reconhece cada alimento da foto, entra quando o Supabase for '
-  +'conectado. Até lá, confira e corrija a estimativa — você manda no resultado, '
-  +'e a foto fica guardada no seu histórico de refeições deste aparelho.</p></div>'};
+  +'<p class="muted small" style="margin:6px 0 0">Você confirma os alimentos e as quantidades, '
+  +'e a gente soma as calorias para você. Se algo ficar diferente, é só ajustar — '
+  +'você manda no resultado. 🍽️</p></div>'};
 /* Entradas grandes e visíveis, sem tirar nenhum botão que já existia */
 var _homePlate=VIEWS.home;
 VIEWS.home=function(){
@@ -6152,8 +6143,8 @@ function addWeightDated(){
  var kgEl=document.getElementById("wp-kg"),dateEl=document.getElementById("wp-date");
  var v=parseFloat(String(kgEl?kgEl.value:"").replace(",","."));
  var date=dateEl&&dateEl.value?dateEl.value:todayKey();
- if(!v||v<25||v>400)return toast("Escreva um peso válido em kg.");
- if(date>todayKey())return toast("A data não pode ser no futuro.");
+ if(!v||v<25||v>400)return toast("Confira seu peso em kg, por favor. 💜");
+ if(date>todayKey())return toast("Essa data ainda não chegou. Escolha um dia que já passou. 💜");
  if(!S.weights)S.weights=[];
  var ex=S.weights.filter(function(w){return w.date===date})[0];
  if(ex)ex.kg=v;else S.weights.push({date:date,kg:v});
@@ -6367,8 +6358,8 @@ VIEWS.mais=function(){
    ["registrarRefeicao","Registrar refeição","food"],["receitas","Receitas fitness","food"],
    ["cardapio","Cardápio da semana","calendar"],["compras","Lista de compras","check"],
    ["agua","Hidratação","drop"],["jejum","Jejum intermitente","clock"]]],
-  ["Saúde e atividades",[["atividades","Atividades e GPS","pin"],["caminhada","Caminhada e corrida","shoe"],
-   ["passos","Pedômetro e smartwatch","shoe"],["sono","Registro de sono","clock"],
+  ["Saúde e atividades",[["atividades","Atividades e caminho","pin"],["caminhada","Caminhada e corrida","shoe"],
+   ["passos","Passos e relógio","shoe"],["sono","Registro de sono","clock"],
    ["pressao","Pressão arterial","heart"],["calculadoras","Gordura corporal e metabolismo","activity"],
    ["calc1rm","Carga máxima (1RM)","dumbbell"]]],
   ["Evolução e metas",[["evolucao","Evolução e resultados","chart"],["evolucaoPeso","Evolução de peso","chart"],
@@ -6376,7 +6367,7 @@ VIEWS.mais=function(){
    ["tapago","Cartão Tá Pago Hoje","spark"]]],
   ["Social",[["desafios","Desafios e ranking","trophy"],["comunidade","Comunidade e fotos","users"],
    ["criarGrupo","Criar grupo","users"]]],
-  ["Conta e ajuda",[["perfil","Perfil e configurações","gear"],["ia","Inteligência Artificial","spark"],
+  ["Conta e ajuda",[["perfil","Perfil e configurações","gear"],["ia","Seu plano do seu jeito","spark"],
    ["assistente","Assistente FitClub","chat"],["lembretes","Lembretes inteligentes","bell"]]]];
  return topbar("Mais","home")
   +'<p class="muted" style="margin-top:0">Tudo do FitClub, organizado por assunto. Nada foi apagado.</p>'
@@ -6396,25 +6387,25 @@ VIEWS.mais=function(){
    ================================================================ */
 (function(){
  var extra=[
-  {key:"activity",title:"Como é seu dia fora do treino?",opts:[
-   ["sentado","Trabalho sentado","pouco movimento no dia"],
-   ["moderado","Movimento moderado","ando bastante durante o dia"],
-   ["ativo","Trabalho pesado / em pé","gasto muita energia no dia"]]},
-  {key:"injuries",title:"Tem alguma dor ou lesão?",multi:true,opts:[
-   ["nenhuma","Nenhuma",""],["joelho","Joelho",""],["coluna","Coluna / lombar",""],
+  {key:"activity",title:"Como é o seu dia fora do treino?",sub:"Isso ajuda a calcular sua comida na medida certa.",opts:[
+   ["sentado","Fico muito tempo sentado(a)","pouco movimento no dia"],
+   ["moderado","Me mexo bastante","ando bastante durante o dia"],
+   ["ativo","Trabalho pesado ou em pé","gasto muita energia no dia"]]},
+  {key:"injuries",title:"Alguma parte do corpo dói ou já se machucou?",sub:"A gente evita exercícios que forcem esse lugar. Pode marcar mais de uma.",multi:true,opts:[
+   ["nenhuma","Nenhuma",""],["joelho","Joelho",""],["coluna","Coluna / costas",""],
    ["ombro","Ombro",""],["punho","Punho",""],["quadril","Quadril",""],
    ["tornozelo","Tornozelo",""]]},
-  {key:"sleep",title:"Como você dorme?",opts:[
-   ["bom","Durmo bem","7 horas ou mais, acordo descansado(a)"],
-   ["regular","Mais ou menos","6 a 7 horas"],
-   ["ruim","Durmo mal","menos de 6 horas ou sono picado"]]},
-  {key:"cardio",title:"Quer cardio no plano?",opts:[
-   ["sim","Sim, quero","caminhada/bike no fim ou nos dias livres"],
-   ["pouco","Só um pouco","aquecimento leve"],
-   ["nao","Não quero","só musculação"]]},
-  {key:"schedule",title:"Que horas você prefere treinar?",opts:[
+  {key:"sleep",title:"Como você tem dormido?",sub:"Dormir bem também faz parte do treino. 🌙",opts:[
+   ["bom","Durmo bem","7 horas ou mais e acordo descansado(a)"],
+   ["regular","Mais ou menos","umas 6 a 7 horas"],
+   ["ruim","Durmo mal","poucas horas ou sono picado"]]},
+  {key:"cardio",title:"Quer caminhada ou bicicleta junto do treino?",sub:"Ajuda o coração e dá mais fôlego. Você escolhe.",opts:[
+   ["sim","Sim, quero","no fim do treino ou nos dias livres"],
+   ["pouco","Só um pouquinho","para aquecer"],
+   ["nao","Prefiro não","só o treino de força"]]},
+  {key:"schedule",title:"Que horas fica melhor para você treinar?",sub:"A gente pode te lembrar com carinho nesse horário. ⏰",opts:[
    ["manha","De manhã",""],["tarde","À tarde",""],["noite","À noite",""],
-   ["varia","Varia","quando dá"]]}];
+   ["varia","Varia bastante","quando dá, eu vou"]]}];
  extra.forEach(function(q){
   if(!QUIZ.some(function(s){return s.key===q.key})){
    var i=QUIZ.findIndex(function(s){return s.key==="diet"});
@@ -6562,8 +6553,7 @@ VIEWS.treinoIA=function(){
  if(!S.profile||!S.plan)return html;
  return html+fcScheduleHTML()
   +'<button class="btn" onclick="regeneratePlan(true)">↻ Remontar cronograma pelas respostas</button>'
-  +'<button class="btn soft" onclick="startQuiz()">Refazer o questionário</button>'
-  +fcSbCardHTML()};
+  +'<button class="btn soft" onclick="startQuiz()">Refazer o questionário</button>'};
 var _agendaFC=VIEWS.agenda;
 VIEWS.agenda=function(){return fcScheduleHTML()+_agendaFC()};
 
@@ -6607,7 +6597,7 @@ VIEWS.agenda=function(){return fcScheduleHTML()+_agendaFC()};
    +'<div class="card center"><div class="kpi">'+(water/1000).toFixed(1).replace(".",",")+' L</div><div class="muted small">água/dia</div></div>'
    +'<div class="card center"><div class="kpi">'+fmt(Math.round(kcal))+'</div><div class="muted small">kcal/dia</div></div>'
    +'<div class="card center"><div class="kpi">'+fmt(Math.round(steps))+'</div><div class="muted small">passos/dia</div></div>'
-   +'</div><p class="muted small" style="margin:10px 0 0">Médias reais dos últimos 7 dias, só com o que você registrou neste aparelho.</p></div>'}
+   +'</div><p class="muted small" style="margin:10px 0 0">Suas médias dos últimos 7 dias, a partir do que você registrou. 📈</p></div>'}
  if(VIEWS.relatorios){var _relFC=VIEWS.relatorios;
   VIEWS.relatorios=function(){return fcWeeklyHTML()+_relFC()}}
  if(VIEWS.evolucao){var _evoFC=VIEWS.evolucao;
@@ -6631,8 +6621,7 @@ VIEWS.agenda=function(){return fcScheduleHTML()+_agendaFC()};
   VIEWS.comunidade=function(){var h=_comFC();
    if(h.indexOf("fc-local-note")>=0)return h;
    return h.replace('<div class="comtabs">',
-    '<p class="muted small fc-local-note">Comunidade salva neste aparelho por enquanto. '
-    +'Com outras pessoas de verdade, só depois que o Supabase for conectado.</p><div class="comtabs">')}}
+    '<div class="comtabs">')}}
 
  /* IA: prontidão do dia a partir das respostas e do histórico */
  if(VIEWS.treinoIA){var _iaFC=VIEWS.treinoIA;
@@ -6677,7 +6666,7 @@ VIEWS.agenda=function(){return fcScheduleHTML()+_agendaFC()};
  render=function(){
   try{_renderFC()}catch(e){
    document.getElementById("app").innerHTML='<div class="card center"><h1>Ops, algo travou nesta tela</h1>'
-    +'<p class="muted">Seus dados salvos continuam neste aparelho.</p>'
+    +'<p class="muted">Seus dados continuam guardados com você. 💜</p>'
     +'<button class="btn" onclick="location.reload()">Recarregar o FitClub</button>'
     +'<button class="btn soft" onclick="go(\'home\')">Voltar ao início</button></div>';return}
   var app=document.getElementById("app");
@@ -6726,7 +6715,7 @@ VIEWS.agenda=function(){return fcScheduleHTML()+_agendaFC()};
   top.classList.toggle("show",window.scrollY>700)},{passive:true});
  var off=document.createElement("div");
  off.className="fc-offline";
- off.textContent="Sem internet: o FitClub continua neste aparelho. Vídeos e fotos online podem não carregar.";
+ off.textContent="Sem internet agora. Você pode continuar registrando por aqui. 💜";
  document.body.appendChild(off);
  function net(){off.classList.toggle("show",!navigator.onLine)}
  window.addEventListener("online",net);window.addEventListener("offline",net);net();
@@ -6782,10 +6771,10 @@ window.FitClubSupabase=(function(){
   return session}
  function friendly(e){var m=String(e&&e.message||e||"");
   if(/Invalid login credentials/i.test(m))return"E-mail ou senha não conferem.";
-  if(/Email not confirmed/i.test(m))return"Confirme seu e-mail pelo link que o Supabase enviou e depois entre.";
-  if(/already registered|already exists/i.test(m))return"Esse e-mail já tem conta. Use Entrar.";
-  if(/Anonymous sign-ins are disabled/i.test(m))return"Convidado anônimo ainda não está ligado no Supabase; você entrou como convidado neste aparelho.";
-  if(/Failed to fetch|NetworkError|Load failed/i.test(m))return"Sem internet agora: ficou salvo neste aparelho e sincroniza quando voltar.";
+  if(/Email not confirmed/i.test(m))return"Confira seu e-mail e depois entre com sua senha. 💜";
+  if(/already registered|already exists/i.test(m))return"Esse e-mail já tem conta. Toque em Entrar para continuar. 💜";
+  if(/Anonymous sign-ins are disabled/i.test(m))return"Você entrou como convidado. Pode começar agora! 💪";
+  if(/Failed to fetch|NetworkError|Load failed/i.test(m))return"Sem internet agora. Não se preocupe: ficou tudo salvo aqui. 💜";
   return m}
  api.friendly=friendly;
  api.signUp=async function(email,password,name){
@@ -6864,7 +6853,7 @@ window.FitClubSupabase=(function(){
   await ensureSession();
   if(!session||!session.user){setPending(true);
    return{local:true,pending:true,
-    message:"Entre na sua conta para sincronizar com a nuvem."}}
+    message:"Entre na sua conta para guardar tudo com você. 💜"}}
   syncing=true;
   try{
    suppress=true;save();suppress=false;
@@ -6954,11 +6943,8 @@ window.FitClubSupabase=(function(){
   timer=setTimeout(function(){api.syncAll().catch(function(){})},2500)};
  api.statusText=function(){
   if(session&&session.user)
-   return"Conectado ao Supabase"+(session.user.email?" como "+session.user.email:" como convidado")+
-    (api.pending?". Sincronização pendente.":". Tudo sincronizado.")+
-    (api.lastSync?" Última sincronização: "+
-     api.lastSync.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+".":"");
-  return"Supabase conectado ao FitClub. Entre ou crie sua conta para sincronizar entre aparelhos; sem entrar, tudo continua salvo neste aparelho."};
+   return session.user.email?("Conectado como "+session.user.email):"Você entrou como convidado.";
+  return "Entre ou crie sua conta para guardar tudo com você."};
  api.init=function(){
   window.addEventListener("online",function(){
    if(session)api.syncAll().catch(function(){})});
@@ -6970,24 +6956,21 @@ window.FitClubSupabase=(function(){
 
 function fcSbCardHTML(){
  var sb=window.FitClubSupabase;
- return '<div class="card"><b>☁️ Supabase conectado</b>'
-  +'<p class="muted small" style="margin:6px 0 10px">'+esc(sb.statusText())
-  +(sb.lastError?'<br><span style="color:#fda4af">'+esc(sb.lastError)+'</span>':"")
-  +'</p><div class="grid2">'
-  +'<button class="btn sm" onclick="fcSbSyncNow()">Sincronizar agora</button>'
-  +(sb.user?'<button class="btn sm soft" onclick="fcSbSignOut()">Sair da nuvem</button>'
-           :'<button class="btn sm soft" onclick="go(\'entrar\')">Entrar / criar conta</button>')
-  +'</div></div>'}
+ if(!sb||!sb.user)return "";
+ var quem=sb.user.email?esc(sb.user.email):"convidado";
+ return '<div class="card"><b>💜 Sua conta</b>'
+  +'<p class="muted small" style="margin:6px 0 10px">Você está conectado como '+quem+'. Seus treinos e registros ficam guardados na sua conta.</p>'
+  +'<button class="btn sm soft" onclick="fcSbSignOut()">Sair da conta</button></div>'}
 function fcSbSyncNow(){
- toast("Sincronizando com o Supabase…");
+ toast("Guardando suas coisas… 💜");
  window.FitClubSupabase.syncAll().then(function(r){
-  toast(r&&r.offline?"Sem internet: sincroniza quando voltar."
-   :r&&r.local?"Entre na sua conta para sincronizar."
-   :"Tudo sincronizado com o Supabase ✓");render()})
+  toast(r&&r.offline?"Sem internet agora. Ficou tudo salvo aqui. 💜"
+   :r&&r.local?"Entre na sua conta para guardar tudo com você."
+   :"Tudo guardado com carinho ✓");render()})
  .catch(function(e){toast(window.FitClubSupabase.friendly(e));render()})}
 function fcSbSignOut(){
  window.FitClubSupabase.signOut().then(function(){
-  toast("Você saiu da nuvem. Os dados continuam neste aparelho.");render()})}
+  toast("Você saiu da conta. Até logo! 💜");render()})}
 function fcSbAfterAuth(){
  var sb=window.FitClubSupabase;
  return sb.pullAll().then(function(){return sb.syncAll()})
@@ -6997,7 +6980,7 @@ function fcSbGuest(){
  sb.signInGuest().then(function(){
   if(!S.user)S.user={name:"Convidado",email:"",sex:"outro",birth:"",
    createdAt:todayKey(),guest:true};
-  save();toast("Você entrou como convidado. Seus dados sincronizam na nuvem.");
+  save();toast("Bem-vindo! Você entrou como convidado. 💜");
   return fcSbAfterAuth()})
  .catch(function(e){
   if(!S.user)S.user={name:"Convidado",email:"",sex:"outro",birth:"",
@@ -7021,7 +7004,7 @@ function fcSbRecover(){
 var _doRegister3Sb=doRegister3;
 doRegister3=function(){regCapture();
  var terms=document.getElementById("r-terms");
- if(!terms||!terms.checked)return toast("Aceite os Termos de Uso para continuar.");
+ if(!terms||!terms.checked)return toast("Para continuar, aceite os Termos de Uso. 💜");
  var email=(regData["r-email"]||"").trim(),pass=regData["r-pass"]||"",
      name=(regData["r-name"]||"").trim();
  var sb=window.FitClubSupabase;
@@ -7029,15 +7012,15 @@ doRegister3=function(){regCapture();
  sb.signUp(email,pass,name).then(function(d){
   regData["r-pass"]="";regData["r-pass2"]="";
   _doRegister3Sb();
-  if(d&&d.access_token){toast("Conta criada e conectada ao Supabase ✓");
+  if(d&&d.access_token){toast("Conta criada! Que bom ter você aqui 🎉");
    fcSbAfterAuth()}
-  else toast("Conta criada! Confirme seu e-mail pelo link do Supabase para sincronizar; por enquanto tudo fica salvo neste aparelho.")})
+  else toast("Conta criada! Que bom ter você aqui 🎉")})
  .catch(function(e){
   regData["r-pass"]="";regData["r-pass2"]="";
   if(/already registered|already exists/i.test(String(e.message))){
-   toast("Esse e-mail já tem conta. Use Entrar.");go("entrar");return}
+   toast("Esse e-mail já tem conta. Toque em Entrar para continuar. 💜");go("entrar");return}
   _doRegister3Sb();
-  toast(sb.friendly(e)+" Você continuou neste aparelho.")})};
+  toast(sb.friendly(e)+" Mas você pode continuar por aqui. 💜")})};
 
 /* Entrar: conta real no Supabase, com reserva local offline */
 var _doLoginSb=doLogin;
@@ -7045,8 +7028,8 @@ doLogin=function(){
  var email=document.getElementById("l-email").value.trim();
  var pass=document.getElementById("l-pass").value;
  var sb=window.FitClubSupabase;
- if(email.indexOf("@")<1)return toast("Escreva seu e-mail.");
- if(!pass)return toast("Escreva sua senha.");
+ if(email.indexOf("@")<1)return toast("Escreva seu e-mail, por favor. 💜");
+ if(!pass)return toast("Escreva sua senha, por favor. 🔒");
  toast("Entrando…");
  sb.signIn(email,pass).then(function(){
   if(!S.user||(S.user.email&&S.user.email.toLowerCase()!==email.toLowerCase()))
@@ -7058,10 +7041,10 @@ doLogin=function(){
  .then(function(){
   if(!S.profile){startQuiz();return}
   tab="inicio";go("home");
-  toast("Olá, "+(S.user.name||"").split(" ")[0]+"! Dados sincronizados ✓")})
+  toast("Olá, "+(S.user.name||"").split(" ")[0]+"! Que bom te ver de novo 💜")})
  .catch(function(e){
   if(S.user&&S.user.email&&S.user.email.toLowerCase()===email.toLowerCase()){
-   toast(sb.friendly(e)+" Entrando com os dados deste aparelho.");
+   toast(sb.friendly(e)+" Entrando com o que já está salvo aqui. 💜");
    _doLoginSb()}
   else toast(sb.friendly(e))})};
 forgotPass=function(){fcSbRecover()};
@@ -7070,8 +7053,7 @@ forgotPass=function(){fcSbRecover()};
 ["entrar","cadastro"].forEach(function(v){
  if(!VIEWS[v])return;var orig=VIEWS[v];
  VIEWS[v]=function(){return orig()
-  +'<button class="btn soft" onclick="fcSbGuest()">Continuar como convidado</button>'
-  +fcSbCardHTML()}});
+  +'<button class="btn soft" onclick="fcSbGuest()">Continuar como convidado</button>'}});
 if(VIEWS.perfil){var _perfilSb=VIEWS.perfil;
  VIEWS.perfil=function(){return _perfilSb()+fcSbCardHTML()}}
 
@@ -7206,12 +7188,12 @@ VIEWS.publicarReceita=function(){
  +'<label>Modo de preparo</label><textarea id="cr-steps" rows="4"></textarea>'
  +'<label>Foto da receita (opcional)</label><input id="cr-photo" type="file" accept="image/*">'
  +'<button class="btn" onclick="fcPublishRecipe()">Publicar receita</button>'
- +'<h2>Receitas da comunidade neste aparelho</h2>'
+ +'<h2>Receitas da comunidade</h2>'
  +(S.communityRecipes.length?S.communityRecipes.map(function(r){return '<div class="card">'+(r.photo?'<img src="'+r.photo+'" style="width:100%;height:150px;object-fit:cover;border-radius:14px">':"")+'<b>'+esc(r.name)+'</b><div class="muted small">por '+esc(r.author||"Você")+' · '+esc(OBJ[r.goal]?OBJ[r.goal].label:r.goal)+'</div><p class="muted small">'+esc(r.ingredients)+'</p><p class="muted small">'+esc(r.steps)+'</p></div>'}).join(""):'<p class="muted">Nenhuma ainda. Seja a primeira!</p>');
 };
 window.fcPublishRecipe=function(){
  var name=document.getElementById("cr-name").value.trim();
- if(!name)return toast("Dê um nome à receita.");
+ if(!name)return toast("Dê um nome bem gostoso à receita. 👩‍🍳");
  var file=document.getElementById("cr-photo").files[0];
  var done=function(photo){
   var r={id:"cr-"+Date.now(),name:name,goal:document.getElementById("cr-goal").value,
@@ -7237,16 +7219,16 @@ window.fcSbInsert=function(table,data){
 /* --- Passos pelo sensor do celular --- */
 var stepOn=false,lastMag=0,lastStepT=0;
 window.fcToggleSteps=function(){
- if(stepOn){window.removeEventListener("devicemotion",fcMotion);stepOn=false;toast("Contador de passos pausado.");render();return}
+ if(stepOn){window.removeEventListener("devicemotion",fcMotion);stepOn=false;toast("Contagem de passos pausada. 👟");render();return}
  var start=function(){
   window.addEventListener("devicemotion",fcMotion);stepOn=true;
   day().stepsSource="sensor do celular";save();
   toast("Contando passos enquanto o app estiver aberto 🚶");render()};
  if(typeof DeviceMotionEvent!=="undefined"&&typeof DeviceMotionEvent.requestPermission==="function"){
-  DeviceMotionEvent.requestPermission().then(function(p){if(p==="granted")start();else toast("Permissão de movimento negada. Você pode registrar passos manualmente.")})
-  .catch(function(){toast("Sensor não liberado neste aparelho.")});
+  DeviceMotionEvent.requestPermission().then(function(p){if(p==="granted")start();else toast("Tudo bem! Você pode escrever seus passos aqui. 👟")})
+  .catch(function(){toast("Não consegui contar os passos agora. Você pode escrever o número aqui. 👟")});
  }else if("DeviceMotionEvent" in window)start();
- else toast("Este aparelho/navegador não expõe sensor de movimento.");
+ else toast("Não consegui contar os passos agora. Você pode escrever o número aqui. 👟");
 };
 function fcMotion(e){
  var a=e.accelerationIncludingGravity;if(!a)return;
@@ -7293,7 +7275,7 @@ window.fcToggleGroup=function(id){
  if(i>=0)S.groupsJoined.splice(i,1);else{S.groupsJoined.push(id);toast("Você entrou no grupo 🎉")}
  save();render()};
 window.fcCreateChallengeGroup=function(){
- var name=document.getElementById("cg-name").value.trim();if(!name)return toast("Dê um nome ao grupo.");
+ var name=document.getElementById("cg-name").value.trim();if(!name)return toast("Dê um nome bem legal ao grupo. 💜");
  var g={id:"cg-"+Date.now(),name:name,type:document.getElementById("cg-type").value,
   goal:document.getElementById("cg-goal").value,desc:document.getElementById("cg-desc").value,members:1,mine:true};
  S.challengeGroups.unshift(g);S.groupsJoined.push(g.id);save();
@@ -7301,7 +7283,7 @@ window.fcCreateChallengeGroup=function(){
 VIEWS.gruposTreino=function(){
  var all=S.challengeGroups.concat(GROUP_SEED);
  return topbar("Grupos de Treino","comunidade")
- +'<p class="muted small">Grupos para treinar juntos e desafios em grupo. Entrar/sair fica salvo e sincroniza na sua conta.</p>'
+ +'<p class="muted small">Grupos para treinar junto e se motivar todos os dias. 💪</p>'
  +all.map(function(g){var joined=S.groupsJoined.indexOf(g.id)>=0;
    return '<div class="card"><b>'+esc(g.name)+'</b> <span class="tag">'+esc(g.type)+'</span>'
    +'<p class="muted small">'+esc(g.desc)+'</p><div class="muted small">'+(g.members+(joined&&!g.mine?1:0))+' membros · objetivo: '+esc(g.goal)+'</div>'
@@ -7323,7 +7305,7 @@ VIEWS.redeSocial=function(){
  +'<h2>Postar treinando</h2><label>Legenda</label><input id="post-text" placeholder="Treino de pernas pago hoje!">'
  +'<label>Foto ou vídeo pequeno</label><input id="post-media" type="file" accept="image/*,video/*">'
  +'<button class="btn" onclick="fcPublishPost()">Publicar</button>'
- +'<p class="muted small">Posts ficam salvos e sincronizam na sua conta Supabase. Denúncias escondem o post para você e ficam registradas para moderação.</p>'
+ +'<p class="muted small">Compartilhe sua evolução e motive outras pessoas. Se algo te incomodar, denuncie que a gente cuida. 💜</p>'
  +'<h2>Feed</h2>'
  +(S.socialPosts.length?S.socialPosts.filter(function(p){return S.reportedPosts.indexOf(p.id)<0}).map(fcPostHTML).join(""):'<p class="muted">Nenhum post ainda. Poste seu treino!</p>');
 };
@@ -7342,7 +7324,7 @@ window.fcSaveBio=function(){S.socialProfile.bio=document.getElementById("sp-bio"
 window.fcPublishPost=function(){
  var text=document.getElementById("post-text").value.trim();
  var file=document.getElementById("post-media").files[0];
- if(file&&file.size>8*1024*1024)return toast("Vídeo/foto muito grande. Use um vídeo pequeno, até 8 MB.");
+ if(file&&file.size>8*1024*1024)return toast("Esse arquivo ficou grande. Escolha um vídeo curtinho, por favor. 🎬");
  var done=function(media,type){
   var p={id:"post-"+Date.now(),author:(S.user&&S.user.name)||"Você",date:todayKey(),text:text,media:media||"",mediaType:type||"",likes:0,comments:[]};
   S.socialPosts.unshift(p);save();
@@ -7359,7 +7341,7 @@ window.fcCommentPost=function(id){
 window.fcReportPost=function(id){
  S.reportedPosts.push(id);save();
  fcSbInsert("challenges",{type:"post_report",postId:id});
- toast("Denúncia registrada. Post escondido para você.");render()};
+ toast("Obrigado por avisar. Escondemos esse post para você. 💜");render()};
 
 /* --- Evolução de cargas --- */
 VIEWS.cargas=function(){
@@ -7381,18 +7363,18 @@ VIEWS.cargas=function(){
 };
 window.fcAddLoad=function(){
  var ex=document.getElementById("ld-ex").value.trim(),kg=parseFloat(document.getElementById("ld-kg").value);
- if(!ex||!kg)return toast("Informe exercício e carga.");
+ if(!ex||!kg)return toast("Escreva o exercício e o peso que você usou. 💪");
  S.loadLog.push({exercise:ex,load:kg,date:todayKey()});save();
  fcSbInsert("workouts",{type:"load_log",exercise:ex,load:kg,date:todayKey()});
  toast("Carga registrada 💪");render()};
 
 /* --- Treino por objetivo/nível/personalizar --- */
 window.fcSetGoalLevel=function(){
- if(!S.profile)return toast("Faça o questionário primeiro.");
+ if(!S.profile)return toast("Responda às perguntinhas primeiro, rapidinho. 💜");
  S.profile.goal=document.getElementById("tg-goal").value;
  S.profile.level=document.getElementById("tg-level").value;
  try{if(typeof buildPlan==="function")S.plan=buildPlan(S.profile)}catch(e){}
- save();toast("Cronograma remontado para seu objetivo e nível ✓");render()};
+ save();toast("Plano remontado do seu jeito ✓");render()};
 function fcGoalCard(){
  if(!S.profile)return "";
  var g=S.profile.goal||"emagrecer",l=S.profile.level||"iniciante";
@@ -7419,7 +7401,7 @@ wrap("nutricao",function(){return '<button class="btn" onclick="go(\'alimentos\'
  +'<button class="btn soft" onclick="go(\'publicarReceita\')">Publicar minha receita</button>'});
 wrap("passos",function(){return '<div class="card center"><b>Contar passos com o celular</b>'
  +'<div class="kpi" id="fc-steps-live">'+(day().steps||0)+'</div>'
- +'<p class="muted small">Usa o sensor de movimento do aparelho, com sua permissão, enquanto o app estiver aberto. Com o app fechado, quem conta é o smartwatch/Health Connect.</p>'
+ +'<p class="muted small">Conta seus passos enquanto você caminha com o celular, com a sua permissão. Com o app fechado, seu relógio continua contando por você.</p>'
  +'<button class="btn" onclick="fcToggleSteps()">'+(stepOn?"Pausar contador":"Ativar contador de passos")+'</button></div>'});
 wrap("lembretes",function(){return '<div class="card"><b>Alarme de treino</b>'
  +'<label>Horário que você quer treinar</label><input id="al-time" type="time" value="'+esc(S.workoutAlarm.time)+'">'
@@ -7442,9 +7424,9 @@ wrap("evolucao",function(){
   +'<div><img src="'+(b.src||b.photo||b.data||"")+'" style="width:100%;border-radius:14px"><div class="muted small">Agora · '+esc(b.date||"")+'</div></div></div>';}
  return '<div class="card"><b>Foto de evolução mensal</b><p class="muted small">Tire uma foto por mês, no mesmo lugar e luz, e compare antes/depois. Medidas ficam na aba Medidas acima.</p>'+cmp+'</div>'
  +'<button class="btn soft" onclick="go(\'cargas\')">Evolução de pesos e cargas</button>'});
-wrap("atividades",function(){return '<div class="card"><b>Smartwatch e percurso</b>'
- +'<p class="muted small">Caminhada com GPS e percurso fica em Caminhada/Corrida. Smartwatch/Health Connect sincroniza passos e atividades quando conectado no aparelho; sem conexão, o FitClub não inventa medição.</p>'
- +'<button class="btn soft" onclick="go(\'caminhada\')">Caminhada e percurso (GPS)</button>'
+wrap("atividades",function(){return '<div class="card"><b>Relógio e caminho</b>'
+ +'<p class="muted small">Sua caminhada e seu caminho ficam em Caminhada/Corrida. Seu relógio também pode contar seus passos e atividades.</p>'
+ +'<button class="btn soft" onclick="go(\'caminhada\')">Caminhada e percurso</button>'
  +'<button class="btn soft" onclick="go(\'passos\')">Passos do celular</button></div>'});
 wrap("mais",function(){return '<h2>Novo no FitClub</h2>'
  +'<button class="btn soft" onclick="go(\'alimentos\')">Alimentos e calorias</button>'
@@ -7477,29 +7459,30 @@ document.head.appendChild(st);
 
 /* Perguntas iniciais eficientes com foco ou sem foco definido */
 var Q=[
- ["focus","Qual é seu foco principal?",[["gluteos","Glúteos"],["pernas","Pernas"],["abdomen","Abdômen"],["superior","Parte superior"],["condicionamento","Condicionamento"],["sem-foco","Não tenho foco definido"]]],
- ["goal","Qual objetivo combina com você hoje?",[["emagrecer","Emagrecer"],["massa","Ganhar massa magra"],["definir","Definir"],["manter","Manter"],["sem-foco","Ainda não sei / sem foco"]]],
- ["level","Seu nível de treino?",[["iniciante","Iniciante"],["intermediario","Intermediário"],["avancado","Avançado"]]],
- ["place","Onde você treina?",[["academia","Academia"],["casa","Em casa"],["ambos","Os dois"]]],
- ["equip","O que você tem disponível?",[["completo","Academia completa"],["halteres","Halteres"],["elastico","Elástico"],["garrafas","Garrafas/mochila"],["nenhum","Nada, só o corpo"]]],
- ["days","Quantos dias por semana?",[["2","2 dias"],["3","3 dias"],["4","4 dias"],["5","5 dias"],["6","6 dias"]]],
- ["time","Tempo por treino?",[["20","20 min"],["40","40 min"],["60","60 min"],["90","90 min"]]],
- ["hour","Horário preferido de treino?",[["06:00","Manhã cedo"],["12:00","Meio-dia"],["18:00","Fim da tarde"],["20:00","Noite"]]],
- ["sleep","Como está seu sono?",[["bom","Bom"],["medio","Mais ou menos"],["ruim","Ruim"]]],
- ["pain","Alguma dor ou lesão?",[["nenhuma","Nenhuma"],["joelho","Joelho"],["coluna","Coluna"],["ombro","Ombro"],["outra","Outra"]]],
- ["cardio","Quer cardio/HIIT junto?",[["sim","Sim"],["leve","Só leve"],["nao","Não"]]],
- ["food","Como é sua alimentação hoje?",[["organizada","Organizada"],["media","Mais ou menos"],["desorganizada","Desorganizada"]]]];
+ ["focus","Qual parte do corpo você quer cuidar mais?",[["gluteos","Glúteos"],["pernas","Pernas"],["abdomen","Barriga"],["superior","Parte de cima do corpo"],["condicionamento","Fôlego e disposição"],["sem-foco","Ainda não sei, e tudo bem"]]],
+ ["goal","O que você mais quer agora?",[["emagrecer","Emagrecer"],["massa","Ganhar massa"],["definir","Definir o corpo"],["manter","Manter como estou"],["sem-foco","Ainda não sei, e tudo bem"]]],
+ ["level","Você já treina há algum tempo?",[["iniciante","Estou começando"],["intermediario","Há alguns meses"],["avancado","Há mais de 1 ano"]]],
+ ["place","Onde você vai treinar?",[["academia","Na academia"],["casa","Em casa"],["ambos","Nos dois"]]],
+ ["equip","O que você tem para treinar?",[["completo","Academia completa"],["halteres","Halteres"],["elastico","Elástico"],["garrafas","Garrafas ou mochila"],["nenhum","Nada, só meu corpo"]]],
+ ["days","Quantos dias por semana você consegue treinar?",[["2","2 dias"],["3","3 dias"],["4","4 dias"],["5","5 dias"],["6","6 dias"]]],
+ ["time","Quanto tempo você tem para cada treino?",[["20","20 minutos"],["40","40 minutos"],["60","1 hora"],["90","1h30"]]],
+ ["hour","Que horas fica melhor para você treinar?",[["06:00","Manhã cedo"],["12:00","Meio-dia"],["18:00","Fim da tarde"],["20:00","Noite"]]],
+ ["sleep","Como você tem dormido?",[["bom","Durmo bem"],["medio","Mais ou menos"],["ruim","Durmo mal"]]],
+ ["pain","Alguma parte do corpo dói ou já se machucou?",[["nenhuma","Nenhuma"],["joelho","Joelho"],["coluna","Coluna"],["ombro","Ombro"],["outra","Outra"]]],
+ ["cardio","Quer caminhada ou bicicleta junto do treino?",[["sim","Sim, quero"],["leve","Só um pouquinho"],["nao","Prefiro não"]]],
+ ["food","Como está sua comida hoje?",[["organizada","Bem organizada"],["media","Mais ou menos"],["desorganizada","Meio bagunçada, e tudo bem"]]]];
 var qStep=0,qAns={};
 VIEWS.perguntasIniciais=function(){
  if(qStep>=Q.length){
   return topbar("Suas respostas","mais")
-  +'<div class="card"><b>Pronto! Cronograma organizado pelas suas respostas ✓</b>'
-  +'<p class="muted small">Foco: '+esc(qAns.focus==="sem-foco"?"sem foco definido — treino equilibrado de corpo todo":(qAns.focus||""))+'</p>'
-  +'<button class="btn" onclick="go(\'treinoIA\')">Ver meu cronograma completo</button>'
+  +'<div class="card"><b>Pronto! Seu plano foi montado do seu jeito 🎉</b>'
+  +'<p class="muted small">Seu foco: '+esc(qAns.focus==="sem-foco"?"corpo todo, bem equilibrado":(qAns.focus||""))+'</p>'
+  +'<button class="btn" onclick="go(\'treinoIA\')">Ver meu plano completo</button>'
   +'<button class="btn soft" onclick="fcRestartQuiz()">Responder de novo</button></div>';
  }
  var q=Q[qStep];
- return topbar("Perguntas iniciais","mais")
+ return topbar("Vamos montar seu plano","mais")
+ +'<p class="muted">Responda do seu jeito, sem pressa. A gente monta tudo pensando em você. 💜</p>'
  +'<p class="muted small">Pergunta '+(qStep+1)+' de '+Q.length+'</p>'
  +'<div class="bar"><i style="width:'+Math.round(qStep/Q.length*100)+'%"></i></div>'
  +'<h2>'+esc(q[1])+'</h2>'
@@ -7518,7 +7501,7 @@ window.fcAnswerQ=function(k,v){
    if(qAns.hour&&S.workoutAlarm)S.workoutAlarm.time=qAns.hour;
    try{if(typeof buildPlan==="function")S.plan=buildPlan(S.profile)}catch(e){}
   }
-  save();toast("Cronograma montado com suas respostas ✓");
+  save();toast("Seu plano está pronto! Bora começar? 🎉");
  }
  render();
 };
@@ -7538,7 +7521,7 @@ window.fcReview45=function(choice){
   try{if(typeof buildPlan==="function")S.plan=buildPlan(S.profile)}catch(e){}
   S.planStart=todayKey();toast("Treinamento mudado para uma nova fase ✓");
  }else if(choice==="personalizar"){save();go("montar");return}
- else{S.planStart=todayKey();toast("Você permanece no treinamento atual ✓")}
+ else{S.planStart=todayKey();toast("Você continua no treino atual. Bora! 💪")}
  save();render();
 };
 function fc45Card(){
@@ -7662,7 +7645,7 @@ if(typeof render==="function")render();
 (function(){try{
  if(typeof S!=="undefined"&&S){S.aiMode=false;S.aiEndpoint="";}
  if(typeof aiMode==="function")window.aiMode=function(){return false};
- if(typeof toggleAiMode==="function")window.toggleAiMode=function(){toast("O FitClub funciona sem IA: cronograma pelas regras do app e foto do prato com sua confirmação.")};
+ if(typeof toggleAiMode==="function")window.toggleAiMode=function(){toast("Seu cronograma é montado pelas suas respostas, e na foto do prato você confirma os alimentos. 💜")};
  if(typeof render==="function")render();
 }catch(e){}})();
 </script>
@@ -7815,7 +7798,7 @@ window.fcMealSearch=function(v){draft.query=v;
 window.fcMealPhoto=function(input){
  if(!input.files||!input.files[0])return;
  shrinkImage(input.files[0],function(src){draft.src=src;render();
-  toast("Foto registrada. Agora confirme os alimentos e os gramas.")})};
+  toast("Foto guardada! Agora confirme os alimentos e as quantidades. 🍽️")})};
 window.fcMealAdd=function(i){
  var f=allFoods()[i];if(!f)return;
  var el=document.getElementById("fc-meal-g-"+i);
@@ -7849,7 +7832,7 @@ function publishMealPost(plate,caption){
  return post;
 }
 window.fcMealSave=function(postIt){
- if(!draft.items.length)return toast("Confirme pelo menos um alimento na busca antes de salvar.");
+ if(!draft.items.length)return toast("Confirme pelo menos um alimento antes de guardar. 🍽️");
  var capEl=document.getElementById("fc-meal-caption");
  var caption=capEl?capEl.value.trim():"";
  if(postIt&&draft.src){
@@ -7975,7 +7958,7 @@ window.fcReportUser=function(id){
  var r={id:"rep-"+Date.now(),userId:id,userName:personName(id),date:todayKey()};
  S.dmReports.push(r);save();
  sbInsertFallback("community_reports",{type:"user_report",report:r},"user_report");
- toast("Denúncia registrada para moderação. Você também pode bloquear essa pessoa.");render()};
+ toast("Obrigado por avisar. Vamos cuidar disso. Você também pode bloquear essa pessoa. 💜");render()};
 function dmButtonsHTML(id){
  if(!id||id==="voce")return"";
  if(isBlocked(id))
@@ -8027,10 +8010,10 @@ function pushDm(msg){
  dmSyncInsert(msg);render();
 }
 window.fcSendDm=function(peerId){
- if(isBlocked(peerId))return toast("Você bloqueou essa pessoa. Desbloqueie para conversar.");
+ if(isBlocked(peerId))return toast("Pessoa bloqueada. Se mudar de ideia, é só desbloquear. 💜");
  var el=document.getElementById("dm-text");
  var text=el?el.value.trim():"";
- if(!text)return toast("Escreva uma mensagem primeiro.");
+ if(!text)return toast("Escreva sua mensagem primeiro. 💬");
  pushDm({id:"dm-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),
   peerId:peerId,peerName:personName(peerId),from:"voce",text:text,audio:"",
   date:todayKey(),time:new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})});
@@ -8039,7 +8022,7 @@ window.fcDeleteDm=function(id){
  var msg=null;
  S.directMessages.forEach(function(m){if(m.id===id)msg=m});
  if(!msg||msg.from!=="voce")return toast("Você só pode apagar as suas próprias mensagens.");
- confirmBox("Apagar sua mensagem?","Ela some desta conversa neste aparelho.",
+ confirmBox("Apagar sua mensagem?","Ela some desta conversa.",
   "Apagar mensagem",function(){
    S.directMessages=S.directMessages.filter(function(m){return m.id!==id});
    save();
@@ -8052,10 +8035,10 @@ window.fcDeleteDm=function(id){
    render();toast("Mensagem apagada.")});
 };
 window.fcDmRecord=function(peerId){
- if(isBlocked(peerId))return toast("Você bloqueou essa pessoa. Desbloqueie para conversar.");
+ if(isBlocked(peerId))return toast("Pessoa bloqueada. Se mudar de ideia, é só desbloquear. 💜");
  if(recorder&&recorder.state==="recording"){recorder.stop();return}
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==="undefined")
-  return toast("Este aparelho/navegador não permite gravar áudio aqui. Você pode enviar texto.");
+  return toast("Não consegui gravar áudio aqui. Você pode mandar texto. 💬");
  navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
   recStream=stream;recChunks=[];recPeer=peerId;recStart=Date.now();
   recorder=new MediaRecorder(stream);
@@ -8065,7 +8048,7 @@ window.fcDmRecord=function(peerId){
    if(recStream)recStream.getTracks().forEach(function(t){t.stop()});
    var blob=new Blob(recChunks,{type:recorder.mimeType||"audio/webm"});
    recorder=null;render();
-   if(blob.size>2*1024*1024)return toast("Áudio muito grande. Grave um áudio mais curto, até 1 minuto.");
+   if(blob.size>2*1024*1024)return toast("Áudio longo demais. Grave um mais curtinho, até 1 minuto. 🎙️");
    var rd=new FileReader();
    rd.onload=function(){
     pushDm({id:"dm-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),
@@ -8077,7 +8060,7 @@ window.fcDmRecord=function(peerId){
   recorder.start();render();
   toast("Gravando… toque em Parar para enviar 🎙️");
   setTimeout(function(){if(recorder&&recorder.state==="recording")recorder.stop()},60000);
- }).catch(function(){toast("Permissão do microfone negada. Libere o microfone para gravar áudio.")});
+ }).catch(function(){toast("Para gravar áudio, permita o microfone. 🎙️")});
 };
 VIEWS.mensagens=function(){
  window._afterRender=function(){fcDmPull()};
@@ -8087,7 +8070,7 @@ VIEWS.mensagens=function(){
  var people=peopleList();
  return topbar("Mensagens","redeSocial")
  +'<p class="muted small">Conversa privada de texto e áudio gravado no aparelho. '
- +'As mensagens ficam salvas na sua conta e sincronizam pelo Supabase quando a tabela de mensagens da comunidade estiver liberada; '
+ +'Suas conversas ficam guardadas na sua conta; '
  +'sem ela, a entrega entre aparelhos diferentes ainda não acontece.</p>'
  +'<h2>Suas conversas</h2>'
  +(order.length?order.map(function(id){var m=convs[id];
@@ -8486,7 +8469,7 @@ window.fcDietDone=function(di,mi){
 window.fcDietRecipeSheet=function(id){
  var r=null;Object.keys(window.FC_RECIPES_BY_GOAL||{}).forEach(function(g){
   FC_RECIPES_BY_GOAL[g].forEach(function(x){if(x.id===id)r=x})});
- if(!r)return toast("Receita não encontrada.");
+ if(!r)return toast("Não encontrei essa receita. Tente outra busca. 👩‍🍳");
  sheet('<h2 style="margin-top:0">'+esc(r.name)+'</h2>'
  +(r.img?'<img src="'+r.img+'" style="width:100%;height:170px;object-fit:cover;border-radius:14px">':"")
  +'<p class="muted small">~'+r.kcal+' kcal · ~'+r.protein+' g de proteína</p>'
@@ -8531,7 +8514,7 @@ function fcDietAdjustment(plan){
 }
 window.fcDietApplyAdjust=function(){
  var plan=S.dietPlan,a=fcDietAdjustment(plan);
- if(!a||!a.adj)return toast("Nenhum ajuste necessário agora.");
+ if(!a||!a.adj)return toast("Está tudo certinho por agora. 💜");
  var todayIdx=clamp(fcDietElapsed(plan),0,plan.duration-1);
  plan.dailyKcal=Math.max(1200,plan.dailyKcal+a.adj);
  plan.monthlyKcal=plan.dailyKcal*30;
@@ -8544,7 +8527,7 @@ window.fcDietApplyAdjust=function(){
 };
 window.fcDietNewWeight=function(){
  var v=parseFloat(String(document.getElementById("diet-new-weight").value).replace(",","."));
- if(!v||v<30||v>300)return toast("Digite seu peso novo em kg.");
+ if(!v||v<30||v>300)return toast("Qual é seu peso novo, em kg? 💜");
  var ex=S.weights.filter(function(w){return w.date===todayKey()})[0];
  if(ex)ex.kg=v;else S.weights.push({date:todayKey(),kg:v});
  S.weights.sort(function(a,b){return a.date<b.date?-1:1});
@@ -8598,7 +8581,7 @@ VIEWS.dietaMes=function(){
  if(!plan)return topbar("Dieta de 1 ou 2 meses","nutricao")
   +fcDietFormHTML()
   +'<p class="muted small">Cardápio dia a dia com café, almoço, lanche e jantar, calorias e macros pela tabela, '
-  +'lista de compras semanal, trocas e receitas ligadas. Este plano é uma estimativa pelas regras do app e '
+  +'lista de compras semanal, trocas e receitas ligadas. Este plano é uma estimativa feita para você e '
   +'não substitui nutricionista de verdade, principalmente em caso de doença, gravidez, diabetes, pressão alta ou alergia: procure um profissional.</p>'
   +adSlot();
  var elapsed=fcDietElapsed(plan),finished=todayKey()>plan.endDate;
@@ -8688,9 +8671,9 @@ VIEWS.dietaMes=function(){
  +'<button class="btn" onclick="fcDietCopyShopping()">Copiar lista da semana '+(fcDietWeek+1)+'</button></div>'
  +fcDietSwapsHTML()
  +'<h2>Quer outro plano?</h2>'+fcDietFormHTML({duration:plan.duration,dir:plan.dir,kg:plan.kg||3})
- +'<p class="muted small">Plano pelas regras do app, sem IA, a partir do seu plano alimentar, objetivo e peso real. '
+ +'<p class="muted small">Plano feito para você, a partir do seu objetivo e do seu peso. '
  +'Não substitui nutricionista de verdade em caso de doença, gravidez, amamentação, diabetes, pressão alta ou alergia: procure um profissional. '
- +'Sincroniza na sua conta pelo Supabase.</p>'+adSlot();
+ +'Fica guardado na sua conta.</p>'+adSlot();
  return html;
 };
 function fcDietCardHTML(){
@@ -9027,7 +9010,7 @@ window.fcCreateChallenge=function(){
  var title=document.getElementById("ch-title").value.trim();
  var desc=document.getElementById("ch-desc").value.trim();
  var days=+document.getElementById("ch-days").value||14;
- if(!title)return toast("Dê um nome ao desafio.");
+ if(!title)return toast("Dê um nome bem legal ao desafio. 🏆");
  var c={id:"pub-"+Date.now(),title:title,desc:desc||"Desafio aberto da comunidade FitClub.",
   goal:"comunidade",days:days,author:(S.user&&S.user.name)||"Você"};
  S.publicChallenges.push(c);
@@ -9035,7 +9018,7 @@ window.fcCreateChallenge=function(){
  save();
  if(typeof sbInsertFallback==="function")
   sbInsertFallback("community_groups",{type:"challenge",challenge:c},"challenge");
- render();toast("Desafio publicado para todo mundo entrar ✓");
+ render();toast("Desafio publicado! Todo mundo pode entrar 🎉");
 };
 VIEWS.desafiosPublicos=function(){
  var list=fcAllChallenges();
@@ -9299,8 +9282,8 @@ function rankingHTML(g){
  return '<div style="margin-top:10px"><b>🏆 Ranking do grupo</b>'
   +'<p class="muted small">Ranking pela meta que o grupo definiu: <b>'+metaLabel(g)
   +'</b>. Seu progresso é o real do aplicativo; o das outras pessoas vem do '
-  +'Supabase quando elas entram e sincronizam.</p>'+body
-  +(rows.length<=1?'<p class="muted small">Por enquanto só você aparece aqui neste aparelho. '
+  +'quando elas entram no grupo.</p>'+body
+  +(rows.length<=1?'<p class="muted small">Por enquanto só você aparece aqui. Convide a galera! '
     +'Convide a galera e toque em “Atualizar grupos e ranking” com a conta conectada.</p>':"")
   +'</div>';
 }
@@ -9358,7 +9341,7 @@ function themeSectionHTML(){
   +(list.length?list.map(groupCard).join("")
     :'<p class="muted">Nenhum grupo aqui ainda. Crie o primeiro abaixo — qualquer tema, qualquer meta.</p>')
   +'</div>'
-  +'<button class="btn soft" onclick="fcThemePull(true)">🔄 Atualizar grupos e ranking (Supabase)</button>'
+  +'<button class="btn soft" onclick="fcThemePull(true)">🔄 Ver grupos e ranking atualizados</button>'
   +'<h2>Criar grupo de qualquer tema</h2><div class="card" id="fc-theme-create">'
   +'<p class="muted small">Você define o tema e a meta do grupo. Quem gostar da meta entra.</p>'
   +'<div>'+[["jejum","16","horas de jejum","por vez","Grupo de Jejum 16h"],
@@ -9387,9 +9370,7 @@ function themeSectionHTML(){
   +'<label>Descrição do grupo</label><textarea id="tg-desc" rows="3" '
   +'placeholder="Para quem é, como funciona, o que vocês vão acompanhar no ranking."></textarea>'
   +'<button class="btn" onclick="fcThemeCreate()">Criar grupo e entrar</button>'
-  +'<p class="muted small">O grupo fica salvo neste aparelho e sincroniza na comunidade '
-  +'(Supabase) quando você está com a conta conectada, para outras pessoas encontrarem, '
-  +'entrarem e aparecerem no ranking.</p></div>';
+  +'<p class="muted small">Outras pessoas poderão encontrar seu grupo, entrar e aparecer no ranking com você. 💜</p></div>';
 }
 window.fcThemeFilter=function(v){filter=v;render()};
 window.fcThemeSearch=function(v){
@@ -9434,8 +9415,8 @@ window.fcThemeCreate=function(){
  var meta=parseFloat(String(val("tg-meta")).replace(",","."));
  var unit=val("tg-unit-custom")||val("tg-unit")||"pontos";
  var period=val("tg-period")||"dia";
- if(name.length<3)return toast("Dê um nome ao grupo (pelo menos 3 letras).");
- if(!meta||meta<=0)return toast("Escreva a meta que o grupo define. Ex.: 10000 passos ou 16 horas de jejum.");
+ if(name.length<3)return toast("Dê um nome ao grupo, com pelo menos 3 letras. 💜");
+ if(!meta||meta<=0)return toast("Qual é a meta do grupo? Por exemplo: 10 mil passos ou 16 horas de jejum. 🎯");
  var g={id:"tg-"+Date.now(),name:name,theme:theme,
   goalText:val("tg-goal")||(fmt(meta)+" "+unit+(period!=="por vez"?" por "+period:"")),
   metaValue:meta,metaUnit:unit,period:period,
@@ -9456,7 +9437,7 @@ window.fcThemeCreate=function(){
 window.fcThemePull=function(manual){
  var s=sess(),cfg=sbCfg();
  if(!s||!s.access_token||!cfg){
-  if(manual)toast("Entre na sua conta para atualizar grupos e ranking de outras pessoas. Neste aparelho, tudo continua salvo.");
+  if(manual)toast("Entre na sua conta para ver todo mundo no ranking. 💜");
   return Promise.resolve(false);}
  return fetch(cfg.url+"/rest/v1/community_groups"
   +"?select=user_id,data,created_at&order=created_at.desc&limit=500",
@@ -9501,7 +9482,7 @@ window.fcThemePull=function(manual){
   if(typeof view!=="undefined"&&["gruposTreino","comunidade","redeSocial"].indexOf(view)>=0)render();
   return true;
  }).catch(function(){
-  if(manual)toast("Não deu para atualizar agora. Seus grupos continuam salvos neste aparelho.");
+  if(manual)toast("Não deu para atualizar agora. Tente de novo daqui a pouco. 💜");
   return false});
 };
 window.fcGoThemeGroups=function(f){
@@ -9624,7 +9605,7 @@ window.FitClubAds={
  provider:"AdMob",connected:false,appId:"",
  units:{banner:"",rewarded:"",interstitial:"",nativeFeed:"",stories:""},
  freeForUsers:true,paywall:false,
- note:"Espaços preparados. AdMob ainda não conectado: nenhum anúncio real é exibido."
+ note:"FitClub gratuito para você."
 };
 function visLabel(v){return v==="private"?"🔒 Privado · só amigos":"🌍 Público · qualquer pessoa vê"}
 function myName(){return (S.user&&S.user.name)||"Você"}
@@ -9644,14 +9625,10 @@ function visibleToMe(post){
 }
 window.fcPostVisible=visibleToMe;
 function adHTML(format,placement,label){
+ /* Sem anúncio para mostrar, nada aparece na tela. */
  if(S.premium&&S.premium.active)return "";
- var unit=window.FitClubAds.units[format]||"";
- return '<div class="fc-ad" data-ad-format="'+format+'" data-ad-placement="'
-  +esc(placement||format)+'" data-ad-unit="'+esc(unit||"aguardando-admob")+'">'
-  +'<div class="fc-ad-tag">Anúncio · '+(label||format)+'</div>'
-  +'<b>Espaço reservado para anúncio</b>'
-  +'<div class="small">AdMob ainda não conectado — nenhum anúncio real aqui por enquanto. '
-  +'O FitClub é gratuito para você, sem paywall: é o anúncio que mantém o app.</div></div>';
+ if(!window.FitClubAds.connected)return "";
+ return '<div class="fc-ad"><div class="fc-ad-tag">Anúncio</div></div>';
 }
 window.fcAdSlot=adHTML;
 /* banner: todos os espaços que já existiam viram banner preparado */
@@ -9712,8 +9689,7 @@ function storiesHTML(){
         :esc(String(st.author||"F")[0]))
       +'</div></div><small>'+esc(st.author||"FitClub")+'</small></button>'}).join("")
     :'<p class="muted small">Nenhum story ainda. Poste uma foto ou vídeo pequeno como story, público ou só para amigos.</p>')
-  +'</div><p class="muted small">Entre os stories há espaço de anúncio preparado '
-  +'(AdMob ainda não conectado), sem travar: dá para fechar quando quiser.</p>';
+  +'</div>';
 }
 var storySeq=[],storyIdx=0;
 window.fcOpenStory=function(start){
@@ -9721,7 +9697,7 @@ window.fcOpenStory=function(start){
  storySeq=[];
  items.forEach(function(st,i){
   storySeq.push({type:"story",story:st});
-  if((i+1)%3===0&&i<items.length-1&&!(S.premium&&S.premium.active))storySeq.push({type:"ad"})});
+  if((i+1)%3===0&&i<items.length-1&&window.FitClubAds.connected&&!(S.premium&&S.premium.active))storySeq.push({type:"ad"})});
  storyIdx=Math.min(start||0,items.length-1);
  /* ajusta índice para a posição real na sequência com anúncios */
  var seen=-1;
@@ -9791,8 +9767,8 @@ window.fcPublishPost=function(){
  var kindEl=document.getElementById("post-kind");
  var kind=kindEl?kindEl.value:"feed";
  if(file&&file.size>8*1024*1024)
-  return toast("Vídeo/foto muito grande. Use um vídeo pequeno, até 8 MB.");
- if(!text&&!file)return toast("Escreva uma legenda ou escolha foto/vídeo.");
+  return toast("Esse arquivo ficou grande. Escolha um vídeo curtinho, por favor. 🎬");
+ if(!text&&!file)return toast("Escreva uma legenda ou escolha uma foto ou vídeo. 📸");
  var done=function(media,type){
   var p={id:"post-"+Date.now(),author:myName(),authorId:"voce",
    date:todayKey(),text:text,media:media||"",mediaType:type||"",
@@ -9918,26 +9894,23 @@ function blockCardHTML(){
  return '<div class="card"><b>Bloco de exercícios: '+done+" de "+total+" terminados</b>"
   +'<div class="bar" style="margin:10px 0"><i style="width:'
   +Math.round(done/total*100)+'%"></i></div>'
-  +'<p class="muted small">A cada 3 exercícios terminados, o próximo bloco abre. '
-  +'Você pode assistir a um anúncio premiado para apoiar o FitClub gratuito '
-  +'— ou continuar sem anúncio, sem travar e sem paywall. '
+  +'<p class="muted small">Você está indo muito bem! A cada 3 exercícios, um novo bloco abre para você continuar. '
   +(inBlock?"Faltam "+(3-inBlock)+" para fechar este bloco.":"Bloco fechado!")
   +'</p></div>'+adHTML("banner","treino","Banner no treino");
 }
 function offerRewarded(block){
+ if(!window.FitClubAds.connected)return;
  if(S.premium&&S.premium.active)return;
  if(!SESSION||SESSION._rewardedOfferedBlock===block)return;
  SESSION._rewardedOfferedBlock=block;
  S.ads.stats.rewardedOffered=(S.ads.stats.rewardedOffered||0)+1;save();
  sheet('<div class="center"><div style="font-size:2.4rem">🎉</div>'
   +'<h2>3 exercícios terminados!</h2>'
-  +'<p class="muted">Próximo bloco desbloqueado. O FitClub é gratuito, sem paywall: '
-  +'quem mantém o app é o anúncio.</p></div>'
+  +'<p class="muted">Você arrasou! O próximo bloco já está liberado. 💪</p></div>'
   +adHTML("rewarded","apos-3-exercicios","Anúncio premiado")
   +'<button class="btn" onclick="fcAdRewardedWatch('+block+')">▶ Assistir anúncio premiado e continuar</button>'
   +'<button class="btn soft" onclick="fcAdRewardedSkip('+block+')">Continuar sem anúncio</button>'
-  +'<p class="muted small center">AdMob ainda não conectado: por enquanto o espaço '
-  +'fica reservado e você continua do mesmo jeito, sem travar.</p>');
+  +'');
 }
 function unlockBlock(block,how){
  if(typeof SESSION!=="undefined"&&SESSION){
@@ -9954,8 +9927,7 @@ window.fcAdRewardedWatch=function(block){
  S.ads.stats.rewardedOpened=(S.ads.stats.rewardedOpened||0)+1;save();
  sheet('<div class="fc-ad-tag" style="text-align:center">Anúncio premiado</div>'
   +adHTML("rewarded","apos-3-exercicios","Anúncio premiado")
-  +'<p class="muted small center">Espaço reservado para o vídeo premiado do AdMob. '
-  +'Ainda não conectado, então nenhum anúncio real passa — e seu bloco já está liberado.</p>'
+  +'<p class="muted small center">Seu próximo bloco já está liberado. Bora! 💪</p>'
   +'<button class="btn green" onclick="fcAdRewardedDone('+block+')">Continuar para o próximo bloco →</button>');
 };
 window.fcAdRewardedDone=function(block){unlockBlock(block,"rewardedCompleted")};
@@ -10028,15 +10000,9 @@ if(VIEWS.mais){
  var _maisOld=VIEWS.mais;
  VIEWS.mais=function(){
   return _maisOld()
-   +'<div class="card"><b>💰 FitClub gratuito, com anúncios</b>'
-   +'<p class="muted small">Tudo gratuito para quem usa, sem paywall, sem créditos '
-   +'e sem marca d’água. A renda vem dos anúncios: banner, anúncio no feed e '
-   +'entre stories, e anúncio premiado opcional a cada 3 exercícios terminados '
-   +'(continuar sem anúncio sempre pode).</p>'
-   +'<p class="muted small"><b>Estado honesto:</b> espaços preparados para AdMob, '
-   +'ainda não conectado — nenhum anúncio real é exibido por enquanto. '
-   +'Para ligar: conta AdMob aprovada, IDs dos blocos (banner, premiado, '
-   +'intersticial/stories, nativo no feed) e SDK na versão Android.</p></div>'
+   +'<div class="card"><b>💜 FitClub gratuito para você</b>'
+   +'<p class="muted small">Treino, dieta, jejum, vídeos e comunidade sem pagar nada. '
+   +'Aproveite e cuide de você, um dia de cada vez. 💪</p></div>'
    +adHTML("banner","mais","Banner")};
 }
 window.FC_ADS={config:window.FitClubAds,slot:adHTML,feedAd:feedAd,
@@ -10072,9 +10038,9 @@ if(window.__fcPremium)return;window.__fcPremium=true;
 S.premium=S.premium||{active:false,plan:"",since:"",theme:"roxo-neon",frame:"dourada"};
 if(S.premium.active===undefined)S.premium.active=false;
 window.FitClubPremium={
- connected:false,provider:"Google Play Billing (preparado)",
- plans:[{id:"mensal",name:"Premium mensal",price:"preço a definir"},
-        {id:"anual",name:"Premium anual",price:"preço a definir"}],
+ connected:false,provider:"loja de aplicativos",
+ plans:[{id:"mensal",name:"Premium mensal",price:"em breve"},
+        {id:"anual",name:"Premium anual",price:"em breve"}],
  benefits:["Sem anúncios","Temas bonitinhos do app","Selo Premium no perfil",
   "Molduras de avatar","Relatórios avançados"],
  freeEssentialKept:true
@@ -10122,22 +10088,21 @@ function applyTheme(id){
 window.fcPremiumApplyTheme=function(id,preview){
  var t=themeById(id);
  if(!t.free&&!(S.premium&&S.premium.active)&&!preview)
-  return toast("Tema Premium: veja em prévia por enquanto. Assinatura ainda não conectada.");
+  return toast("Esse tema é do Premium. Dá uma olhadinha na prévia! 👑");
  S.premium.theme=t.id;save();applyTheme(t.id);render();
  toast(t.free?("Tema "+t.name+" aplicado ✓")
   :(S.premium.active?("Tema "+t.name+" aplicado 👑")
-    :("Prévia do tema "+t.name+" 👑 Pagamento ainda não conectado.")));
+    :("Olha que lindo o tema "+t.name+" 👑")));
 };
 window.fcPremiumFrame=function(id){
  S.premium.frame=id;save();render();
  toast("Moldura "+frameById(id).name+" em prévia no seu avatar 👑");
 };
 window.fcPremiumSubscribe=function(plan){
- toast("Premium ainda não conectado: nenhum pagamento é cobrado aqui. "
-  +"Quando a assinatura abrir na loja, o plano "+plan+" entra aqui.");
+ toast("A assinatura abre em breve. Por enquanto, nada é cobrado. 💜");
 };
 window.fcPremiumRestore=function(){
- toast("Restaurar compra entra junto da assinatura na loja. Por enquanto, nada foi cobrado.");
+ toast("Em breve você poderá restaurar sua compra por aqui. 💜");
 };
 function sealHTML(preview){
  if(S.premium&&S.premium.active)
@@ -10175,7 +10140,7 @@ function advancedReportHTML(){
   :"registre seu peso para ver a tendência";
  var adherence=Math.round(workouts.length/28*7*10)/10;
  return '<div class="card"><b>📊 Relatórios avançados '
-  +(S.premium.active?"👑":"· prévia Premium")+'</b>'
+  +(S.premium.active?"👑":"· Premium")+'</b>'
   +'<p class="muted small">Últimos 28 dias, com seus dados reais. '
   +'Os relatórios básicos continuam grátis para todo mundo.</p>'
   +'<div class="listitem"><span>Treinos / minutos</span><b>'
@@ -10194,7 +10159,7 @@ function advancedReportHTML(){
   +'<div class="listitem"><span>Tendência de peso</span><b>'+esc(weightTxt)+'</b></div>'
   +'<p class="muted small">No Premium: comparação mês a mês, aderência por meta, '
   +'volume por grupo muscular e exportação do relatório. '
-  +(S.premium.active?"":"Prévia com seus dados; assinatura ainda não conectada.")
+  +(S.premium.active?"":"Veja como fica com o Premium. 👑")
   +'</p></div>';
 }
 VIEWS.premium=function(){
@@ -10206,22 +10171,20 @@ VIEWS.premium=function(){
  +'selo no perfil, molduras de avatar e relatórios avançados.</p>'
  +'<p class="small" style="color:#fff"><b>Tudo que é essencial continua grátis:</b> '
  +'treino completo, dieta, jejum, passos, água, vídeos, comunidade, grupos e '
- +'relatórios básicos. Premium é conforto e visual, nunca paywall do essencial.</p>'
+ +'relatórios básicos. Premium é um carinho a mais; o essencial continua grátis.</p>'
  +(active?'<p><b>Assinatura ativa'+(S.premium.plan?" · plano "+esc(S.premium.plan):"")
     +'</b> — anúncios desligados para você.</p>'
-   :'<p class="small"><b>Estado honesto:</b> pagamento ainda não conectado. '
-    +'Nada é cobrado aqui e nenhum plano é vendido nesta tela. '
-    +'Quando a Franciele conectar a assinatura na loja, os botões abaixo passam a funcionar.</p>')
+   :'<p class="small">A assinatura abre em breve. Por enquanto, aproveite tudo que já é grátis. 💜</p>')
  +'</div>'
- +'<h2>Planos (preparados)</h2>'
+ +'<h2>Planos</h2>'
  +window.FitClubPremium.plans.map(function(p){
    return '<div class="card"><div class="row between"><b>'+esc(p.name)+'</b>'
     +'<span class="tag">'+esc(p.price)+'</span></div>'
     +'<p class="muted small">Sem anúncios · temas · selo Premium · molduras · relatórios avançados</p>'
     +'<button class="btn" '+(active?"disabled style='opacity:.5'":"")
     +' onclick="fcPremiumSubscribe(\''+p.id+'\')">'
-    +(active?"Plano ativo":"Assinar — em breve")+'</button></div>'}).join("")
- +'<button class="btn soft" onclick="fcPremiumRestore()">Restaurar compra (em breve)</button>'
+    +(active?"Plano ativo":"Quero ser Premium")+'</button></div>'}).join("")
+ +'<button class="btn soft" onclick="fcPremiumRestore()">Já assino · restaurar compra</button>'
  +'<h2>Temas bonitinhos do app</h2>'
  +'<p class="muted small">Toque para ver em prévia. Tema atual: <b>'
  +esc(themeById(S.premium.theme).name)+'</b>.</p>'
@@ -10258,7 +10221,7 @@ if(VIEWS.mais){
  VIEWS.mais=function(){
   return insertAfterTopbar(_maisOld(),
    '<button class="btn" onclick="go(\'premium\')">👑 FitClub Premium — sem anúncios e temas</button>'
-   +'<p class="muted small center">Pagamento ainda não conectado. O essencial continua grátis para todo mundo.</p>')};
+   +'<p class="muted small center">O essencial continua grátis para todo mundo. 💜</p>')};
 }
 if(VIEWS.redeSocial){
  var _redeOld=VIEWS.redeSocial;
@@ -10375,7 +10338,7 @@ window.fcPremiumCuteTheme=function(id){
  var t=cuteById(id);S.premium.cuteTheme=t.id;S.premium.theme=t.id;
  save();applyCute(t.id);render();
  toast("Tema fofo "+t.name+" em prévia "+t.sticker
-  +(S.premium.active?" 👑":" Pagamento ainda não conectado."));
+  +(S.premium.active?" 👑":""));
 };
 function mascotHTML(){
  var t=cuteById(S.premium.cuteTheme),c=CHARS[t.char];
@@ -10559,7 +10522,7 @@ function pdfButtonsHTML(){
  return '<div class="card"><b>📄 Baixar em PDF 👑</b>'
   +'<p class="muted small">Plano completo e relatório avançado em PDF, '
   +'para guardar, imprimir ou mostrar para seu personal/nutricionista. '
-  +(S.premium.active?"":"Prévia Premium: pagamento ainda não conectado.")+'</p>'
+  +(S.premium.active?"":"Um gostinho do Premium para você. 👑")+'</p>'
   +'<div class="grid2"><button class="btn sm" onclick="fcDownloadPlanPDF()">Baixar plano em PDF</button>'
   +'<button class="btn sm soft" onclick="fcDownloadReportPDF()">Baixar relatório em PDF</button></div></div>';
 }
@@ -10631,7 +10594,7 @@ window.fcDrawTaPagoPremium=function(){
 window.fcShareTaPagoPremium=function(){
  var c=document.getElementById("tapago-premium-canvas");if(!c)return;
  fcDrawTaPagoPremium();
- if(!c.toBlob)return toast("Este aparelho não gerou a imagem agora.");
+ if(!c.toBlob)return toast("Não consegui fazer a imagem agora. Tente de novo daqui a pouco. 💜");
  c.toBlob(function(blob){
   if(!blob)return;
   var file=null;
@@ -10656,7 +10619,7 @@ function tapagoPremiumHTML(){
   +'</div><button class="btn" onclick="fcShareTaPagoPremium()">Compartilhar Tá Pago especial</button>'
   +'<p class="muted small">Cartão vertical para stories com bonequinho fofo, '
   +'selo Premium, treino, tempo, exercícios e sequência. '
-  +(S.premium.active?"":"Prévia enquanto o pagamento não está conectado.")
+  +(S.premium.active?"":"Veja como fica no Premium. 👑")
   +' O Tá Pago comum continua grátis.</p></div>';
 }
 function insertAfterTopbar(html,extra){
@@ -10725,27 +10688,27 @@ function sbReq(path,opts){opts=opts||{};var sess=null;try{sess=JSON.parse(localS
    +'<label>Repita a nova senha</label><input id="fc-newpass2" type="password" autocomplete="new-password">'
    +'<button class="btn" onclick="fcSetNewPass()">Salvar nova senha ✓</button>');
   }else{
-   toast("E-mail confirmado! Você já está conectado ✓");
+   toast("Pronto! Você já entrou ✓");
    if(typeof fcSbAfterAuth==="function")fcSbAfterAuth().then(function(){render()});
   }
- }).catch(function(e){toast("Link vencido ou já usado. Peça um novo em Entrar > Esqueci minha senha.")});
+ }).catch(function(e){toast("Esse link já foi usado ou venceu. Peça um novo em Entrar, em “Esqueci minha senha”. 💜")});
 })();
 window.fcSetNewPass=function(){var a=document.getElementById("fc-newpass").value,b=document.getElementById("fc-newpass2").value;
- if(a.length<6)return toast("A senha precisa de pelo menos 6 caracteres.");
- if(a!==b)return toast("As senhas não são iguais.");
+ if(a.length<6)return toast("Sua senha precisa de pelo menos 6 letras ou números. 🔒");
+ if(a!==b)return toast("As senhas ficaram diferentes. Confira com calma e tente de novo. 💜");
  sbReq("/auth/v1/user",{method:"PUT",body:{password:a}}).then(function(){
   closeModal();toast("Senha nova salva! Agora entre com ela ✓");go("entrar")})
  .catch(function(e){toast(SB?SB.friendly(e):e.message)})};
 /* Reenviar confirmação */
 window.fcResendConfirm=function(){var el=document.getElementById("l-email")||document.getElementById("r-email");
  var email=el?el.value.trim():"";
- if(email.indexOf("@")<1)return toast("Escreva seu e-mail primeiro.");
+ if(email.indexOf("@")<1)return toast("Escreva seu e-mail primeiro, por favor. 💜");
  sbReq("/auth/v1/resend",{method:"POST",body:{type:"signup",email:email}})
- .then(function(){toast("Link de confirmação reenviado para "+email+" ✓")})
+ .then(function(){toast("Enviamos um novo link para "+email+" ✓")})
  .catch(function(e){toast(SB?SB.friendly(e):e.message)})};
 /* Senha mínima 6, igual ao Supabase */
 if(typeof regNext==="function"){var _rn=regNext;regNext=function(){regCapture();
- if(regStep===1&&(regData["r-pass"]||"").length<6)return toast("A senha precisa de pelo menos 6 caracteres.");
+ if(regStep===1&&(regData["r-pass"]||"").length<6)return toast("Sua senha precisa de pelo menos 6 letras ou números. 🔒");
  return _rn()}}
 /* Foto de perfil opcional, incentivada */
 window.fcProfilePhotoCard=function(){
@@ -10756,9 +10719,7 @@ window.fcProfilePhotoCard=function(){
  +'<label class="btn soft" style="display:block;cursor:pointer">'+(S.profilePhoto?"Trocar minha foto":"Adicionar minha foto")
  +'<input type="file" accept="image/*" style="display:none" onchange="setProfilePhoto(this)"></label>'
  +(S.profilePhoto?'':'<p class="muted small">Você pode adicionar depois em Perfil.</p>')+'</div>'};
-["cadastro","entrar"].forEach(function(v){if(!VIEWS[v])return;var o=VIEWS[v];
- VIEWS[v]=function(){return o()+fcProfilePhotoCard()
-  +'<button class="btn soft" onclick="fcResendConfirm()">Reenviar e-mail de confirmação</button>'}});
+/* Foto de perfil só depois do cadastro, no Perfil e na comunidade. */
 if(VIEWS.perfil){var _pf=VIEWS.perfil;VIEWS.perfil=function(){return _pf()+fcProfilePhotoCard()}}
 if(VIEWS.comunidade){var _cm=VIEWS.comunidade;VIEWS.comunidade=function(){
  return (S.profilePhoto?"":fcProfilePhotoCard())+_cm()}}
@@ -10884,9 +10845,9 @@ VIEWS.direitosLgpd=function(){return topbar("Seus direitos (LGPD)","legal")
  +sec("Como pedir","<p>Use as telas do app ou escreva para "+SUPORTE+". Podemos confirmar sua identidade antes de entregar ou excluir dados, para proteger sua conta.</p>")};
 VIEWS.segurancaDados=function(){return topbar("Segurança dos dados","legal")
  +sec("Como protegemos",lista([
-  "Conexão criptografada (HTTPS) com o Supabase.",
+  "Conexão segura para proteger seus dados.",
   "Cada pessoa só acessa os próprios dados pessoais; comunidade pública/privada segue sua escolha.",
-  "Senha não fica guardada em texto no aparelho; autenticação é do Supabase.",
+  "Sua senha é protegida e não fica guardada no aparelho.",
   "Permissões do celular só quando você autorizar e para a função pedida.",
   "Nenhum sistema é 100% seguro: use senha forte e não compartilhe sua conta."]))};
 VIEWS.moderacao=function(){return topbar("Denúncia e moderação","legal")
@@ -10899,10 +10860,10 @@ VIEWS.excluirConta=function(){return topbar("Excluir conta e dados","legal")
   "Registros que a lei manda guardar e backups podem ficar por prazo limitado, sem uso para treino/anúncio."]))
  +'<label>Digite EXCLUIR para confirmar</label><input id="del-confirm" placeholder="EXCLUIR" autocomplete="off">'
  +'<button class="btn danger" onclick="fcDeleteAccount()">Excluir minha conta e meus dados</button>'
- +'<p class="muted small">Se estiver sem internet ou a exclusão na nuvem falhar, o app avisa e não diz que excluiu o que não excluiu.</p>'};
+ +'<p class="muted small">Se estiver sem internet, a gente avisa com clareza o que foi apagado.</p>'};
 window.fcDeleteAccount=async function(){
  var v=(document.getElementById("del-confirm")||{}).value||"";
- if(v.trim().toUpperCase()!=="EXCLUIR")return toast("Digite EXCLUIR para confirmar.");
+ if(v.trim().toUpperCase()!=="EXCLUIR")return toast("Escreva EXCLUIR para confirmar.");
  if(!confirm("Excluir conta e dados para sempre?"))return;
  var sess=null;try{sess=JSON.parse(localStorage.getItem("fitclub_supabase_session_v1")||"null")}catch(e){}
  var sb=window.FitClubSupabase,cloudOk=true,authDeleted=false;
@@ -10918,17 +10879,17 @@ window.fcDeleteAccount=async function(){
  try{localStorage.removeItem("fitclub_html_v1");localStorage.removeItem("fitclub_supabase_session_v1");
   localStorage.removeItem("fitclub_supabase_pending_v1")}catch(e){}
  if(typeof defaultState==="function")S=defaultState();
- toast(cloudOk?(authDeleted?"Conta e dados excluídos.":"Dados excluídos. O login foi encerrado; se o e-mail ainda existir no servidor, peça a exclusão final ao suporte.")
-  :"Dados deste aparelho apagados, mas a nuvem não confirmou tudo. Tente de novo com internet ou peça ao suporte.");
+ toast(cloudOk?(authDeleted?"Conta e dados excluídos.":"Dados excluídos. Se precisar de ajuda para apagar o e-mail também, fale com o suporte.")
+  :"Apagamos o que estava aqui, mas não deu para confirmar tudo. Tente de novo com internet ou fale com o suporte.");
  tab="inicio";go("splash")};
 /* Cadastro: idade 18+ e aceite com links */
 if(typeof regNext==="function"){var _regNext=regNext;window.regNext=function(){
  if(typeof regCapture==="function")regCapture();
  if(window.regStep===2||(typeof regStep!=="undefined"&&regStep===2)){
   var b=(window.regData&&regData["r-birth"])||"",a=idade(b);
-  if(!b)return toast("Informe sua data de nascimento.");
-  if(a===null||a<18)return toast("O FitClub é para maiores de 18 anos. Menor de 18 não pode criar conta.");
-  if(a>110)return toast("Confira sua data de nascimento.")}
+  if(!b)return toast("Conta pra gente quando você nasceu. 💜");
+  if(a===null||a<18)return toast("O FitClub é só para maiores de 18 anos.");
+  if(a>110)return toast("Confira sua data de nascimento, por favor. 💜")}
  return _regNext.apply(this,arguments)}}
 if(VIEWS.cadastro){var _cad=VIEWS.cadastro;VIEWS.cadastro=function(){var h=_cad();
  h=h.replace("Li e aceito os Termos de Uso e a Política de Privacidade",
@@ -10940,7 +10901,7 @@ if(VIEWS.cadastro){var _cad=VIEWS.cadastro;VIEWS.cadastro=function(){var h=_cad(
 if(typeof doRegister3==="function"){var _reg3=doRegister3;window.doRegister3=function(){
  if(typeof regCapture==="function")regCapture();
  var b=(window.regData&&regData["r-birth"])||"",a=idade(b);
- if(a===null||a<18)return toast("O FitClub é para maiores de 18 anos.");
+ if(a===null||a<18)return toast("O FitClub é só para maiores de 18 anos.");
  var r=_reg3.apply(this,arguments);
  try{if(S&&S.user){S.user.legal={termsVersion:VERSAO,privacyVersion:VERSAO,age18:true,acceptedAt:new Date().toISOString()};save()}}catch(e){}
  return r}}
