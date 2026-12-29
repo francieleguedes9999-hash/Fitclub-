@@ -18915,7 +18915,7 @@ var T={posts:"community_posts",stories:"community_stories",
  groupMessages:"community_group_messages",
  messages:"community_messages",
  notifications:"community_notifications",
- saved:"saved",trainerStudents:"trainer_students",
+ saved:"community_saved_posts",trainerStudents:"trainer_students",
  challengeParticipants:"challenge_participants"};
 var unavailable={},syncing=false,timer=null,ws=null,wsTimer=null,ref=0,suppressSave=false;
 function sess(){try{return JSON.parse(localStorage.getItem(SESS)||"null")}catch(e){return null}}
@@ -19118,11 +19118,11 @@ async function buildSets(){
   saved.push({client_id:"saved-reel-"+r.id,targetType:"reel",targetId:r.id})});
  var likes=[],comments=[];
  (S.communityPosts||[]).concat(S.socialPosts||[]).forEach(function(p){
-  if(p.liked)likes.push({client_id:"like-"+p.id,targetType:"post",targetId:p.id});
+  if(p.liked)likes.push({client_id:"like-"+p.id,targetType:"post",targetId:p.id,targetAuthorId:p.authorId||null});
   (p.comments||[]).forEach(function(cm,idx){
    if(cm.mine||cm.authorId==="voce"||cm.name===((S.user&&S.user.name||"").split(" ")[0]))
     comments.push({client_id:"comment-"+p.id+"-"+(cm.id||idx),
-     targetType:"post",targetId:p.id,text:cm.text||"",
+     targetType:"post",targetId:p.id,targetAuthorId:p.authorId||null,text:cm.text||"",
      replyTo:cm.replyTo||null,createdAt:cm.createdAt||null})})});
  var groupIds={};
  (S.groupsJoined||[]).concat(c.joinedGroups||[]).forEach(function(id){groupIds[id]=1});
@@ -21182,7 +21182,7 @@ document.addEventListener("visibilitychange",function(){
 window.addEventListener("pagehide",persistDM);
 window.addEventListener("beforeunload",persistDM);
 setInterval(function(){
- if(!document.hidden&&navigator.onLine)schedulePull(100,true)},30000);
+ if(!document.hidden&&navigator.onLine)schedulePull(100,true)},4000);
 setTimeout(function(){pullAll(true);connectRealtime();retryOutbox()},350);
 window.HorseFitDM={pull:pullAll,retry:retryOutbox,realPeople:realPeople,
  validProfile:validProfile,conversationId:conversationId,
@@ -21508,11 +21508,16 @@ function notifItems(){
   items.push({id:"follow-"+id,icon:"👥",personId:id,
    title:(p.name||"@"+p.username)+" "+tr("começou a seguir você","started following you","empezó a seguirte"),
    text:p.username?"@"+p.username:"",go:"perfilComunidade",arg:id})});
- (S.remoteNotifications||[]).forEach(function(n,i){
-  if(!n)return;
-  items.push({id:"remote-"+(n.id||n.client_id||i),icon:"🔔",
-   title:n.title||tr("Novidade no HorseFit","News on HorseFit","Novedades en HorseFit"),
-   text:n.text||"",go:"comunidade",arg:""})});
+  (S.hfDerivedNotifs||[]).forEach(function(n){if(n)items.push(n)});
+  (S.remoteNotifications||[]).forEach(function(n,i){
+   if(!n||n.kind==="notif_read"||n.notificationId)return;
+   if(n.toUserId&&me&&n.toUserId!==me)return;
+   var pid=n.fromUserId||null,pp=pid?map[pid]:null;
+  items.push({id:"remote-"+(n.id||n.client_id||i),icon:"🔔",personId:pid,
+   title:n.title||((pp?(pp.name||"@"+pp.username):tr("Alguém","Someone","Alguien"))+" "+(n.type==="follow"?tr("começou a seguir você","started following you","empezó a seguirte"):n.type==="like"?tr("curtiu sua publicação","liked your post","le gustó tu publicación"):n.type==="comment"?tr("comentou sua publicação","commented on your post","comentó tu publicación"):n.type==="message"?tr("enviou uma mensagem","sent you a message","te envió un mensaje"):tr("Novidade no HorseFit","News on HorseFit","Novedades en HorseFit"))),
+    text:n.text||(pp&&pp.username?"@"+pp.username:""),
+    go:n.type==="message"?"conversa":n.type==="follow"?"perfilComunidade":"comunidade",
+    arg:n.type==="message"||n.type==="follow"?(pid||""):""})});
  try{
   (typeof notifyList==="function"?notifyList():[]).forEach(function(n){
    items.push({id:n.id,icon:n.icon||"🔔",title:n.title,text:n.text,
@@ -21557,5 +21562,147 @@ setTimeout(function(){loadFollows(true)},1200);
 }catch(e){console.error("HorseFit galeria/social",e)}})();
 </script>
 
+
+<script>
+/* ===== HorseFit tempo real de verdade: polling curto + notificações =====
+   Realtime (websocket) já escuta mensagens/notificações/seguidores/
+   curtidas/comentários; este polling curto (4s mensagens, 5s social)
+   garante chegada mesmo se o websocket cair. Notificações de
+   seguidor/curtida/comentário/mensagem são derivadas das tabelas
+   reais e também gravadas como evento para o destinatário
+   (community_notifications, data.toUserId). A leitura do
+   destinatário depende da política RLS no Supabase (ver SQL
+   entregue ao agente pai): sem ela, só o dono da linha lê. */
+(function(){try{
+if(window.__hfRealtimeNotif)return;window.__hfRealtimeNotif=true;
+var UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function sess(){try{return JSON.parse(localStorage.getItem("fitclub_supabase_session_v1")||"null")}catch(e){return null}}
+function me(){var s=sess();return s&&s.user?s.user.id:null}
+function cfg(){return window.FitClubSupabase&&FitClubSupabase.config}
+async function req(path,opts){var c=cfg(),s=sess();if(!c||!s||!s.access_token)throw new Error("sem sessao");
+ opts=opts||{};var ctl=window.AbortController?new AbortController():null;
+ var t=ctl?setTimeout(function(){ctl.abort()},12000):null;
+ try{var r=await fetch(c.url+path,{method:opts.method||"GET",
+  headers:{apikey:c.anonKey,"Content-Type":"application/json",
+   Authorization:"Bearer "+s.access_token},
+  body:opts.body?JSON.stringify(opts.body):undefined,
+  signal:ctl?ctl.signal:undefined});
+  var txt=await r.text(),d=null;try{d=txt?JSON.parse(txt):null}catch(e){d=txt}
+  if(!r.ok){var e=new Error("HTTP "+r.status);e.status=r.status;throw e}
+  return d}finally{if(t)clearTimeout(t)}}
+function people(){var m={};((window.S&&S.remoteProfiles)||[]).forEach(function(p){m[p.id]=p});return m}
+function pname(id){var p=people()[id];return p?(p.name||"@"+(p.username||"")):"Alguém"}
+async function pullDerived(){
+ var uid=me();if(!uid||document.hidden||!navigator.onLine)return;
+ var tables=["community_follows","community_likes","community_comments","community_notifications"];
+ var rows={};
+ for(var i=0;i<tables.length;i++){
+  try{rows[tables[i]]=await req("/rest/v1/"+tables[i]+"?select=id,user_id,data,created_at&order=created_at.desc&limit=300")||[]}
+  catch(e){rows[tables[i]]=[]}}
+ var items=[],seen={};
+ function add(n){if(!n||seen[n.id])return;seen[n.id]=1;items.push(n)}
+ (rows.community_follows||[]).forEach(function(r){var d=r.data||{};
+  if(r.user_id!==uid&&d.followingId===uid)
+   add({id:"follow-"+r.user_id,icon:"👥",personId:r.user_id,
+    title:pname(r.user_id)+" começou a seguir você",
+    text:(people()[r.user_id]&&people()[r.user_id].username)?"@"+people()[r.user_id].username:"",
+    go:"perfilComunidade",arg:r.user_id,at:r.created_at})});
+ (rows.community_likes||[]).forEach(function(r){var d=r.data||{};
+  if(r.user_id!==uid&&d.targetAuthorId===uid)
+   add({id:"like-"+r.user_id+"-"+d.targetId,icon:"❤️",personId:r.user_id,
+    title:pname(r.user_id)+" curtiu sua publicação",text:"",
+    go:"comunidade",arg:"",at:r.created_at})});
+ (rows.community_comments||[]).forEach(function(r){var d=r.data||{};
+  if(r.user_id!==uid&&d.targetAuthorId===uid)
+   add({id:"comment-"+(d.client_id||r.id),icon:"💬",personId:r.user_id,
+    title:pname(r.user_id)+" comentou sua publicação",
+    text:String(d.text||"").slice(0,90),go:"comunidade",arg:"",at:r.created_at})});
+ (rows.community_notifications||[]).forEach(function(r){var d=r.data||{};
+  if(d.kind!=="hf_notification"||d.toUserId!==uid||r.user_id===uid)return;
+  add({id:"remote-"+(d.client_id||r.id),icon:"🔔",personId:d.fromUserId||r.user_id,
+   title:d.title||(pname(r.user_id)+" tem uma novidade para você"),
+   text:d.text||"",go:d.type==="message"?"conversa":d.type==="follow"?"perfilComunidade":"comunidade",
+   arg:d.type==="message"||d.type==="follow"?r.user_id:"",at:r.created_at})});
+ /* mensagens não lidas viram notificação também */
+ try{var dm=(window.S&&S.directMessages)||{},read=(S&&S.dmRead)||{};
+  Object.keys(dm).forEach(function(peer){if(!UUID_RE.test(peer))return;
+   var unread=(dm[peer]||[]).filter(function(m){return m.from!=="voce"&&!m.hiddenForMe&&
+    (!read[peer]||!read[peer].readAt||m.createdAt>read[peer].readAt)});
+   if(unread.length)add({id:"msg-"+peer+"-"+unread[unread.length-1].id,icon:"💬",
+    personId:peer,title:pname(peer)+" enviou uma mensagem",
+    text:String(unread[unread.length-1].text||"📷 Mídia").slice(0,90),
+    go:"conversa",arg:peer,at:unread[unread.length-1].createdAt})})}catch(e){}
+ items.sort(function(a,b){return String(b.at||"").localeCompare(String(a.at||""))});
+ var before=JSON.stringify((window.S&&S.hfDerivedNotifs||[]).map(function(n){return n.id}));
+ if(window.S)S.hfDerivedNotifs=items.slice(0,80);
+ var after=JSON.stringify(items.map(function(n){return n.id}));
+ if(before!==after&&typeof render==="function"&&
+   ["notificacoes","comunidade","mensagens"].indexOf(window.view)>=0)render();
+}
+/* grava evento de notificação para o destinatário quando eu
+   sigo/curto/comento/mando mensagem (detecta mudança local) */
+var snap=null,sending={};
+function snapshot(){
+ var f={following:[],likes:[],comments:[],messages:[]};
+ try{f.following=((S.community&&S.community.following)||[]).filter(function(id){return UUID_RE.test(id)});
+  (S.communityPosts||[]).concat(S.socialPosts||[]).forEach(function(p){
+   if(p.liked&&UUID_RE.test(String(p.authorId)))f.likes.push(p.id+"|"+p.authorId);
+   (p.comments||[]).forEach(function(cm){
+    if((cm.mine||cm.authorId==="voce")&&UUID_RE.test(String(p.authorId)))
+     f.comments.push((cm.id||cm.text)+"|"+p.id+"|"+p.authorId+"|"+String(cm.text||"").slice(0,90))})});
+  Object.keys(S.directMessages||{}).forEach(function(peer){
+   if(!UUID_RE.test(peer))return;
+   (S.directMessages[peer]||[]).forEach(function(m){
+    if(m.from==="voce"||m.mine)f.messages.push(m.id+"|"+peer)})});
+ }catch(e){}
+ return f}
+async function notifyEvent(type,toUserId,targetId,text){
+ var uid=me();if(!uid||!UUID_RE.test(String(toUserId))||toUserId===uid)return;
+ var cid="hf-notif-"+type+"-"+uid+"-"+targetId;
+ if(sending[cid])return;sending[cid]=1;
+ try{
+  var q="/rest/v1/community_notifications?user_id=eq."+uid+
+   "&data->>client_id=eq."+encodeURIComponent(cid)+"&select=id";
+  var rows=await req(q);
+  var data={client_id:cid,id:cid,kind:"hf_notification",type:type,
+   fromUserId:uid,toUserId:toUserId,targetId:String(targetId),
+   text:text||"",createdAt:new Date().toISOString()};
+  if(rows&&rows.length)
+   await req("/rest/v1/community_notifications?id=eq."+rows[0].id,
+    {method:"PATCH",body:{data:data,updated_at:new Date().toISOString()}});
+  else await req("/rest/v1/community_notifications",
+    {method:"POST",body:{user_id:uid,data:data}});
+ }catch(e){}finally{delete sending[cid]}}
+function diffNotify(){
+ if(!me())return;
+ var now=snapshot();
+ if(!snap){snap=now;return}
+ now.following.forEach(function(id){
+  if(snap.following.indexOf(id)<0)notifyEvent("follow",id,id,"")});
+ now.likes.forEach(function(k){
+  if(snap.likes.indexOf(k)<0){var a=k.split("|");notifyEvent("like",a[1],a[0],"")}});
+ now.comments.forEach(function(k){
+  if(snap.comments.indexOf(k)<0){var a=k.split("|");
+   notifyEvent("comment",a[2],a[1],a[3]||"")}});
+ now.messages.forEach(function(k){
+  if(snap.messages.indexOf(k)<0){var a=k.split("|");
+   notifyEvent("message",a[1],a[0],"")}});
+ snap=now}
+var busy=false;
+async function tick(){
+ if(busy||document.hidden||!navigator.onLine||!me())return;
+ busy=true;
+ try{diffNotify();
+  if(window.HorseFitDM)await HorseFitDM.pull(true);
+  await pullDerived();
+ }catch(e){}finally{busy=false}}
+setInterval(tick,5000);
+setTimeout(tick,1200);
+window.addEventListener("online",tick);
+window.addEventListener("focus",tick);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)tick()});
+window.HorseFitRealtimeNotif={pull:pullDerived,tick:tick};
+}catch(e){console.error("HorseFit tempo real notificações",e)}})();
+</script>
 </body>
 </html>
