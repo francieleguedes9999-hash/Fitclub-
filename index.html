@@ -9641,6 +9641,18 @@ function fcThread(id){
  var all=fcDMs();
  if(!Array.isArray(all[id]))all[id]=[];
  return all[id]}
+window.hfWelcomeChat=function(){
+ sheet('<div style="text-align:center;padding:6px 2px">'
+  +'<div class="avatar" style="width:72px;height:72px;margin:0 auto;background:#0a0a0a;color:var(--gold,#d4af37);font-size:34px">♞</div>'
+  +'<h2 style="margin:12px 0 4px">HorseFit</h2>'
+  +'<p class="muted" style="line-height:1.55">'
+  +tr("Bem-vinda ao HorseFit! Aqui você treina, cuida da alimentação, acompanha seu jejum e encontra pessoas no mesmo ritmo. Encontre alguém em Recomendados para seguir e comece sua primeira conversa.",
+      "Welcome to HorseFit! Train, eat well, track your fasting and meet people at your pace. Find someone in Recommended to follow and start your first chat.",
+      "¡Bienvenida a HorseFit! Entrena, cuida tu alimentación, sigue tu ayuno y conoce personas a tu ritmo. Encuentra a alguien en Recomendados para seguir y empieza tu primera conversación.")
+  +'</p><button class="btn" onclick="closeModal();go(\'buscar\')">'
+  +tr("Encontrar pessoas","Find people","Encontrar personas")+'</button>'
+  +'<button class="btn soft" onclick="closeModal()">'
+  +tr("Fechar","Close","Cerrar")+'</button></div>')};
 VIEWS.mensagens=function(){
  ensureCommunity();
  var ids=["luna","rafa","bella","fitclub"]
@@ -20006,6 +20018,16 @@ if(typeof fcYtAttempt==="function"){
 .hfdm-person .sub{display:block;color:var(--muted);font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .hfdm-actions{display:flex;gap:7px;flex:none}.hfdm-actions .btn{width:auto;margin:0;padding:9px 12px;min-height:40px}
 .hfdm-status{font-size:.72rem;color:var(--muted);text-align:right;margin:2px 4px 8px}
+.hfdm-audio{display:flex;align-items:center;gap:9px;min-width:205px;max-width:250px}
+.hfdm-audio .play{flex:0 0 38px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.22);color:inherit;font-size:15px;display:grid;place-items:center;cursor:pointer}
+.hf2-msgrow.them .hfdm-audio .play{background:rgba(212,175,55,.18);color:var(--gold,#d4af37)}
+.hfdm-wave{flex:1;display:flex;align-items:center;gap:2px;height:30px;overflow:hidden}
+.hfdm-wave i{flex:1;min-width:2px;border-radius:99px;background:currentColor;opacity:.35}
+.hfdm-wave i.on{opacity:1}
+.hfdm-atime{font-size:.72rem;opacity:.85;min-width:30px;text-align:right}
+.hfdm-aavatar{flex:0 0 auto;position:relative}
+.hfdm-retry{display:block;margin:2px 4px 8px auto;background:none;border:0;color:#fda4af;font:inherit;font-size:.75rem;font-weight:800;cursor:pointer;text-align:right}
+.hfdm-welcome .hfdm-prev{white-space:normal}
 .hfdm-seen{display:flex;align-items:center;justify-content:flex-end;gap:6px;font-size:.74rem;color:var(--muted);margin:2px 2px 10px}
 .hfdm-quote{border-left:3px solid #d4af37;background:rgba(212,175,55,.12);border-radius:8px;padding:6px 8px;margin-bottom:6px;font-size:.82rem;opacity:.92}
 .hfdm-reaction{display:inline-block;background:#1c1c1e;border:1px solid rgba(212,175,55,.45);border-radius:999px;padding:1px 7px;margin-top:-8px;position:relative;z-index:2}
@@ -20152,7 +20174,8 @@ function normalizeMessage(m,peer){
   time:m.time||new Date(created).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}),
   edited:!!m.edited,replyTo:m.replyTo||null,reaction:m.reaction||null,
   hiddenForMe:!!m.hiddenForMe,deletedForAll:!!m.deletedForAll,
-  status:m.status||(mine?"sent":"received"),seenAt:m.seenAt||null}}
+  status:m.status||(mine?"sent":"received"),seenAt:m.seenAt||null,
+  sendError:!!m.sendError,attempts:m.attempts||0,duration:m.duration||0}}
 function sortThread(list){
  return list.sort(function(a,b){
   if(a.createdAt!==b.createdAt)return a.createdAt<b.createdAt?-1:1;
@@ -20224,10 +20247,11 @@ async function req(path,opts){
  var c=cfg(),s=sess();
  if(!c||!s||!s.user)return null;
  try{if(window.HorseFitSocialSync&&HorseFitSocialSync.ensureFresh)
-  await HorseFitSocialSync.ensureFresh(false)}catch(e){}
+  await Promise.race([HorseFitSocialSync.ensureFresh(false),
+   new Promise(function(r){setTimeout(r,5000)})])}catch(e){}
  s=sess();if(!s||!s.access_token)return null;
  var ctrl=null,timer=null;
- try{ctrl=new AbortController();timer=setTimeout(function(){ctrl.abort()},18000)}catch(e){}
+ try{ctrl=new AbortController();timer=setTimeout(function(){ctrl.abort()},opts.timeoutMs||18000)}catch(e){}
  try{
   var r=await fetch(c.url+path,{method:opts.method||"GET",
    signal:ctrl?ctrl.signal:undefined,
@@ -20317,16 +20341,33 @@ async function uploadMedia(m){
  if(!blob&&m.file&&m.file.indexOf("data:")===0)blob=dataUrlBlob(m.file);
  if(!blob&&m.audio&&m.audio.indexOf("data:")===0)blob=dataUrlBlob(m.audio);
  if(!blob)return !(m.mediaPending||m.filePath||m.audioPath);
- var type=blob.type||m.mimeType||"application/octet-stream";
+ /* mime limpo: "audio/webm;codecs=opus" vira "audio/webm" —
+    com codecs o bucket recusava e o áudio ficava enviando */
+ var type=String(blob.type||m.mimeType||"application/octet-stream").split(";")[0].trim().toLowerCase();
+ if(m.mediaType==="audio"&&type.indexOf("audio/")!==0)
+  type=/mp4|m4a/.test(type)?"audio/mp4":"audio/webm";
  var path=me+"/private/"+conversationId(m.peerId).replace(/[^A-Za-z0-9_-]/g,"_")+
   "/"+m.id+"."+extFor(type,m.fileName);
- await req("/storage/v1/object/media/"+path,{method:"POST",rawBody:true,
-  body:blob,contentType:type,headers:{"x-upsert":"true"}});
+ var sendBlob=(blob.type===type)?blob:new Blob([blob],{type:type});
+ try{
+  await req("/storage/v1/object/media/"+path,{method:"POST",rawBody:true,
+   body:sendBlob,contentType:type,headers:{"x-upsert":"true"},
+   timeoutMs:45000});
+ }catch(e){
+  /* bucket pode recusar o tipo: tenta de novo como arquivo comum,
+     o caminho continua na pasta da dona e o outro aparelho baixa */
+  if(e&&(e.status===400||e.status===403||e.status===415)){
+   await req("/storage/v1/object/media/"+path,{method:"POST",rawBody:true,
+    body:new Blob([blob],{type:"application/octet-stream"}),
+    contentType:"application/octet-stream",headers:{"x-upsert":"true"},
+    timeoutMs:45000});
+  }else throw e}
  var url=await signedUrl(path);
- if(m.mediaType==="audio"){m.audioPath=path;if(url)m.audio=url}
- else{m.filePath=path;if(url)m.file=url}
+ if(m.mediaType==="audio"){m.audioPath=path;
+  m.audio=url||m.audio||URL.createObjectURL(blob)}
+ else{m.filePath=path;m.file=url||m.file||URL.createObjectURL(blob)}
  m.mediaPending=false;m.mimeType=type;m.fileSize=blob.size;
- await idbDelete(m.id);
+ if(url)await idbDelete(m.id);
  return true}
 async function sendRemote(m){
  if(!myUid()||!UUID_RE.test(String(m.peerId)))return false;
@@ -20334,7 +20375,7 @@ async function sendRemote(m){
   var ok=await uploadMedia(m);
   if(!ok)throw new Error("midia pendente")}
  await upsertRow("community_messages",payloadFor(m));
- m.status=m.seenAt?"seen":"sent";
+ m.status=m.seenAt?"seen":"sent";m.sendError=false;m.attempts=0;
  var o=outbox();delete o.messages[m.id];saveOutbox(o);
  persistDM();try{save()}catch(e){}
  return true}
@@ -20342,7 +20383,8 @@ async function queueAndSend(m){
  var o=outbox();o.messages[m.id]={peerId:m.peerId,message:stripForBackup(m)};
  saveOutbox(o);persistDM();
  try{await sendRemote(m);return true}
- catch(e){m.status="pending";persistDM();scheduleRetry();return false}}
+ catch(e){m.status="pending";m.sendError=true;m.attempts=(m.attempts||0)+1;
+  persistDM();scheduleRetry();return false}}
 function scheduleRetry(){
  clearTimeout(retryTimer);
  retryTimer=setTimeout(function(){retryOutbox()},4000)}
@@ -20355,7 +20397,10 @@ async function retryOutbox(){
   if(!item)continue;
   var m=mergeMessage(item.peerId,item.message,false);
   if(!m){delete o.messages[ids[i]];changed=true;continue}
-  try{await sendRemote(m);changed=true}catch(e){}}
+  try{await sendRemote(m);changed=true}
+  catch(e){m.sendError=true;m.attempts=(m.attempts||0)+1;
+   persistDM();scheduleRetry();
+   if(view==="conversa"||view==="mensagens")render()}}
  o=outbox();
  var peers=Object.keys(o.receipts||{});
  for(var j=0;j<peers.length;j++){
@@ -20440,8 +20485,13 @@ async function refreshMediaUrls(){
    var path=m.filePath||m.audioPath;
    var url=m.file||m.audio;
    if(path&&(!url||url.indexOf("blob:")===0)){
-    jobs.push(signedUrl(path).then(function(u){
-     if(u){if(m.mediaType==="audio")m.audio=u;else m.file=u}}))}})});
+    jobs.push((async function(){
+     var u=await signedUrl(path);
+     if(u){if(m.mediaType==="audio")m.audio=u;else m.file=u;return}
+     try{var st=await idbGet(m.id);
+      if(st&&st.blob){var local=URL.createObjectURL(st.blob);
+       if(m.mediaType==="audio")m.audio=local;else m.file=local}}catch(e){}
+    })())}})});
  if(jobs.length){await Promise.all(jobs);persistDM()}}
 async function pullAll(renderAfter){
  if(pulling||!myUid())return;
@@ -20640,6 +20690,13 @@ VIEWS.mensagens=function(){
   +'<input id="fci-dm-q" type="search" autocomplete="off" value="'+esc(q)+'" '
   +'placeholder="'+tr("Pesquisar","Search","Buscar")+'" aria-label="'+tr("Pesquisar conversas e pessoas","Search chats and people","Buscar conversaciones y personas")+'" '
   +'oninput="fcDmSearch(this.value)"></div>';
+ /* única mensagem oficial: boas-vindas do HorseFit */
+ var welcomeRow='<div class="hfdm-row hfdm-welcome">'
+  +'<button class="hfdm-main" onclick="hfWelcomeChat()">'
+  +'<div class="avatar" style="width:56px;height:56px;background:#0a0a0a;color:var(--gold,#d4af37);font-size:24px">♞</div>'
+  +'<span class="grow"><b>HorseFit</b>'
+  +'<span class="hfdm-prev">'+tr("Bem-vinda ao HorseFit! Toque para ler.","Welcome to HorseFit! Tap to read.","¡Bienvenida a HorseFit! Toca para leer.")+'</span></span></button></div>';
+ if(!q)html+=welcomeRow;
  if(rows.length){
   html+=rows.map(function(r){
    var last=r.last,mine=last.from==="voce";
@@ -20677,18 +20734,71 @@ function quoteHTML(m){
  if(!m.replyTo)return "";
  var q=typeof m.replyTo==="object"?m.replyTo:{text:String(m.replyTo)};
  return '<div class="hfdm-quote">'+esc(String(q.text||tr("Mensagem","Message","Mensaje")).slice(0,120))+'</div>'}
-function mediaHTML(m){
+function waveBars(id,progress){
+ var seed=0;String(id).split("").forEach(function(c){seed=(seed*31+c.charCodeAt(0))%9973});
+ var out="",total=26;
+ for(var i=0;i<total;i++){
+  seed=(seed*1103515245+12345)%2147483648;
+  var h=6+(seed%22);
+  out+='<i class="'+(progress&&i/total<=progress?"on":"")+'" style="height:'+h+'px"></i>'}
+ return out}
+function fmtDur(sec){
+ if(!isFinite(sec)||sec<0)return "0:00";
+ sec=Math.round(sec);
+ return Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0")}
+window.hfAudioToggle=function(id,btn){
+ var a=document.getElementById("hfa-"+id);if(!a)return;
+ document.querySelectorAll("audio.hfdm-player").forEach(function(x){
+  if(x!==a&&!x.paused){x.pause();
+   var b=document.querySelector('[data-hfplay="'+x.id.slice(4)+'"]');
+   if(b)b.textContent="▶"}});
+ if(a.paused){a.play().catch(function(){});btn.textContent="❚❚"}
+ else{a.pause();btn.textContent="▶"}};
+window.hfAudioMeta=function(a,id){
+ var t=document.getElementById("hfat-"+id);
+ if(t&&isFinite(a.duration))t.textContent=fmtDur(a.duration)};
+window.hfAudioTime=function(a,id){
+ var t=document.getElementById("hfat-"+id);
+ var w=document.getElementById("hfaw-"+id);
+ if(t)t.textContent=fmtDur(a.currentTime);
+ if(w&&a.duration)w.innerHTML=waveBars(id,a.currentTime/a.duration)};
+window.hfAudioEnd=function(a,id){
+ var b=document.querySelector('[data-hfplay="'+id+'"]');
+ if(b)b.textContent="▶";
+ var w=document.getElementById("hfaw-"+id);
+ if(w)w.innerHTML=waveBars(id,0);
+ var t=document.getElementById("hfat-"+id);
+ if(t&&isFinite(a.duration))t.textContent=fmtDur(a.duration)};
+window.hfRetryDM=function(peer,id){
+ var m=thread(peer).filter(function(x){return x.id===id})[0];
+ if(!m)return;
+ m.sendError=false;m.status="pending";persistDM();render();
+ queueAndSend(m).then(function(){render()})};
+function mediaHTML(m,peerProfile){
  var src=m.audio||m.file||"";
  var safe="";try{safe=fcSafeMediaUrl(src,m.mediaType!=="image")}catch(e){}
- if(m.mediaType==="audio"||m.audio)
-  return safe?'<audio controls preload="metadata" src="'+esc(safe)+'"></audio>'
-   :'<span>'+tr("Áudio enviando...","Audio sending...","Audio enviando...")+'</span>';
+ if(m.mediaType==="audio"||m.audio){
+  if(!safe)return '<span>'+(m.sendError
+   ?tr("Áudio não enviou","Audio did not send","El audio no se envió")
+   :tr("Áudio enviando...","Audio sending...","Audio enviando..."))+'</span>';
+  var who=m.from==="voce"?myProfile():(peerProfile||personById(m.peerId));
+  return '<span class="hfdm-audio">'
+   +'<button class="play" data-hfplay="'+m.id+'" aria-label="'
+   +tr("Ouvir áudio","Play audio","Escuchar audio")
+   +'" onclick="hfAudioToggle(\''+m.id+'\',this)">▶</button>'
+   +'<span class="hfdm-wave" id="hfaw-'+m.id+'">'+waveBars(m.id,0)+'</span>'
+   +'<span class="hfdm-atime" id="hfat-'+m.id+'">'+fmtDur(m.duration||0)+'</span>'
+   +'<span class="hfdm-aavatar">'+avatarFor(who,30)+'</span>'
+   +'<audio class="hfdm-player" id="hfa-'+m.id+'" preload="metadata" src="'+esc(safe)+'" '
+   +'onloadedmetadata="hfAudioMeta(this,\''+m.id+'\')" '
+   +'ontimeupdate="hfAudioTime(this,\''+m.id+'\')" '
+   +'onended="hfAudioEnd(this,\''+m.id+'\')" style="display:none"></audio></span>'}
  if(m.mediaType==="image")
   return safe?'<img src="'+esc(safe)+'" alt="'+tr("Foto enviada","Photo sent","Foto enviada")+'">'
    :'<span>'+tr("Foto enviando...","Photo sending...","Foto enviando...")+'</span>';
  if(m.mediaType==="video")
   return safe?'<video controls playsinline preload="metadata" style="max-width:240px;width:100%;border-radius:14px" src="'+esc(safe)+'"></video>'
-   :'<span>'+tr("Vídeo enviando...","Video sending...","Video enviando...")+'</span>';
+   :'<span>'+tr("Vídeo enviando...","Video sending...","Vídeo enviando...")+'</span>';
  if(m.mediaType==="file"||m.file)
   return '<b>'+esc(m.fileName||tr("Arquivo","File","Archivo"))+'</b>'
    +(safe?' <a href="'+esc(safe)+'" download="'+esc(m.fileName||"arquivo")+'" style="color:inherit;font-weight:900;text-decoration:underline">'+tr("baixar","download","descargar")+'</a>':"");
@@ -20714,7 +20824,7 @@ VIEWS.conversa=function(id){
  var bubbles=list.length?'<div class="hf2-daypill"><span>'+tr("Hoje","Today","Hoy")+'</span></div>'
   +list.map(function(m){
    var mine=m.from==="voce";
-   var body=quoteHTML(m)+mediaHTML(m);
+   var body=quoteHTML(m)+mediaHTML(m,p);
    if(m.caption)body+='<div>'+esc(m.caption)+'</div>';
    else if(m.text&&m.mediaType==="text")body+=esc(m.text);
    else if(m.text&&!m.file&&!m.audio)body+=esc(m.text);
@@ -20724,6 +20834,8 @@ VIEWS.conversa=function(id){
     +'<div><div class="hf2-bubble">'+body
     +'<span class="tm">'+esc(m.time||"")+(m.edited?" · "+tr("editada","edited","editada"):"")+'</span></div>'
     +(m.reaction?'<span class="hfdm-reaction">'+esc(m.reaction)+'</span>':"")
+    +(mine&&m.sendError?'<button class="hfdm-retry" onclick="hfRetryDM(\''+id+'\',\''+m.id+'\')">'
+      +tr("Não enviou. Toque para tentar de novo","Did not send. Tap to retry","No se envió. Toca para reintentar")+'</button>':"")
     +'</div>'+(mine?"":menu)+'</div>'}).join("")
   :'<div class="hf2-intro">'+avatarFor(p,84)
    +'<b>'+esc(displayName(p))+'</b>'
@@ -20732,6 +20844,8 @@ VIEWS.conversa=function(id){
    +'<p>'+tr("Envie uma mensagem para começar","Send a message to get started","Envía un mensaje para empezar")+'</p></div>';
  if(lastMine){
   if(lastMine.seenAt)bubbles+='<div class="hfdm-seen">'+avatarFor(p,18)+'<span>'+tr("Visto","Seen","Visto")+'</span></div>';
+  else if(lastMine.sendError)bubbles+='<button class="hfdm-retry" onclick="hfRetryDM(\''+id+'\',\''+lastMine.id+'\')">'
+   +tr("Não enviou. Toque para tentar de novo","Did not send. Tap to retry","No se envió. Toca para reintentar")+'</button>';
   else if(lastMine.status==="pending")bubbles+='<div class="hfdm-status">'+tr("Enviando...","Sending...","Enviando...")+'</div>';
   else bubbles+='<div class="hfdm-status">'+tr("Enviado","Sent","Enviado")+'</div>'}
  var reply=window.__hfDmReply&&window.__hfDmReply.peerId===id?window.__hfDmReply:null;
@@ -20798,18 +20912,35 @@ window.fcSendDM=function(id){
  if(input)input.value="";
  addAndSend(id,{text:text,mediaType:"text"})};
 fcSendDM=window.fcSendDM;
-function shrinkToDataUrl(file){
+async function compressImageBlob(file){
+ /* foto da galeria vira JPEG leve antes de qualquer coisa:
+    nada de base64 gigante guardado no aparelho */
+ var maxDim=1080,target=320*1024;
+ async function draw(source,w,h){
+  var scale=Math.min(1,maxDim/Math.max(w,h));
+  var c=document.createElement("canvas");
+  c.width=Math.max(1,Math.round(w*scale));
+  c.height=Math.max(1,Math.round(h*scale));
+  c.getContext("2d").drawImage(source,0,0,c.width,c.height);
+  var q=0.8,blob=null;
+  while(q>=0.45){
+   blob=await new Promise(function(r){c.toBlob(r,"image/jpeg",q)});
+   if(blob&&blob.size<=target)break;
+   q-=0.12}
+  return blob}
+ try{
+  if(window.createImageBitmap){
+   var bmp=await createImageBitmap(file);
+   var out=await draw(bmp,bmp.width,bmp.height);
+   if(bmp.close)bmp.close();
+   if(out)return out}
+ }catch(e){}
  return new Promise(function(resolve){
   var img=new Image(),url=URL.createObjectURL(file);
-  img.onload=function(){
-   var scale=Math.min(1,1200/Math.max(img.width,img.height));
-   var c=document.createElement("canvas");
-   c.width=Math.max(1,Math.round(img.width*scale));
-   c.height=Math.max(1,Math.round(img.height*scale));
-   c.getContext("2d").drawImage(img,0,0,c.width,c.height);
-   URL.revokeObjectURL(url);
-   resolve(c.toDataURL("image/jpeg",0.78))};
-  img.onerror=function(){URL.revokeObjectURL(url);resolve("")};
+  img.onload=async function(){
+   var out=null;try{out=await draw(img,img.width,img.height)}catch(e){}
+   URL.revokeObjectURL(url);resolve(out||file)};
+  img.onerror=function(){URL.revokeObjectURL(url);resolve(file)};
   img.src=url})}
 window.fcSendFile=async function(id,input){
  var file=input&&input.files&&input.files[0];
@@ -20822,11 +20953,13 @@ window.fcSendFile=async function(id,input){
  var kind=file.type.indexOf("image/")===0?"image":
   file.type.indexOf("video/")===0?"video":
   file.type.indexOf("audio/")===0?"audio":"file";
- var url=URL.createObjectURL(file),dataUrl="";
- if(kind==="image")dataUrl=await shrinkToDataUrl(file);
- preview={peerId:id,file:file,blob:file,url:url,dataUrl:dataUrl,kind:kind,
-  name:file.name||"arquivo",size:file.size,mime:file.type||""};
- var body=kind==="image"?'<img src="'+esc(dataUrl||url)+'" alt="">':
+ var sendBlob=file;
+ if(kind==="image")sendBlob=await compressImageBlob(file);
+ var url=URL.createObjectURL(sendBlob);
+ preview={peerId:id,file:sendBlob,blob:sendBlob,url:url,dataUrl:"",kind:kind,
+  name:kind==="image"?"foto.jpg":(file.name||"arquivo"),
+  size:sendBlob.size,mime:sendBlob.type||file.type||""};
+ var body=kind==="image"?'<img src="'+esc(url)+'" alt="">':
   kind==="video"?'<video controls playsinline src="'+esc(url)+'"></video>':
   kind==="audio"?'<audio controls src="'+esc(url)+'"></audio>':
   '<div class="hfdm-filebox"><b>'+esc(preview.name)+'</b><div class="muted small">'
@@ -20847,7 +20980,7 @@ window.hfSendPreview=async function(){
  closeModal();
  var fields={mediaType:p.kind,caption:cap.trim(),text:cap.trim(),
   fileName:p.name,fileSize:p.size,mimeType:p.mime,mediaPending:true};
- if(p.kind==="image")fields.file=p.dataUrl||p.url;
+ if(p.kind==="image")fields.file=p.url;
  else if(p.kind==="audio")fields.audio=p.url;
  else fields.file=p.url;
  await addAndSend(p.peerId,fields,p.blob);
@@ -20869,7 +21002,8 @@ window.fcToggleAudio=async function(id){
   recorder.onstop=function(){
    clearInterval(recTimer);
    if(recStream)recStream.getTracks().forEach(function(t){t.stop()});
-   recBlob=new Blob(recChunks,{type:recorder.mimeType||"audio/webm"});
+   recBlob=new Blob(recChunks,{type:(recorder.mimeType||"audio/webm").split(";")[0]});
+   recBlob._duration=Math.max(1,Math.round((Date.now()-recStarted)/1000));
    recUrl=URL.createObjectURL(recBlob);
    sheet('<div class="hfdm-preview"><h2 style="margin-top:0">'
     +tr("Prévia do áudio","Audio preview","Vista previa del audio")+'</h2>'
@@ -20907,7 +21041,7 @@ window.hfSendAudioPreview=async function(){
  recBlob=null;recUrl="";closeModal();
  await addAndSend(peer,{mediaType:"audio",audio:url,mediaPending:true,
   fileName:"audio."+extFor(blob.type,"audio.webm"),fileSize:blob.size,
-  mimeType:blob.type||"audio/webm"},blob);
+  mimeType:blob.type||"audio/webm",duration:blob._duration||0},blob);
  try{URL.revokeObjectURL(url)}catch(e){}};
 window.hfCancelReply=function(){window.__hfDmReply=null;render()};
 window.fcReplyMsg=function(id,msgId){
@@ -21056,6 +21190,371 @@ window.HorseFitDM={pull:pullAll,retry:retryOutbox,realPeople:realPeople,
  persist:persistDM,restore:restoreBackup,markRead:markRead};
 if(typeof render==="function")render();
 }catch(e){console.error("HorseFit mensagens reais",e)}})();
+</script>
+
+<style>
+.hfsoc-stats{display:flex;gap:8px;margin:14px 0}
+.hfsoc-stats button{flex:1;background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:8px 2px}
+.hfsoc-stats b{display:block;font-size:1.15rem}
+.hfsoc-stats span{font-size:.78rem;color:var(--muted)}
+.hfsoc-row{display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid rgba(255,255,255,.07)}
+.hfsoc-row .grow{flex:1;min-width:0}
+.hfsoc-notif{display:flex;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.07);color:inherit;font:inherit;padding:13px 2px;cursor:pointer}
+.hfsoc-notif .dot{flex:0 0 9px;width:9px;height:9px;border-radius:50%;background:var(--gold,#d4af37);margin-top:7px}
+.hfsoc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.hfsoc-grid button{aspect-ratio:1;border:0;padding:0;background:#17171c;color:#fff;overflow:hidden;cursor:pointer}
+.hfsoc-grid img,.hfsoc-grid video{width:100%;height:100%;object-fit:cover;display:block}
+.hfsoc-grid .txt{padding:10px;font-size:.8rem;text-align:left;display:block}
+</style>
+<script>
+/* ===== HorseFit: galeria leve + seguidores/curtidos/salvos/avisos =====
+   Foto é comprimida antes de guardar; vídeo/áudio sobem direto
+   para o bucket, sem base64 gigante no aparelho. Cache próprio
+   velho é limpo sozinho. Nenhuma mensagem técnica para quem usa. */
+(function(){try{
+function sess(){try{return JSON.parse(localStorage.getItem("fitclub_supabase_session_v1")||"null")}catch(e){return null}}
+function uid(){var s=sess();return s&&s.user?s.user.id:null}
+function cfg(){return window.FitClubSupabase&&FitClubSupabase.config}
+function tr(pt,en,es){var l=(window.S&&S.fc2&&S.fc2.lang)||"pt";return l==="en"?en:l==="es"?es:pt}
+
+/* --- limpar cache próprio descartável (nunca sessão/conversa) --- */
+function cleanOwnCache(){
+ try{
+  var drop=[];
+  for(var i=0;i<localStorage.length;i++){
+   var k=localStorage.key(i);if(!k)continue;
+   if(/_backup$|cache|tmp|temp/i.test(k)&&!/session|outbox|horsefit_dm/i.test(k))
+    drop.push(k)}
+  drop.forEach(function(k){try{localStorage.removeItem(k)}catch(e){}});
+ }catch(e){}
+ try{
+  if(window.caches&&caches.keys)caches.keys().then(function(ks){
+   ks.forEach(function(k){
+    if(k.indexOf("horsefit-")===0&&k!=="horsefit-v8")caches.delete(k)})});
+ }catch(e){}}
+cleanOwnCache();
+
+/* --- mensagem simples, nunca técnica --- */
+if(typeof toast==="function"){
+ var _toastHF=toast;
+ toast=function(msg){
+  if(typeof msg==="string"&&/insufici|mem[óo]ria|memory|quota|armazenamento|localstorage|sem espa[çc]o|espa[çc]o do navegador|cheinho/i.test(msg))
+   return _toastHF(tr("Não deu para abrir agora. Tente de novo em instantes.",
+    "Could not open it now. Try again in a moment.",
+    "No se pudo abrir ahora. Inténtalo de nuevo en un momento."));
+  return _toastHF(msg)}}
+
+/* --- comprimir imagem: JPEG leve, sem travar o celular --- */
+async function compressBlob(file,maxDim,target){
+ maxDim=maxDim||1080;target=target||320*1024;
+ async function draw(src,w,h){
+  var scale=Math.min(1,maxDim/Math.max(w,h));
+  var c=document.createElement("canvas");
+  c.width=Math.max(1,Math.round(w*scale));
+  c.height=Math.max(1,Math.round(h*scale));
+  c.getContext("2d").drawImage(src,0,0,c.width,c.height);
+  var q=0.8,blob=null;
+  while(q>=0.45){
+   blob=await new Promise(function(r){c.toBlob(r,"image/jpeg",q)});
+   if(blob&&blob.size<=target)break;
+   q-=0.12}
+  return blob}
+ try{
+  if(window.createImageBitmap){
+   var bmp=await createImageBitmap(file);
+   var out=await draw(bmp,bmp.width,bmp.height);
+   if(bmp.close)bmp.close();
+   if(out)return out}
+ }catch(e){}
+ return new Promise(function(resolve){
+  var img=new Image(),url=URL.createObjectURL(file);
+  img.onload=async function(){
+   var out=null;try{out=await draw(img,img.width,img.height)}catch(e){}
+   URL.revokeObjectURL(url);resolve(out||file)};
+  img.onerror=function(){URL.revokeObjectURL(url);resolve(file)};
+  img.src=url})}
+function blobDataUrl(blob){
+ return new Promise(function(resolve){
+  var r=new FileReader();
+  r.onload=function(){resolve(r.result)};
+  r.onerror=function(){resolve("")};
+  r.readAsDataURL(blob)})}
+/* upload direto para o bucket, na pasta da dona */
+async function uploadDirect(blob,folder,ext){
+ var me=uid(),c=cfg(),s=sess();
+ if(!me||!c||!s||!s.access_token)return "";
+ var type=String(blob.type||"application/octet-stream").split(";")[0];
+ var path=me+"/"+folder+"/hf-"+Date.now()+"-"+Math.random().toString(36).slice(2,9)+"."+(ext||"jpg");
+ var ctrl=null,timer=null;
+ try{ctrl=new AbortController();timer=setTimeout(function(){ctrl.abort()},45000)}catch(e){}
+ try{
+  var r=await fetch(c.url+"/storage/v1/object/media/"+path,{
+   method:"POST",signal:ctrl?ctrl.signal:undefined,
+   headers:{apikey:c.anonKey,Authorization:"Bearer "+s.access_token,
+    "Content-Type":type,"x-upsert":"true"},body:blob});
+  if(!r.ok)throw new Error("upload");
+  if(folder==="public")
+   return c.url+"/storage/v1/object/public/media/"+path;
+  var sr=await fetch(c.url+"/storage/v1/object/sign/media/"+path,{
+   method:"POST",headers:{apikey:c.anonKey,
+    Authorization:"Bearer "+s.access_token,"Content-Type":"application/json"},
+   body:JSON.stringify({expiresIn:7*24*3600})});
+  var d=await sr.json().catch(function(){return null});
+  return d&&d.signedURL?c.url+"/storage/v1"+d.signedURL:"";
+ }catch(e){return ""}
+ finally{if(timer)clearTimeout(timer)}}
+window.HorseFitMedia={compress:compressBlob,upload:uploadDirect};
+
+/* shrinkImage de todas as telas: comprime e, logada, sobe direto;
+   o que fica guardado é o link, não base64 gigante */
+window.shrinkImage=function(file,cb){
+ (async function(){
+  try{
+   var blob=await compressBlob(file,1080,320*1024);
+   var url=await uploadDirect(blob,"public","jpg");
+   if(url)return cb(url);
+   cb(await blobDataUrl(blob));
+  }catch(e){
+   toast(tr("Não deu para abrir essa foto. Tente outra.",
+    "Could not open that photo. Try another.",
+    "No se pudo abrir esa foto. Prueba otra."));
+   cb("")}})()};
+if(typeof shrinkImage!=="undefined")shrinkImage=window.shrinkImage;
+
+/* salvar: nunca estourar com base64 gigante; limpa cache próprio
+   e guarda versão leve (link/caminho no lugar da foto embutida) */
+function lightCopy(value,depth){
+ if(depth>9)return value;
+ if(typeof value==="string"){
+  if(value.indexOf("data:")===0&&value.length>120000)return "";
+  if(value.indexOf("blob:")===0)return "";
+  return value}
+ if(Array.isArray(value))return value.map(function(v){return lightCopy(v,depth+1)});
+ if(value&&typeof value==="object"){
+  var out={};
+  Object.keys(value).forEach(function(k){out[k]=lightCopy(value[k],depth+1)});
+  return out}
+ return value}
+var _saveHF=typeof save==="function"?save:null;
+var _warnedHF=false;
+window.save=function(){
+ var raw="";
+ try{raw=JSON.stringify(S)}catch(e){raw=""}
+ if(raw&&raw.length<3500000&&!/data:[^"]{120000,}/.test(raw)){
+  try{localStorage.setItem(LS_KEY,raw);
+   try{if(window.FitClubSupabase)FitClubSupabase.markDirty()}catch(e){}
+   return true}catch(e){}}
+ cleanOwnCache();
+ try{
+  localStorage.setItem(LS_KEY,JSON.stringify(lightCopy(S,0)));
+  try{if(window.FitClubSupabase)FitClubSupabase.markDirty()}catch(e){}
+  return true;
+ }catch(e){
+  if(!_warnedHF){_warnedHF=true;
+   toast(tr("Não deu para salvar agora. Tente de novo em instantes.",
+    "Could not save now. Try again in a moment.",
+    "No se pudo guardar ahora. Inténtalo de nuevo en un momento."))}
+  return false}};
+if(typeof save!=="undefined")save=window.save;
+
+/* --- seguidores / seguindo de verdade (community_follows) --- */
+var followsCache={at:0,rows:[]},followsLoading=false;
+async function req(path){
+ var c=cfg(),s=sess();if(!c||!s||!s.access_token)return null;
+ var r=await fetch(c.url+path,{headers:{apikey:c.anonKey,
+  Authorization:"Bearer "+s.access_token}});
+ if(!r.ok)throw new Error("http");
+ return r.json()}
+async function loadFollows(force){
+ if(followsLoading)return followsCache.rows;
+ if(!force&&Date.now()-followsCache.at<30000)return followsCache.rows;
+ followsLoading=true;
+ try{
+  var rows=await req("/rest/v1/community_follows?select=user_id,data&limit=1000");
+  followsCache={at:Date.now(),rows:rows||[]};
+ }catch(e){/* mantém o que já tinha */}
+ followsLoading=false;
+ return followsCache.rows}
+function followIdsFor(id){
+ var me=uid(),target=id==="voce"?me:id;
+ var followers=[],following=[];
+ followsCache.rows.forEach(function(r){
+  var fid=r.data&&r.data.followingId;
+  if(!fid)return;
+  if(fid===target&&followers.indexOf(r.user_id)<0)followers.push(r.user_id);
+  if(r.user_id===target&&following.indexOf(fid)<0)following.push(fid)});
+ /* seguindo local entra mesmo antes de sincronizar */
+ if(id==="voce"&&window.S&&S.community)
+  (S.community.following||[]).forEach(function(x){
+   if(following.indexOf(x)<0)following.push(x)});
+ return{followers:followers,following:following}}
+function peopleMap(){
+ var map={};
+ (window.S&&S.remoteProfiles||[]).forEach(function(p){map[p.id]=p});
+ return map}
+function personRowHF(id){
+ var p=peopleMap()[id];
+ if(!p)return "";
+ var following=(S.community&&S.community.following||[]).indexOf(id)>=0;
+ var name=p.name||("@"+(p.username||""));
+ return '<div class="hfsoc-row">'
+  +'<button style="background:none;border:0;color:inherit;font:inherit;display:flex;gap:12px;align-items:center;flex:1;min-width:0;text-align:left;cursor:pointer" onclick="go(\'perfilComunidade\',\''+id+'\')">'
+  +profileAvatarHTML(id,50)
+  +'<span class="grow"><b>'+esc(name)+'</b>'
+  +(p.username?'<div class="muted small">@'+esc(p.username)+'</div>':"")
+  +'</span></button>'
+  +'<button class="btn sm '+(following?"soft":"")+'" onclick="hfFollowPerson(\''+id+'\');setTimeout(function(){render()},50)">'
+  +(following?tr("Seguindo","Following","Siguiendo"):tr("Seguir","Follow","Seguir"))+'</button>'
+  +'<button class="btn sm soft" onclick="go(\'conversa\',\''+id+'\')">'
+  +tr("Mensagem","Message","Mensaje")+'</button></div>'}
+function listView(title,ids,empty){
+ loadFollows(false).then(function(){
+  if(["hfSeguidores","hfSeguindo"].indexOf(view)>=0)render()});
+ if(window.HorseFitDM)HorseFitDM.pull(false);
+ var rows=ids.map(personRowHF).filter(Boolean).join("");
+ return topbar(title,"comunidade")
+  +(rows||'<div class="card center"><h3>'+empty+'</h3>'
+   +'<p class="muted">'+tr("Encontre pessoas em Recomendados para seguir.",
+     "Find people in Recommended to follow.",
+     "Encuentra personas en Recomendados para seguir.")+'</p>'
+   +'<button class="btn" onclick="go(\'buscar\')">'
+   +tr("Encontrar pessoas","Find people","Encontrar personas")+'</button></div>')}
+VIEWS.hfSeguidores=function(id){
+ id=id||"voce";
+ return listView(tr("Seguidores","Followers","Seguidores"),
+  followIdsFor(id).followers,
+  tr("Ninguém segue ainda","No followers yet","Aún no hay seguidores"))};
+VIEWS.hfSeguindo=function(id){
+ id=id||"voce";
+ return listView(tr("Seguindo","Following","Siguiendo"),
+  followIdsFor(id).following,
+  tr("Não segue ninguém ainda","Not following anyone yet","Aún no sigue a nadie"))};
+
+/* perfil: números reais e clicáveis */
+if(VIEWS.perfilComunidade){
+ var _pcHF=VIEWS.perfilComunidade;
+ VIEWS.perfilComunidade=function(id){
+  var html=_pcHF(id);
+  id=id||"voce";
+  loadFollows(false).then(function(){
+   if(view==="perfilComunidade")render()});
+  var f=followIdsFor(id);
+  var posts=0;
+  try{posts=(normalizedPosts(null)||[]).filter(function(x){
+   return x.authorId===id}).length}catch(e){}
+  var stats='<div class="hfsoc-stats">'
+   +'<button><b>'+posts+'</b><span>'+tr("publicações","posts","publicaciones")+'</span></button>'
+   +'<button onclick="go(\'hfSeguidores\',\''+id+'\')"><b>'+f.followers.length+'</b><span>'
+   +tr("seguidores","followers","seguidores")+'</span></button>'
+   +'<button onclick="go(\'hfSeguindo\',\''+id+'\')"><b>'+f.following.length+'</b><span>'
+   +tr("seguindo","following","siguiendo")+'</span></button></div>';
+  if(typeof html==="string")
+   html=html.replace(/<div class="fcs-stats">[\s\S]*?<\/div>\s*<\/div>/,stats+"</div>");
+  return html}}
+
+/* --- curtidos e salvos: posts + reels, grade própria --- */
+function likedSavedItems(kind){
+ var items=[],seen={};
+ function add(p,type){
+  if(!p||!p.id||seen[p.id])return;
+  var hit=kind==="liked"?p.liked:p.saved;
+  if(!hit)return;seen[p.id]=1;
+  items.push({id:p.id,type:type,src:p.src||p.media||p.videoSrc||"",
+   mediaType:p.mediaType||(p.videoSrc?"video":"image"),
+   text:p.text||p.caption||""})}
+ (S.communityPosts||[]).forEach(function(p){add(p,"post")});
+ (S.socialPosts||[]).forEach(function(p){add(p,"post")});
+ ((S.fc2&&S.fc2.reels)||[]).forEach(function(p){add(p,"reel")});
+ return items}
+function gridView(title,kind,emptyTitle,emptyText){
+ var items=likedSavedItems(kind);
+ return topbar(title,"comunidade")
+  +(items.length
+   ?'<div class="hfsoc-grid">'+items.map(function(p){
+     var inner;
+     try{
+      if(p.mediaType==="video"&&p.src)
+       inner='<video src="'+esc(fcSafeMediaUrl(p.src,true))+'" muted playsinline preload="metadata"></video>';
+      else if(p.src)
+       inner='<img src="'+esc(fcSafeMediaUrl(p.src,false))+'" alt="">';
+      else inner='<span class="txt">'+esc(p.text||"💜")+'</span>';
+     }catch(e){inner='<span class="txt">'+esc(p.text||"💜")+'</span>'}
+     return '<button onclick="go(\'comunidade\')" aria-label="'+esc(p.text||title)+'">'+inner+'</button>'
+    }).join("")+'</div>'
+   :'<div class="card center"><h3>'+emptyTitle+'</h3><p class="muted">'+emptyText+'</p>'
+    +'<button class="btn" onclick="go(\'comunidade\')">'
+    +tr("Ver a rede social","See the social feed","Ver la red social")+'</button></div>')}
+VIEWS.hfCurtidos=function(){
+ return gridView(tr("Curtidos","Liked","Me gusta"),"liked",
+  tr("Nada curtido ainda","Nothing liked yet","Nada con me gusta aún"),
+  tr("Quando você curtir uma publicação, ela fica guardada aqui.",
+     "Posts you like will live here.",
+     "Las publicaciones que te gusten quedarán aquí."))};
+VIEWS.hfSalvos=function(){
+ return gridView(tr("Salvos","Saved","Guardados"),"saved",
+  tr("Nada salvo ainda","Nothing saved yet","Nada guardado aún"),
+  tr("Toque em Salvar numa publicação para guardar aqui.",
+     "Tap Save on a post to keep it here.",
+     "Toca Guardar en una publicación para tenerla aquí."))};
+
+/* --- notificações: quem seguiu, curtiu, comentou, mensagem --- */
+function notifItems(){
+ var items=[],me=uid();
+ var read=(S.fc2&&S.fc2.notifRead)||{};
+ var f=followIdsFor("voce");
+ var map=peopleMap();
+ f.followers.forEach(function(id){
+  var p=map[id];if(!p)return;
+  items.push({id:"follow-"+id,icon:"👥",personId:id,
+   title:(p.name||"@"+p.username)+" "+tr("começou a seguir você","started following you","empezó a seguirte"),
+   text:p.username?"@"+p.username:"",go:"perfilComunidade",arg:id})});
+ (S.remoteNotifications||[]).forEach(function(n,i){
+  if(!n)return;
+  items.push({id:"remote-"+(n.id||n.client_id||i),icon:"🔔",
+   title:n.title||tr("Novidade no HorseFit","News on HorseFit","Novedades en HorseFit"),
+   text:n.text||"",go:"comunidade",arg:""})});
+ try{
+  (typeof notifyList==="function"?notifyList():[]).forEach(function(n){
+   items.push({id:n.id,icon:n.icon||"🔔",title:n.title,text:n.text,
+    go:n.go||"comunidade",arg:""})});
+ }catch(e){}
+ var seen={},out=[];
+ items.forEach(function(n){
+  if(seen[n.id])return;seen[n.id]=1;
+  n.read=!!read[n.id];out.push(n)});
+ return out}
+VIEWS.notificacoes=function(){
+ loadFollows(false).then(function(){
+  if(view==="notificacoes")render()});
+ if(window.HorseFitDM)HorseFitDM.pull(false);
+ var list=notifItems();
+ return topbar(tr("Notificações","Notifications","Notificaciones"),"comunidade")
+  +(list.length?list.map(function(n){
+    return '<button class="hfsoc-notif" onclick="hfOpenNotif(\''+n.id+'\',\''+n.go+'\',\''+(n.arg||"")+'\')">'
+     +(n.personId?profileAvatarHTML(n.personId,46)
+       :'<span style="font-size:1.4rem">'+n.icon+'</span>')
+     +'<span class="grow"><b>'+esc(n.title)+'</b>'
+     +(n.text?'<div class="muted small">'+esc(n.text)+'</div>':"")+'</span>'
+     +(n.read?"":'<span class="dot" aria-label="nova"></span>')+'</button>'}).join("")
+   :'<div class="card center"><h3>'
+    +tr("Nenhuma notificação ainda","No notifications yet","Aún no hay notificaciones")+'</h3>'
+    +'<p class="muted">'+tr("Quem seguir, curtir ou comentar aparece aqui.",
+      "Followers, likes and comments will show up here.",
+      "Seguidores, me gusta y comentarios aparecerán aquí.")+'</p></div>')
+  +(list.length?'<button class="btn soft" onclick="hfReadAllNotif()">'
+    +tr("Marcar todas como lidas","Mark all as read","Marcar todas como leídas")+'</button>':"")};
+window.hfOpenNotif=function(id,goTo,arg){
+ if(!S.fc2)S.fc2={};
+ if(!S.fc2.notifRead)S.fc2.notifRead={};
+ S.fc2.notifRead[id]=1;save();go(goTo,arg||undefined)};
+window.hfReadAllNotif=function(){
+ if(!S.fc2)S.fc2={};
+ if(!S.fc2.notifRead)S.fc2.notifRead={};
+ notifItems().forEach(function(n){S.fc2.notifRead[n.id]=1});
+ save();render();
+ toast(tr("Tudo lido 💜","All read 💜","Todo leído 💜"))};
+setTimeout(function(){loadFollows(true)},1200);
+}catch(e){console.error("HorseFit galeria/social",e)}})();
 </script>
 
 </body>
