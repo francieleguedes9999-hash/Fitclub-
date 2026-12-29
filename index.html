@@ -17,8 +17,19 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,700;0,800;1,800;1,900&family=Manrope:wght@500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 <title>HorseFit — Rede Social Fitness</title>
+<style id="hf-boot-gate">
+html{background:#050505}
+#app,#tabbar,#overlay{visibility:hidden!important}
+html.hf-ready #app,html.hf-ready #tabbar,html.hf-ready #overlay{visibility:visible!important}
+/* visual antigo nunca aparece sobre o HorseFit */
+.fc-mascot-strip,.fc-mascot,.fc-cute-grid,.hf2-social,.hf2-groupchips{display:none!important}
+</style>
+<script>/* portão de abertura: revela uma vez só, com rede de segurança */
+window.__hfBootTimer=setTimeout(function(){document.documentElement.classList.add("hf-ready")},6000);
+</script>
+
 <style>
-:root{--bg:#07030f;--bg2:#0d0620;--card:#170b33;--card2:#1e0f42;--line:#3b1d7a;--purple:#a855f7;--violet:#7c3aed;--magenta:#d946ef;--blue:#38bdf8;--green:#22c55e;--gold:#fbbf24;--red:#fb7185;--text:#f5f0ff;--muted:#b9a8e3;--radius:20px}
+:root{--bg:#050505;--bg2:#0d0d0d;--card:#141414;--card2:#1a1a1a;--line:rgba(212,175,55,.35);--purple:#7c3aed;--violet:#7c3aed;--magenta:#d4af37;--blue:#d4af37;--green:#22c55e;--gold:#d4af37;--red:#fb7185;--text:#f7f3ea;--muted:#cbbfa3;--radius:20px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
 body{background:radial-gradient(900px 500px at 85% -10%,#3b1470 0,transparent 60%),radial-gradient(700px 500px at -10% 30%,#2a0a5e 0,transparent 55%),var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;min-height:100vh}
@@ -19587,8 +19598,15 @@ VIEWS.hfDia=function(k){
   +personalize()};
 /* PWA: registra só onde funciona, nunca quebra o app/Supabase */
 if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){
+ var _hfHadController=!!navigator.serviceWorker.controller;
+ navigator.serviceWorker.addEventListener("controllerchange",function(){
+  if(!_hfHadController)return;
+  try{if(sessionStorage.getItem("hf-sw-v4"))return;
+   sessionStorage.setItem("hf-sw-v4","1")}catch(e){}
+  location.reload()});
  window.addEventListener("load",function(){
-  navigator.serviceWorker.register("sw.js").catch(function(){})})}
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"})
+   .then(function(r){return r.update()}).catch(function(){})})}
 if(typeof render==="function")render();
 }catch(e){console.error("HorseFit cronograma limpo/PWA",e)}})();
 </script>
@@ -19858,6 +19876,48 @@ setTimeout(function(){pullMatchChoice()},1200);
 window.addEventListener("online",function(){
  syncMatchChoice();pullMatchChoice()});
 }catch(e){console.error("HorseFit aparecer no Match",e)}})();
+</script>
+<script>
+/* ===== Correção 2026-12-29: atualizar sem sobrepor tela velha =====
+   Causa: camadas antigas pintavam roxo antes das novas e a limpeza do
+   feed por regex deixava restos dos cartões Match/Grupos. Agora a tela
+   só aparece pronta (portão no head), cada render limpa o DOM de
+   verdade e nada de função/dado/login é apagado. */
+(function(){try{
+ var root=document.documentElement;
+ ["--bg","--bg2","--card","--card2","--line","--purple","--violet",
+  "--magenta","--blue","--cyan","--muted","--text"].forEach(function(k){
+   if(root&&root.style)root.style.removeProperty(k)});
+ if(root&&root.dataset){root.dataset.fcTheme="horsefit";
+  delete root.dataset.fcCuteTheme}
+ function cleanup(){
+  var app=document.getElementById("app");if(!app)return;
+  app.querySelectorAll(".hf2-social,.hf2-groupchips,.fc-mascot-strip,"+
+   ".fc-mascot,.fc-cute-grid").forEach(function(el){el.remove()});
+  app.querySelectorAll("button,h2").forEach(function(el){
+   var t=(el.textContent||"").trim();
+   if(t==="Trocar tema fofo"||t.indexOf("Temas fofinhos")===0)el.remove()});
+  [".fcs-head",".fcs-composer",".fcs-stories"].forEach(function(sel){
+   var seen=false;
+   app.querySelectorAll(sel).forEach(function(el){
+    if(seen)el.remove();else seen=true})});
+  var tb=document.getElementById("tabbar");
+  if(tb&&typeof TABS!=="undefined"){
+   var btns=tb.querySelectorAll("button");
+   for(var i=TABS.length;i<btns.length;i++)btns[i].remove()}}
+ var _renderFinal=render,_busy=false,_again=false;
+ render=function(){
+  if(_busy){_again=true;return}
+  _busy=true;
+  try{_renderFinal();cleanup()}
+  finally{_busy=false}
+  if(_again){_again=false;render()}};
+ render();
+ requestAnimationFrame(function(){requestAnimationFrame(function(){
+  clearTimeout(window.__hfBootTimer);
+  document.documentElement.classList.add("hf-ready")})});
+}catch(e){console.error("HorseFit atualizar limpo",e);
+ document.documentElement.classList.add("hf-ready")}})();
 </script>
 </body>
 </html>
