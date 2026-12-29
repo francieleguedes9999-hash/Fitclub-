@@ -1,5 +1,5 @@
 /* HorseFit service worker: offline do app, Supabase sempre rede */
-const CACHE="horsefit-v2";
+const CACHE="horsefit-v3";
 const SHELL=["./","./index.html","./fitclub-2.html","./manifest.webmanifest",
  "./favicon.ico","./icons/icon-48.png","./icons/icon-72.png","./icons/icon-96.png","./icons/icon-128.png","./icons/icon-144.png","./icons/icon-152.png","./icons/icon-192.png","./icons/icon-384.png","./icons/icon-512.png","./icons/icon-maskable-192.png","./icons/icon-maskable-512.png","./icons/apple-touch-icon.png"];
 self.addEventListener("install",e=>{e.waitUntil(
