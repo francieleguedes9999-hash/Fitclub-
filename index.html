@@ -683,6 +683,102 @@ body.light .fc-cal div{background:#fff}
 <div id="app"></div>
 <nav id="tabbar" style="display:none"></nav>
 <div id="overlay"></div>
+
+<script>
+/* ===== HorseFit envio nunca preso (2026-12-30) =====
+   Toda requisição ao Supabase tem prazo e aborta: nada fica
+   "Enviando..." para sempre. Token sempre o mais novo guardado
+   no aparelho; vencido/perto de vencer renova antes; 401 renova
+   e repete uma vez. Nunca desloga por falha de rede. */
+(function(){try{
+if(window.__hfFetchGuard)return;window.__hfFetchGuard=true;
+var origFetch=window.fetch.bind(window);
+var SESS="fitclub_supabase_session_v1";
+function sess(){try{return JSON.parse(localStorage.getItem(SESS)||"null")}catch(e){return null}}
+function saveSess(v){try{if(v)localStorage.setItem(SESS,JSON.stringify(v))}catch(e){}
+ try{if(window.FitClubSupabase&&v)FitClubSupabase.user=v.user||FitClubSupabase.user}catch(e){}}
+function jwtExp(tok){try{var p=String(tok||"").split(".")[1];if(!p)return 0;
+ p=p.replace(/-/g,"+").replace(/_/g,"/");while(p.length%4)p+="=";
+ var d=JSON.parse(atob(p));return d&&d.exp?d.exp*1000:0}catch(e){return 0}}
+function expiry(s){return s?((s.expires_at?s.expires_at*1000:0)||jwtExp(s.access_token)):0}
+function timeoutFor(url,method){
+ var forced=Number(window.__HF_FETCH_TIMEOUT_MS||0);if(forced>0)return forced;
+ if(/\/storage\/v1\/object\//.test(url)&&(method==="POST"||method==="PUT"))return 45000;
+ if(/\/auth\/v1\/token/.test(url))return 10000;
+ return 12000}
+function withTimeout(url,init,ms){
+ var ctrl=null,timer=null;
+ try{ctrl=new AbortController()}catch(e){}
+ if(ctrl){
+  timer=setTimeout(function(){try{ctrl.abort()}catch(e){}},ms);
+  var prev=init&&init.signal;
+  if(prev){if(prev.aborted){try{ctrl.abort()}catch(e){}}
+   else if(prev.addEventListener)prev.addEventListener("abort",function(){
+    try{ctrl.abort()}catch(e){}},{once:true})}
+  init=Object.assign({},init,{signal:ctrl.signal})}
+ return origFetch(url,init).finally(function(){if(timer)clearTimeout(timer)})}
+var refreshing=null;
+function refreshSession(){
+ if(refreshing)return refreshing;
+ var s=sess();if(!s||!s.refresh_token)return Promise.resolve(null);
+ var base="";try{base=window.FitClubSupabase&&FitClubSupabase.config.url}catch(e){}
+ if(!base){var m=String(s&&s.iss||"").match(/^https:\/\/[^/]+/);base=m?m[0]:""}
+ if(!base)return Promise.resolve(null);
+ var anon="";try{anon=FitClubSupabase.config.anonKey}catch(e){}
+ refreshing=withTimeout(base+"/auth/v1/token?grant_type=refresh_token",
+  {method:"POST",headers:{"Content-Type":"application/json",apikey:anon,
+   Authorization:"Bearer "+(anon||s.access_token)},
+   body:JSON.stringify({refresh_token:s.refresh_token})},10000)
+  .then(function(r){return r.ok?r.json().catch(function(){return null}):null})
+  .then(function(d){if(d&&d.access_token){saveSess(d);return d}return null})
+  .catch(function(){return null})
+  .finally(function(){refreshing=null});
+ return refreshing}
+window.__hfRefreshSession=refreshSession;
+function freshHeaders(init){
+ var s=sess();if(!s||!s.access_token)return init;
+ try{
+  var h=new Headers((init&&init.headers)||{});
+  var auth=h.get("Authorization")||h.get("authorization")||"";
+  /* troca token velho capturado pela camada pelo atual do aparelho;
+     chave anon/publishable (sem sessão) fica como está */
+  if(/^Bearer\s+/i.test(auth)&&auth.slice(7)!==s.access_token&&
+     auth.slice(7).split(".").length===3){
+   h.set("Authorization","Bearer "+s.access_token);
+   init=Object.assign({},init,{headers:h})}
+ }catch(e){}
+ return init}
+window.fetch=async function(input,init){
+ var url="",method="GET";
+ try{
+  if(typeof input==="string"||input instanceof URL){url=String(input)}
+  else if(input&&input.url){url=input.url;method=input.method||method;
+   if(!init){init={method:input.method,headers:input.headers,
+    body:input.body||undefined,signal:input.signal}}}
+ }catch(e){}
+ init=init||{};method=String(init.method||method||"GET").toUpperCase();
+ if(url.indexOf("supabase.co")<0)return origFetch(input,init);
+ /* filtro JSON cru (->>) quebra em alguns aparelhos: codifica */
+ if(url.indexOf("data->>")>=0)url=url.replace(/data->>/g,"data-%3E%3E");
+ var isAuthToken=/\/auth\/v1\/token/.test(url);
+ var s=sess(),exp=expiry(s);
+ if(!isAuthToken&&s&&s.refresh_token&&exp&&exp<Date.now()+90000){
+  await Promise.race([refreshSession(),
+   new Promise(function(r){setTimeout(r,8000)})])}
+ init=freshHeaders(init);
+ var ms=timeoutFor(url,method);
+ var r=await withTimeout(url,Object.assign({},init,{method:method}),ms);
+ if(r.status===401&&!isAuthToken&&sess()&&sess().refresh_token&&
+    !(init&&init.body&&typeof init.body!=="string"&&
+      !(init.body instanceof Blob)&&!(init.body instanceof FormData))){
+  var d=await Promise.race([refreshSession(),
+   new Promise(function(res){setTimeout(function(){res(null)},8000)})]);
+  if(d&&d.access_token){
+   init=freshHeaders(init);
+   r=await withTimeout(url,Object.assign({},init,{method:method}),ms)}}
+ return r};
+}catch(e){try{console.error("HorseFit fetch guard",e)}catch(x){}}})();
+</script>
 <script>
 "use strict";
 /* ============ HorseFit HTML — dados salvos no navegador (localStorage) ============ */
@@ -18945,6 +19041,9 @@ var refreshing=null;
 async function ensureFresh(force){
  var s=sess();if(!s||!s.refresh_token)return s;
  var exp=s.expires_at?s.expires_at*1000:0;
+ if(!exp&&s.access_token){try{var _p=String(s.access_token).split(".")[1];
+  _p=_p.replace(/-/g,"+").replace(/_/g,"/");while(_p.length%4)_p+="=";
+  exp=(JSON.parse(atob(_p)).exp||0)*1000}catch(e){}}
  if(!force&&exp&&exp>Date.now()+5*60000)return s;
  if(refreshing)return refreshing;
  refreshing=(async function(){
@@ -19006,7 +19105,7 @@ async function upsert(table,item){
  var me=uid();if(!me||!item||!item.client_id)return false;
  try{
   var q="/rest/v1/"+table+"?user_id=eq."+me+
-   "&data->>client_id=eq."+encodeURIComponent(item.client_id)+"&select=id";
+   "&data-%3E%3Eclient_id=eq."+encodeURIComponent(item.client_id)+"&select=id";
   var rows=await req(q);
   if(rows&&rows.length)
    await req("/rest/v1/"+table+"?id=eq."+rows[0].id,{method:"PATCH",
@@ -19022,7 +19121,7 @@ async function upsert(table,item){
 async function removeRemote(table,clientId){
  if(unavailable[table]||!uid())return;
  try{await req("/rest/v1/"+table+"?user_id=eq."+uid()+
-  "&data->>client_id=eq."+encodeURIComponent(clientId),{method:"DELETE"})}
+  "&data-%3E%3Eclient_id=eq."+encodeURIComponent(clientId),{method:"DELETE"})}
  catch(e){if(e.status===404)unavailable[table]=true}}
 async function listRemote(table,query){
  if(unavailable[table])return[];
@@ -19629,12 +19728,13 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostnam
  var _hfHadController=!!navigator.serviceWorker.controller;
  navigator.serviceWorker.addEventListener("controllerchange",function(){
   if(!_hfHadController)return;
-  try{if(sessionStorage.getItem("hf-sw-v4"))return;
-   sessionStorage.setItem("hf-sw-v4","1")}catch(e){}
+  try{if(sessionStorage.getItem("hf-sw-v12"))return;
+   sessionStorage.setItem("hf-sw-v12","1")}catch(e){}
   location.reload()});
  window.addEventListener("load",function(){
-  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"})
-   .then(function(r){return r.update()}).catch(function(){})})}
+  navigator.serviceWorker.register("sw.js?v=12",{updateViaCache:"none"})
+   .then(function(r){try{if(r.waiting)r.waiting.postMessage("SKIP_WAITING")}catch(e){}
+    return r.update()}).catch(function(){})})}
 if(typeof render==="function")render();
 }catch(e){console.error("HorseFit cronograma limpo/PWA",e)}})();
 </script>
@@ -19723,7 +19823,7 @@ async function syncMatchChoice(){
  }catch(e){}
  try{
   var q="/rest/v1/community_matches?user_id=eq."+me
-   +"&data->>client_id=eq.match-presence&select=id";
+   +"&data-%3E%3Eclient_id=eq.match-presence&select=id";
   var found=await req(q);
   var payload={client_id:"match-presence",visible:on,
    matchVisible:on,updatedAt:new Date().toISOString()};
@@ -20261,13 +20361,13 @@ function protectKnownIds(){
 async function req(path,opts){
  opts=opts||{};
  var c=cfg(),s=sess();
- if(!c||!s||!s.user)return null;
+ if(!c||!s||!s.user)throw new Error("sem sessao");
  try{if(window.HorseFitSocialSync&&HorseFitSocialSync.ensureFresh)
   await Promise.race([HorseFitSocialSync.ensureFresh(false),
-   new Promise(function(r){setTimeout(r,5000)})])}catch(e){}
- s=sess();if(!s||!s.access_token)return null;
+   new Promise(function(r){setTimeout(r,3000)})])}catch(e){}
+ s=sess();if(!s||!s.access_token)throw new Error("sem sessao");
  var ctrl=null,timer=null;
- try{ctrl=new AbortController();timer=setTimeout(function(){ctrl.abort()},opts.timeoutMs||18000)}catch(e){}
+ try{ctrl=new AbortController();timer=setTimeout(function(){ctrl.abort()},opts.timeoutMs||12000)}catch(e){}
  try{
   var r=await fetch(c.url+path,{method:opts.method||"GET",
    signal:ctrl?ctrl.signal:undefined,
@@ -20281,7 +20381,8 @@ async function req(path,opts){
   try{data=txt?JSON.parse(txt):null}catch(e){data=txt}
   if(r.status===401&&!opts._retried){
    try{if(window.HorseFitSocialSync&&HorseFitSocialSync.ensureFresh)
-    await HorseFitSocialSync.ensureFresh(true)}catch(e){}
+    await Promise.race([HorseFitSocialSync.ensureFresh(true),
+     new Promise(function(r){setTimeout(r,8000)})])}catch(e){}
    var o2=Object.assign({},opts,{_retried:true});
    return req(path,o2)}
   if(!r.ok){var err=new Error("HTTP "+r.status);err.status=r.status;throw err}
@@ -20290,7 +20391,7 @@ async function req(path,opts){
 async function upsertRow(table,payload){
  var me=myUid();if(!me||!payload||!payload.client_id)return false;
  var q="/rest/v1/"+table+"?user_id=eq."+encodeURIComponent(me)+
-  "&data->>client_id=eq."+encodeURIComponent(payload.client_id)+"&select=id";
+  "&data-%3E%3Eclient_id=eq."+encodeURIComponent(payload.client_id)+"&select=id";
  var rows=await req(q);
  var saved=null;
  if(rows&&rows.length){
@@ -20395,9 +20496,9 @@ async function uploadMedia(m){
  if(url)await idbDelete(m.id);
  return true}
 async function sendRemote(m){
- if(m._sending)throw new Error("ja enviando");
- m._sending=true;
- try{return await sendRemoteInner(m)}finally{m._sending=false}}
+ if(m._sending&&Date.now()-(m._sendingAt||0)<30000)throw new Error("ja enviando");
+ m._sending=true;m._sendingAt=Date.now();
+ try{return await sendRemoteInner(m)}finally{m._sending=false;m._sendingAt=0}}
 async function sendRemoteInner(m){
  if(!myUid()||!UUID_RE.test(String(m.peerId)))throw new Error("sem conta ou destinatário");
  if(m.mediaPending||((m.file||m.audio)&&String(m.file||m.audio).indexOf("data:")===0)){
@@ -20413,7 +20514,8 @@ async function queueAndSend(m){
  saveOutbox(o);persistDM();
  try{await sendRemote(m);return true}
  catch(e){m.status="pending";m.sendError=true;m.attempts=(m.attempts||0)+1;
-  persistDM();scheduleRetry();return false}}
+  persistDM();scheduleRetry();
+  if(view==="conversa"||view==="mensagens")render();return false}}
 function scheduleRetry(){
  clearTimeout(retryTimer);
  retryTimer=setTimeout(function(){retryOutbox()},4000)}
@@ -20425,10 +20527,11 @@ async function retryOutbox(){
   Object.keys(S.directMessages||{}).forEach(function(peer){
    if(isFakeId(peer)||!UUID_RE.test(String(peer)))return;
    thread(peer).forEach(function(m){
-    if(m.from!=="voce"||m._sending||o0.messages[m.id])return;
+    if(m.from!=="voce"||o0.messages[m.id])return;
+    if(m._sending&&Date.now()-(m._sendingAt||0)<30000)return;
     var age=Date.now()-Date.parse(m.createdAt||0);
     var stuck=m.sendError||(m.status==="pending"&&
-     age>(m.mediaPending?90000:20000));
+     age>(m.mediaPending?75000:25000));
     if(stuck){m.toUserId=peer;
      o0.messages[m.id]={peerId:peer,message:stripForBackup(m)};
      queued=true}})});
@@ -20464,7 +20567,7 @@ async function retryOutbox(){
 async function deleteRemote(peer,msgId){
  var me=myUid();if(!me)return false;
  await req("/rest/v1/community_messages?user_id=eq."+encodeURIComponent(me)+
-  "&data->>client_id=eq."+encodeURIComponent(msgId),{method:"DELETE"});
+  "&data-%3E%3Eclient_id=eq."+encodeURIComponent(msgId),{method:"DELETE"});
  var o=outbox();delete o.deletes[msgId];delete o.messages[msgId];saveOutbox(o);
  return true}
 async function pullProfiles(){
@@ -21273,7 +21376,7 @@ function cleanOwnCache(){
  try{
   if(window.caches&&caches.keys)caches.keys().then(function(ks){
    ks.forEach(function(k){
-    if(k.indexOf("horsefit-")===0&&k!=="horsefit-v8")caches.delete(k)})});
+    if(k.indexOf("horsefit-")===0&&k!=="horsefit-v12")caches.delete(k)})});
  }catch(e){}}
 cleanOwnCache();
 
@@ -21338,10 +21441,14 @@ async function uploadDirect(blob,folder,ext){
   if(!r.ok)throw new Error("upload");
   if(folder==="public")
    return c.url+"/storage/v1/object/public/media/"+path;
+  var _c2=null,_t2=null;try{_c2=new AbortController();
+   _t2=setTimeout(function(){_c2.abort()},12000)}catch(e){}
   var sr=await fetch(c.url+"/storage/v1/object/sign/media/"+path,{
+   signal:_c2?_c2.signal:undefined,
    method:"POST",headers:{apikey:c.anonKey,
     Authorization:"Bearer "+s.access_token,"Content-Type":"application/json"},
    body:JSON.stringify({expiresIn:7*24*3600})});
+  if(_t2)clearTimeout(_t2);
   var d=await sr.json().catch(function(){return null});
   return d&&d.signedURL?c.url+"/storage/v1"+d.signedURL:"";
  }catch(e){return ""}
@@ -21404,10 +21511,13 @@ if(typeof save!=="undefined")save=window.save;
 var followsCache={at:0,rows:[]},followsLoading=false;
 async function req(path){
  var c=cfg(),s=sess();if(!c||!s||!s.access_token)return null;
- var r=await fetch(c.url+path,{headers:{apikey:c.anonKey,
+ var _ctl=null,_tmr=null;try{_ctl=new AbortController();
+  _tmr=setTimeout(function(){_ctl.abort()},12000)}catch(e){}
+ try{
+ var r=await fetch(c.url+path,{signal:_ctl?_ctl.signal:undefined,headers:{apikey:c.anonKey,
   Authorization:"Bearer "+s.access_token}});
  if(!r.ok)throw new Error("http");
- return r.json()}
+ return r.json()}finally{if(_tmr)clearTimeout(_tmr)}}
 async function loadFollows(force){
  if(followsLoading)return followsCache.rows;
  if(!force&&Date.now()-followsCache.at<30000)return followsCache.rows;
@@ -21712,7 +21822,7 @@ async function notifyEvent(type,toUserId,targetId,text){
  if(sending[cid])return;sending[cid]=1;
  try{
   var q="/rest/v1/community_notifications?user_id=eq."+uid+
-   "&data->>client_id=eq."+encodeURIComponent(cid)+"&select=id";
+   "&data-%3E%3Eclient_id=eq."+encodeURIComponent(cid)+"&select=id";
   var rows=await req(q);
   var data={client_id:cid,id:cid,kind:"hf_notification",type:type,
    fromUserId:uid,toUserId:toUserId,targetId:String(targetId),
@@ -21767,6 +21877,54 @@ window.addEventListener("focus",tick);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)tick()});
 window.HorseFitRealtimeNotif={pull:pullDerived,tick:tick};
 }catch(e){console.error("HorseFit tempo real notificações",e)}})();
+</script>
+
+<script>
+/* ===== HorseFit: "Enviando..." tem prazo (2026-12-30) =====
+   Mensagem presa vira erro visível com tentar de novo e volta
+   para a caixa de saída. Limpa cache velho sem deslogar:
+   sessão, conversas e caixa de saída nunca são apagadas. */
+(function(){try{
+if(window.__hfSendWatchdog)return;window.__hfSendWatchdog=true;
+function sess(){try{return JSON.parse(localStorage.getItem(
+ "fitclub_supabase_session_v1")||"null")}catch(e){return null}}
+function uid(){var s=sess();return s&&s.user?s.user.id:null}
+function readJSON(k,f){try{var v=JSON.parse(localStorage.getItem(k)||"null");
+ return v==null?f:v}catch(e){return f}}
+function writeJSON(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+try{if(window.caches&&caches.keys)caches.keys().then(function(ks){
+ ks.forEach(function(k){if(k.indexOf("horsefit-")===0&&k!=="horsefit-v12")
+  caches.delete(k)})})}catch(e){}
+function sweep(){
+ try{
+  if(!window.S||!S.directMessages)return;
+  var me=uid(),changed=false;
+  var outKey="horsefit_dm_outbox_v2_"+(me||"local");
+  var out=readJSON(outKey,null)||{};
+  if(!out.messages)out.messages={};
+  Object.keys(S.directMessages).forEach(function(peer){
+   if(!/^[0-9a-f-]{36}$/i.test(peer))return;
+   (S.directMessages[peer]||[]).forEach(function(m){
+    if(!m||m.from!=="voce"||m.status!=="pending"||m.sendError)return;
+    var age=Date.now()-Date.parse(m.createdAt||0);
+    var limit=m.mediaPending?75000:25000;
+    if(age>limit){
+     m.sendError=true;m._sending=false;m._sendingAt=0;changed=true;
+     if(!out.messages[m.id]){
+      var copy={};Object.keys(m).forEach(function(k){
+       if(k!=="_sending"&&k!=="_sendingAt")copy[k]=m[k]});
+      out.messages[m.id]={peerId:peer,message:copy}}}})});
+  if(changed){
+   writeJSON(outKey,out);
+   try{if(typeof save==="function")save()}catch(e){}
+   if(window.view==="conversa"||window.view==="mensagens"){
+    try{render()}catch(e){}}}}
+ catch(e){}}
+setInterval(sweep,2000);setTimeout(sweep,600);
+window.addEventListener("online",sweep);
+document.addEventListener("visibilitychange",function(){
+ if(!document.hidden)sweep()});
+}catch(e){}})();
 </script>
 </body>
 </html>

@@ -1,7 +1,7 @@
-/* HorseFit service worker v11: atualizar limpo, sem HTML velho misturado.
+/* HorseFit service worker v12: atualizar limpo, sem HTML velho misturado.
    Navegação sempre da rede (sem cache HTTP); cache só de ícones/manifest
    e reserva offline. Supabase/login/APIs nunca são interceptados. */
-const CACHE="horsefit-v11";
+const CACHE="horsefit-v12";
 const SHELL=["./manifest.webmanifest","./favicon.ico",
  "./icons/icon-48.png","./icons/icon-72.png","./icons/icon-96.png",
  "./icons/icon-128.png","./icons/icon-144.png","./icons/icon-152.png",
@@ -15,6 +15,8 @@ self.addEventListener("activate",e=>{e.waitUntil(
  caches.keys()
   .then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k))))
   .then(()=>self.clients.claim()))});
+self.addEventListener("message",e=>{
+ if(e.data==="SKIP_WAITING")self.skipWaiting()});
 self.addEventListener("fetch",e=>{
  const req=e.request;
  if(req.method!=="GET")return;
