@@ -19226,11 +19226,11 @@ async function syncSocial(){
   await syncSet("comments",T.comments,sets.comments);
   await syncSet("groupMembers",T.groupMembers,sets.groupMembers);
   await syncSet("groupMessages",T.groupMessages,sets.groupMessages);
-  await syncSet("messages",T.messages,sets.messages);
+  /* mensagens: camada DM é dona; sync antigo não apaga nem sobrescreve */
   await syncSet("trainerStudents",T.trainerStudents,sets.trainerStudents);
   await syncSet("challengeParticipants",T.challengeParticipants,
    sets.challengeParticipants);
-  await syncSet("notifications",T.notifications,sets.notifications);
+  /* notificações: camada própria é dona */
   await pullSocial();
   return{ok:true};
  }catch(e){return{ok:false}}
@@ -20263,6 +20263,11 @@ async function req(path,opts){
     (opts.rawBody?opts.body:JSON.stringify(opts.body))});
   var txt=await r.text(),data=null;
   try{data=txt?JSON.parse(txt):null}catch(e){data=txt}
+  if(r.status===401&&!opts._retried){
+   try{if(window.HorseFitSocialSync&&HorseFitSocialSync.ensureFresh)
+    await HorseFitSocialSync.ensureFresh(true)}catch(e){}
+   var o2=Object.assign({},opts,{_retried:true});
+   return req(path,o2)}
   if(!r.ok){var err=new Error("HTTP "+r.status);err.status=r.status;throw err}
   return data;
  }finally{if(timer)clearTimeout(timer)}}
@@ -20271,11 +20276,15 @@ async function upsertRow(table,payload){
  var q="/rest/v1/"+table+"?user_id=eq."+encodeURIComponent(me)+
   "&data->>client_id=eq."+encodeURIComponent(payload.client_id)+"&select=id";
  var rows=await req(q);
+ var saved=null;
  if(rows&&rows.length){
-  await req("/rest/v1/"+table+"?id=eq."+encodeURIComponent(rows[0].id),
-   {method:"PATCH",body:{data:payload,updated_at:nowISO()}});
+  saved=await req("/rest/v1/"+table+"?id=eq."+encodeURIComponent(rows[0].id),
+   {method:"PATCH",headers:{Prefer:"return=representation"},
+    body:{data:payload,updated_at:nowISO()}});
  }else{
-  await req("/rest/v1/"+table,{method:"POST",body:{user_id:me,data:payload}})}
+  saved=await req("/rest/v1/"+table,{method:"POST",
+   headers:{Prefer:"return=representation"},body:{user_id:me,data:payload}})}
+ if(!saved||!saved.length)throw new Error("servidor não confirmou");
  return true}
 function payloadFor(m){
  var o=stripForBackup(m);
@@ -20370,7 +20379,7 @@ async function uploadMedia(m){
  if(url)await idbDelete(m.id);
  return true}
 async function sendRemote(m){
- if(!myUid()||!UUID_RE.test(String(m.peerId)))return false;
+ if(!myUid()||!UUID_RE.test(String(m.peerId)))throw new Error("sem conta ou destinatário");
  if(m.mediaPending||((m.file||m.audio)&&String(m.file||m.audio).indexOf("data:")===0)){
   var ok=await uploadMedia(m);
   if(!ok)throw new Error("midia pendente")}
@@ -20498,8 +20507,8 @@ async function pullAll(renderAfter){
  pulling=true;lastPullAt=Date.now();
  try{
   protectKnownIds();
-  await pullProfiles();
   await pullMessages();
+  try{await pullProfiles()}catch(e){}
   await refreshMediaUrls();
   await retryOutbox();
   if(view==="conversa"&&viewArg)markRead(viewArg,false);
