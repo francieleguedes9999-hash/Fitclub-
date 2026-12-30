@@ -18926,13 +18926,20 @@ function headers(extra){var s=sess(),h={apikey:KEY,"Content-Type":"application/j
  Authorization:"Bearer "+(s&&s.access_token?s.access_token:KEY)};
  if(extra)Object.keys(extra).forEach(function(k){h[k]=extra[k]});return h}
 async function req(path,opts){opts=opts||{};
- var r=await fetch(URL_SB+path,{method:opts.method||"GET",
-  headers:headers(opts.headers),
-  body:opts.body===undefined?undefined:(typeof opts.body==="string"||opts.body instanceof Blob?opts.body:JSON.stringify(opts.body))});
- var txt=await r.text(),data=null;try{data=txt?JSON.parse(txt):null}catch(e){data=txt}
- if(!r.ok){var e=new Error((data&&(data.message||data.msg||data.error))||("HTTP "+r.status));
-  e.status=r.status;e.data=data;throw e}
- return data}
+ var ctl=window.AbortController?new AbortController():null;
+ var tmr=ctl?setTimeout(function(){ctl.abort()},20000):null;
+ try{
+  var r=await fetch(URL_SB+path,{method:opts.method||"GET",
+   headers:headers(opts.headers),signal:ctl?ctl.signal:undefined,
+   body:opts.body===undefined?undefined:(typeof opts.body==="string"||opts.body instanceof Blob?opts.body:JSON.stringify(opts.body))});
+  var txt=await r.text(),data=null;try{data=txt?JSON.parse(txt):null}catch(e){data=txt}
+  if(r.status===401&&!opts._retried&&path.indexOf("grant_type=refresh_token")<0){
+   await ensureFresh(true);
+   return req(path,Object.assign({},opts,{_retried:true}))}
+  if(!r.ok){var e=new Error((data&&(data.message||data.msg||data.error))||("HTTP "+r.status));
+   e.status=r.status;e.data=data;throw e}
+  return data;
+ }finally{if(tmr)clearTimeout(tmr)}}
 /* ---- sessão: mantém logada até sair ---- */
 var refreshing=null;
 async function ensureFresh(force){
@@ -19105,7 +19112,9 @@ async function buildSets(){
  var lives=(f.lives||[]).map(function(l){return item(l,
   {visibility:l.visibility||"public",audience:l.audience||"todos"})});
  var follows=(c.following||[]).map(function(id){
-  return{client_id:"follow-"+id,followingId:id,createdAt:new Date().toISOString()}});
+  return{client_id:"follow-"+id,followingId:id,fromUserId:uid(),
+   toUserId:/^[0-9a-f-]{36}$/i.test(String(id))?id:null,
+   createdAt:new Date().toISOString()}});
  var blocks=(f.blocked||[]).map(function(id){
   return{client_id:"block-"+id,blockedId:id}});
  var reports=(c.reports||[]).concat(f.spam||[]).map(function(id,i){
@@ -19118,11 +19127,16 @@ async function buildSets(){
   saved.push({client_id:"saved-reel-"+r.id,targetType:"reel",targetId:r.id})});
  var likes=[],comments=[];
  (S.communityPosts||[]).concat(S.socialPosts||[]).forEach(function(p){
-  if(p.liked)likes.push({client_id:"like-"+p.id,targetType:"post",targetId:p.id,targetAuthorId:p.authorId||null});
+  if(p.liked)likes.push({client_id:"like-"+p.id,targetType:"post",targetId:p.id,
+   targetAuthorId:p.authorId||null,fromUserId:uid(),
+   toUserId:/^[0-9a-f-]{36}$/i.test(String(p.authorId||""))?p.authorId:null});
   (p.comments||[]).forEach(function(cm,idx){
    if(cm.mine||cm.authorId==="voce"||cm.name===((S.user&&S.user.name||"").split(" ")[0]))
     comments.push({client_id:"comment-"+p.id+"-"+(cm.id||idx),
-     targetType:"post",targetId:p.id,targetAuthorId:p.authorId||null,text:cm.text||"",
+     targetType:"post",targetId:p.id,targetAuthorId:p.authorId||null,
+     fromUserId:uid(),
+     toUserId:/^[0-9a-f-]{36}$/i.test(String(p.authorId||""))?p.authorId:null,
+     text:cm.text||"",
      replyTo:cm.replyTo||null,createdAt:cm.createdAt||null})})});
  var groupIds={};
  (S.groupsJoined||[]).concat(c.joinedGroups||[]).forEach(function(id){groupIds[id]=1});
@@ -19138,7 +19152,8 @@ async function buildSets(){
  Object.keys(S.directMessages||{}).forEach(function(peer){
   (S.directMessages[peer]||[]).forEach(function(m){
    if(m.from!=="voce"&&!m.mine)return;
-   messages.push(item(m,{peerId:peer,toUserId:/^[0-9a-f-]{36}$/i.test(peer)?peer:null,
+   messages.push(item(m,{peerId:peer,fromUserId:uid(),
+    toUserId:/^[0-9a-f-]{36}$/i.test(peer)?peer:null,
     replyTo:m.replyTo||null,reaction:m.reaction||null,
     deletedForAll:!!m.deletedForAll}))})});
  for(var m=0;m<messages.length;m++)
@@ -19151,7 +19166,8 @@ async function buildSets(){
  var challengeParticipants=Object.keys(S.challenges||{}).map(function(id){
   return{client_id:"challenge-"+id,challengeId:id,date:S.challenges[id]}});
  var notifications=Object.keys(f.notifRead||{}).map(function(id){
-  return{client_id:"notif-read-"+id,notificationId:id,read:!!f.notifRead[id]}});
+  return{client_id:"notif-read-"+id,notificationId:id,read:!!f.notifRead[id],
+   fromUserId:uid(),toUserId:uid()}});
  return{posts:posts,stories:stories,reels:reels,lives:lives,
   follows:follows,blocks:blocks,reports:reports,saved:saved,
   likes:likes,comments:comments,groupMembers:groupMembers,
@@ -20293,7 +20309,7 @@ function payloadFor(m){
  o.peerId=m.peerId;o.fromUserId=myUid();o.toUserId=m.peerId;
  o.status=m.seenAt?"seen":"sent";
  o.updatedAt=nowISO();
- delete o.hiddenForMe;
+ delete o.hiddenForMe;delete o._sending;
  return o}
 /* IndexedDB: mídia pendente sobrevive a atualizar/fechar */
 function idb(){
@@ -20379,6 +20395,10 @@ async function uploadMedia(m){
  if(url)await idbDelete(m.id);
  return true}
 async function sendRemote(m){
+ if(m._sending)throw new Error("ja enviando");
+ m._sending=true;
+ try{return await sendRemoteInner(m)}finally{m._sending=false}}
+async function sendRemoteInner(m){
  if(!myUid()||!UUID_RE.test(String(m.peerId)))throw new Error("sem conta ou destinatário");
  if(m.mediaPending||((m.file||m.audio)&&String(m.file||m.audio).indexOf("data:")===0)){
   var ok=await uploadMedia(m);
@@ -20399,6 +20419,20 @@ function scheduleRetry(){
  retryTimer=setTimeout(function(){retryOutbox()},4000)}
 async function retryOutbox(){
  if(!myUid()||!navigator.onLine)return;
+ /* presas fora da caixa de saída (ex.: app fechou enviando):
+    voltam para a fila e reenviam sozinhas, mesmo id, sem duplicar */
+ try{var o0=outbox(),queued=false;
+  Object.keys(S.directMessages||{}).forEach(function(peer){
+   if(isFakeId(peer)||!UUID_RE.test(String(peer)))return;
+   thread(peer).forEach(function(m){
+    if(m.from!=="voce"||m._sending||o0.messages[m.id])return;
+    var age=Date.now()-Date.parse(m.createdAt||0);
+    var stuck=m.sendError||(m.status==="pending"&&
+     age>(m.mediaPending?90000:20000));
+    if(stuck){m.toUserId=peer;
+     o0.messages[m.id]={peerId:peer,message:stripForBackup(m)};
+     queued=true}})});
+  if(queued)saveOutbox(o0)}catch(e){}
  var o=outbox(),changed=false;
  var ids=Object.keys(o.messages||{});
  for(var i=0;i<ids.length;i++){
@@ -20517,7 +20551,7 @@ async function pullAll(renderAfter){
  }catch(e){scheduleRetry()}
  finally{pulling=false}}
 function schedulePull(ms,force){
- if(!force&&Date.now()-lastPullAt<12000)return;
+ if(!force&&Date.now()-lastPullAt<2500)return;
  clearTimeout(pullTimer);
  pullTimer=setTimeout(function(){pullAll(true)},ms||500)}
 async function sendReceipt(peer,receipt,fromOutbox){
@@ -21191,7 +21225,7 @@ document.addEventListener("visibilitychange",function(){
 window.addEventListener("pagehide",persistDM);
 window.addEventListener("beforeunload",persistDM);
 setInterval(function(){
- if(!document.hidden&&navigator.onLine)schedulePull(100,true)},4000);
+ if(!document.hidden&&navigator.onLine)schedulePull(100,true)},3000);
 setTimeout(function(){pullAll(true);connectRealtime();retryOutbox()},350);
 window.HorseFitDM={pull:pullAll,retry:retryOutbox,realPeople:realPeople,
  validProfile:validProfile,conversationId:conversationId,
@@ -21575,7 +21609,7 @@ setTimeout(function(){loadFollows(true)},1200);
 <script>
 /* ===== HorseFit tempo real de verdade: polling curto + notificações =====
    Realtime (websocket) já escuta mensagens/notificações/seguidores/
-   curtidas/comentários; este polling curto (4s mensagens, 5s social)
+   curtidas/comentários; este polling curto (3s mensagens, 3s social)
    garante chegada mesmo se o websocket cair. Notificações de
    seguidor/curtida/comentário/mensagem são derivadas das tabelas
    reais e também gravadas como evento para o destinatário
@@ -21588,8 +21622,13 @@ var UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function sess(){try{return JSON.parse(localStorage.getItem("fitclub_supabase_session_v1")||"null")}catch(e){return null}}
 function me(){var s=sess();return s&&s.user?s.user.id:null}
 function cfg(){return window.FitClubSupabase&&FitClubSupabase.config}
-async function req(path,opts){var c=cfg(),s=sess();if(!c||!s||!s.access_token)throw new Error("sem sessao");
- opts=opts||{};var ctl=window.AbortController?new AbortController():null;
+async function req(path,opts){var c=cfg();if(!c)throw new Error("sem sessao");
+ opts=opts||{};
+ try{if(window.HorseFitSocialSync&&HorseFitSocialSync.ensureFresh)
+  await Promise.race([HorseFitSocialSync.ensureFresh(!!opts._retried),
+   new Promise(function(r){setTimeout(r,5000)})])}catch(e){}
+ var s=sess();if(!s||!s.access_token)throw new Error("sem sessao");
+ var ctl=window.AbortController?new AbortController():null;
  var t=ctl?setTimeout(function(){ctl.abort()},12000):null;
  try{var r=await fetch(c.url+path,{method:opts.method||"GET",
   headers:{apikey:c.anonKey,"Content-Type":"application/json",
@@ -21597,6 +21636,8 @@ async function req(path,opts){var c=cfg(),s=sess();if(!c||!s||!s.access_token)th
   body:opts.body?JSON.stringify(opts.body):undefined,
   signal:ctl?ctl.signal:undefined});
   var txt=await r.text(),d=null;try{d=txt?JSON.parse(txt):null}catch(e){d=txt}
+  if(r.status===401&&!opts._retried)
+   return req(path,Object.assign({},opts,{_retried:true}));
   if(!r.ok){var e=new Error("HTTP "+r.status);e.status=r.status;throw e}
   return d}finally{if(t)clearTimeout(t)}}
 function people(){var m={};((window.S&&S.remoteProfiles)||[]).forEach(function(p){m[p.id]=p});return m}
@@ -21681,7 +21722,22 @@ async function notifyEvent(type,toUserId,targetId,text){
     {method:"PATCH",body:{data:data,updated_at:new Date().toISOString()}});
   else await req("/rest/v1/community_notifications",
     {method:"POST",body:{user_id:uid,data:data}});
- }catch(e){}finally{delete sending[cid]}}
+ }catch(e){
+  try{var k="horsefit_notif_outbox_v1_"+uid;
+   var q=JSON.parse(localStorage.getItem(k)||"[]");
+   if(!q.some(function(x){return x.cid===cid}))
+    q.push({cid:cid,type:type,toUserId:toUserId,
+     targetId:String(targetId),text:text||""});
+   localStorage.setItem(k,JSON.stringify(q.slice(-50)))}catch(e2){}
+ }finally{delete sending[cid]}}
+async function retryNotifOutbox(){
+ var uid=me();if(!uid)return;
+ var k="horsefit_notif_outbox_v1_"+uid,q=[];
+ try{q=JSON.parse(localStorage.getItem(k)||"[]")}catch(e){}
+ if(!q.length)return;
+ try{localStorage.removeItem(k)}catch(e){}
+ for(var i=0;i<q.length;i++)
+  await notifyEvent(q[i].type,q[i].toUserId,q[i].targetId,q[i].text)}
 function diffNotify(){
  if(!me())return;
  var now=snapshot();
@@ -21701,11 +21757,10 @@ var busy=false;
 async function tick(){
  if(busy||document.hidden||!navigator.onLine||!me())return;
  busy=true;
- try{diffNotify();
-  if(window.HorseFitDM)await HorseFitDM.pull(true);
+ try{await retryNotifOutbox();diffNotify();
   await pullDerived();
  }catch(e){}finally{busy=false}}
-setInterval(tick,5000);
+setInterval(tick,3000);
 setTimeout(tick,1200);
 window.addEventListener("online",tick);
 window.addEventListener("focus",tick);
