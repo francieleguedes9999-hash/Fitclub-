@@ -19732,7 +19732,7 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostnam
    sessionStorage.setItem("hf-sw-v13","1")}catch(e){}
   location.reload()});
  window.addEventListener("load",function(){
-  navigator.serviceWorker.register("sw.js?v=14",{updateViaCache:"none"})
+  navigator.serviceWorker.register("sw.js?v=15",{updateViaCache:"none"})
    .then(function(r){try{if(r.waiting)r.waiting.postMessage("SKIP_WAITING")}catch(e){}
     return r.update()}).catch(function(){})})}
 if(typeof render==="function")render();
@@ -21376,7 +21376,7 @@ function cleanOwnCache(){
  try{
   if(window.caches&&caches.keys)caches.keys().then(function(ks){
    ks.forEach(function(k){
-    if(k.indexOf("horsefit-")===0&&k!=="horsefit-v14")caches.delete(k)})});
+    if(k.indexOf("horsefit-")===0&&k!=="horsefit-v15")caches.delete(k)})});
  }catch(e){}}
 cleanOwnCache();
 
@@ -21893,7 +21893,7 @@ function readJSON(k,f){try{var v=JSON.parse(localStorage.getItem(k)||"null");
  return v==null?f:v}catch(e){return f}}
 function writeJSON(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 try{if(window.caches&&caches.keys)caches.keys().then(function(ks){
- ks.forEach(function(k){if(k.indexOf("horsefit-")===0&&k!=="horsefit-v14")
+ ks.forEach(function(k){if(k.indexOf("horsefit-")===0&&k!=="horsefit-v15")
   caches.delete(k)})})}catch(e){}
 function sweep(){
  try{
@@ -22491,6 +22491,379 @@ if(typeof render==="function"&&!render.__hf31){
 }
 setTimeout(function(){enhanceMedia();translate31();cleanNav()},400);
 }catch(e){console.error("HorseFit lista 31/12",e)}})();
+</script>
+<style>
+/* HorseFit 31/12 — menu organizado, Match inteiro, FitStory Instagram */
+.fc-matchcard .fc-matchimg{height:min(62vh,540px)!important;min-height:330px!important;background:#050505!important}
+.fc-matchcard .fc-matchimg img{width:100%!important;height:100%!important;object-fit:contain!important;object-position:center center!important;background:#050505}
+.hf15-storybar{display:flex;gap:8px;margin:2px 0 14px}
+.hf15-storybar button{flex:1;min-width:0;padding:10px 6px;border-radius:999px;border:1px solid rgba(212,175,55,.55);background:#141414;color:#fff;font-weight:800;font-size:.86rem;white-space:nowrap}
+.hf15-overlay{position:fixed;inset:0;z-index:1000;background:#000;color:#fff;display:flex;flex-direction:column}
+.hf15-progress{display:flex;gap:5px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 8px}
+.hf15-progress span{flex:1;height:3px;border-radius:99px;background:rgba(255,255,255,.35);overflow:hidden}
+.hf15-progress i{display:block;height:100%;width:0;background:#fff;border-radius:99px}
+.hf15-head{display:flex;align-items:center;gap:10px;padding:4px 12px 10px}
+.hf15-head b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hf15-head button{width:42px;height:42px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:22px;font-weight:900}
+.hf15-media{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;background:#000}
+.hf15-media img,.hf15-media video{width:100%;height:100%;object-fit:contain;object-position:center center}
+.hf15-textstory{padding:28px;text-align:center;font-size:clamp(1.6rem,7vw,3rem);font-weight:900;line-height:1.2;background:linear-gradient(160deg,#171717,#2a2105);width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.hf15-caption{position:absolute;left:14px;right:14px;bottom:16px;text-align:center;font-size:1.15rem;font-weight:800;text-shadow:0 2px 12px #000;pointer-events:none}
+.hf15-zone{position:absolute;top:0;bottom:0;width:32%;z-index:3;background:transparent;border:0}
+.hf15-zone.prev{left:0}.hf15-zone.next{right:0}
+.hf15-reply{display:flex;gap:8px;align-items:center;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));background:#000}
+.hf15-reply input{flex:1;min-width:0;border:1px solid rgba(255,255,255,.55);border-radius:999px;background:transparent;color:#fff;padding:13px 16px;font-size:1rem}
+.hf15-reply input::placeholder{color:#ddd}
+.hf15-reply button{border:0;background:transparent;color:#fff;font-size:1.55rem;padding:6px}
+.hf15-editor{padding:12px;background:#0b0b0b}
+.hf15-editor input[type=text]{width:100%;box-sizing:border-box;border:1px solid rgba(255,255,255,.35);border-radius:16px;background:#171717;color:#fff;padding:14px;font-size:1.05rem}
+.hf15-emojis{display:flex;gap:4px;overflow-x:auto;padding:10px 2px;scrollbar-width:none}
+.hf15-emojis button{flex:none;border:0;background:transparent;font-size:26px;padding:5px}
+.hf15-actions{display:flex;gap:10px;padding:0 12px calc(14px + env(safe-area-inset-bottom,0px));background:#0b0b0b}
+.hf15-actions button{flex:1;padding:15px;border-radius:999px;border:1px solid rgba(212,175,55,.65);background:#171717;color:#fff;font-weight:900}
+.hf15-actions .publish{background:linear-gradient(180deg,#f3da96,#d4af37);color:#1c1404;border:0}
+.hf15-vis{display:flex;align-items:center;gap:8px;padding:0 12px 10px;background:#0b0b0b;color:#ddd;font-weight:700}
+.hf15-vis select{margin-left:auto;background:#171717;color:#fff;border:1px solid #444;border-radius:999px;padding:9px 12px}
+</style>
+<script>
+/* ===== Correção final 31/12: menu sem duplicar, Match, FitStory ===== */
+(function(){try{
+if(window.__hf15)return;window.__hf15=true;
+function E(s){return typeof esc==="function"?esc(s):String(s==null?"":s)}
+function toast15(m){if(typeof toast==="function")toast(m)}
+
+/* --- Menu lateral: só a organização da lista, sem menu velho --- */
+var MENU15=[
+ ["Rede social",[["comunidade","Feed"],["mensagens","Mensagens"],["buscar","Encontrar pessoas"],["matchFitness","Match Fitness"],["gruposTreino","Grupos"],["lives","Lives"]]],
+ ["Fitness",[["treino","Treino e planejamento do mês"],["nutricao","Alimentação, calorias e jejum"],["passos","Pedômetro, movimento e smartwatch"],["evolucao","Progresso"]]],
+ ["Conta",[["perfilTab","Meu perfil"],["hfConfig","Configurações"]]]
+];
+function menu15HTML(){
+ var name=(S.user&&S.user.name)||"Você";
+ var photo=S.profilePhoto&&/^(data:image\/|https?:\/\/)/.test(S.profilePhoto)?S.profilePhoto:null;
+ var html='<div class="fc-drawer-head"><div class="avatar">'
+  +(photo?'<img src="'+E(photo)+'" alt="Sua foto de perfil">':E(name.charAt(0).toUpperCase()))
+  +'</div><div class="grow"><b>'+E(name)+'</b>'
+  +'<div class="muted small">'+E((S.user&&S.user.email)||"")+'</div></div>'
+  +'<button class="fc-drawer-close" aria-label="Fechar menu" onclick="fcCloseDrawer()">✕</button></div>';
+ MENU15.forEach(function(sec){
+  html+='<div class="fc-drawer-sec">'+E(sec[0])+'</div>'
+   +sec[1].filter(function(i){return !window.VIEWS||typeof VIEWS[i[0]]==="function"})
+    .map(function(i){return '<button class="fc-drawer-item'+(window.view===i[0]?" on":"")
+      +'" onclick="fcDrawerGo(\''+i[0]+'\')">'+E(i[1])+'</button>'}).join("");
+ });
+ html+='<button class="btn danger fc-drawer-sair" onclick="fcCloseDrawer();logout()">Sair da conta</button>';
+ return html;
+}
+if(typeof window.fcOpenDrawer==="function"){
+ var _open15=window.fcOpenDrawer;
+ window.fcOpenDrawer=function(){
+  _open15();
+  var dr=document.getElementById("fc-drawer");
+  if(dr)dr.innerHTML=menu15HTML();
+ };
+}
+if(window.VIEWS){
+ VIEWS.mais=function(){
+  return (typeof topbar==="function"?topbar("Funções","comunidade"):"<h1>Funções</h1>")
+   +'<div class="card">'+menu15HTML()
+    .replace(/fc-drawer-head[\s\S]*?fcCloseDrawer\(\)">✕<\/button><\/div>/,"")
+    .replace(/fcCloseDrawer\(\);/g,"")+'</div>';
+ };
+ /* personal virtual continua fora; clubes/cenários nos seus hubs */
+ VIEWS.personais=function(){return VIEWS.comunidade()};
+ VIEWS.clubes=function(){return VIEWS.gruposTreino()};
+ VIEWS.cenarios=function(){return VIEWS.treino()};
+}
+
+/* --- FitStory: + direto para galeria/câmera, sem janela --- */
+var pending15=null,timer15=null,seq15=[],idx15=0,group15=[];
+function storyInput15(){
+ var i=document.getElementById("hf15-story-file");
+ if(!i){
+  i=document.createElement("input");
+  i.type="file";i.id="hf15-story-file";i.accept="image/*,video/*";
+  i.style.display="none";
+  i.setAttribute("aria-label","Escolher foto ou vídeo da galeria ou câmera para o FitStory");
+  i.onchange=function(){window.fcStoryFile(i)};
+  document.body.appendChild(i);
+ }
+ return i;
+}
+window.fcPickStory=function(){
+ var i=storyInput15();i.value="";i.click();
+};
+function closeOverlay15(){
+ if(timer15){clearTimeout(timer15);timer15=null}
+ var o=document.getElementById("hf15-overlay");if(o)o.remove();
+ document.body.style.overflow="";
+}
+window.hf15Close=closeOverlay15;
+function emojiRow15(){
+ return '<div class="hf15-emojis">'
+  +["😀","😂","🥰","😍","💪","🔥","❤️","👏","🙏","😅","🥗","🏋️","👟","💧","🎉","✨","⚡","🏆"]
+   .map(function(e){return '<button type="button" onclick="hf15Emoji(\''+e+'\')">'+e+'</button>'}).join("")
+  +'</div>';
+}
+window.hf15Emoji=function(e){
+ var i=document.getElementById("hf15-story-text");
+ if(i){i.value+=e;i.focus()}
+};
+function editor15(){
+ closeOverlay15();
+ var media="";
+ if(pending15&&pending15.src){
+  media=pending15.type==="video"
+   ?'<video src="'+E(pending15.src)+'" controls autoplay playsinline></video>'
+   :'<img src="'+E(pending15.src)+'" alt="Prévia do FitStory">';
+ }else{
+  media='<div class="hf15-textstory" id="hf15-text-preview">Escreva seu FitStory ✨</div>';
+ }
+ var o=document.createElement("div");
+ o.id="hf15-overlay";o.className="hf15-overlay";
+ o.innerHTML='<div class="hf15-head"><b>Novo FitStory</b>'
+  +'<button aria-label="Fechar" onclick="hf15Close()">✕</button></div>'
+  +'<div class="hf15-media">'+media+'</div>'
+  +'<div class="hf15-editor"><input type="text" id="hf15-story-text" '
+  +'placeholder="Escrever algo... Ex.: Treino pago! 💪" autocomplete="off">'
+  +emojiRow15()+'</div>'
+  +'<label class="hf15-vis">Quem pode ver?'
+  +'<select id="hf15-story-vis"><option value="public">Público</option>'
+  +'<option value="private">Só amigos</option></select></label>'
+  +'<div class="hf15-actions"><button onclick="hf15Close()">Cancelar</button>'
+  +'<button class="publish" onclick="hf15Publish()">Publicar</button></div>';
+ document.body.appendChild(o);
+ document.body.style.overflow="hidden";
+ var sel=document.getElementById("hf15-story-vis");
+ if(sel&&S.postVisibility==="private")sel.value="private";
+ var input=document.getElementById("hf15-story-text");
+ if(input){
+  input.addEventListener("input",function(){
+   var p=document.getElementById("hf15-text-preview");
+   if(p)p.textContent=input.value.trim()||"Escreva seu FitStory ✨";
+  });
+  if(!pending15)setTimeout(function(){input.focus()},80);
+ }
+}
+window.hf15Publish=function(){
+ var input=document.getElementById("hf15-story-text");
+ var sel=document.getElementById("hf15-story-vis");
+ var text=input?input.value.trim():"";
+ if(!pending15&&!text)return toast15("Escreva um textinho ou escolha uma foto/vídeo.");
+ if(!Array.isArray(S.stories))S.stories=[];
+ S.stories.unshift({
+  id:"st"+Date.now(),author:(S.user&&S.user.name)||"Você",authorId:"voce",
+  media:pending15?pending15.src:"",mediaType:pending15?pending15.type:"",
+  text:text,visibility:sel?sel.value:"public",
+  expiresAt:Date.now()+24*3600*1000
+ });
+ pending15=null;save();closeOverlay15();
+ if(typeof closeModal==="function")closeModal();
+ if(typeof render==="function")render();
+ toast15("FitStory publicado por 24 horas ✨");
+};
+window.fcStoryFile=function(input){
+ var file=input&&input.files&&input.files[0];if(!file)return;
+ function done(src,type){pending15={src:src,type:type};editor15()}
+ if(file.type.indexOf("video")===0){
+  if(file.size>8*1024*1024)return toast15("Vídeo grande demais. Escolha um vídeo curtinho.");
+  var r=new FileReader();r.onload=function(){done(r.result,"video")};r.readAsDataURL(file);
+ }else if(typeof shrinkImage==="function"){
+  shrinkImage(file,function(src){done(src,"image")});
+ }else{
+  var r2=new FileReader();r2.onload=function(){done(r2.result,"image")};r2.readAsDataURL(file);
+ }
+};
+window.fcStoryTextSheet=function(){pending15=null;editor15()};
+window.hf31StoryWrite=function(mode){
+ if(mode==="media")return window.fcPickStory();
+ pending15=null;editor15();
+};
+
+/* --- FitStory: tocar na bola abre tela cheia com progresso --- */
+function allStories15(){
+ var items=[];
+ try{items=(typeof storyItems==="function"?storyItems():(S.stories||[]))||[]}catch(e){}
+ items=items.filter(function(st){return st&&(!st.expiresAt||st.expiresAt>Date.now())});
+ ["luna","rafa","bella"].forEach(function(id){
+  if(items.some(function(st){return st.authorId===id}))return;
+  try{
+   var p=typeof profileById==="function"?profileById(id):null;
+   if(p&&p.img)items.push({id:"official-"+id,author:p.name,authorId:id,
+    media:p.img,mediaType:"image",text:"Força que move 💪",official:true});
+  }catch(e){}
+ });
+ return items;
+}
+function authorKey15(st){return String(st.authorId||st.author||"HorseFit")}
+window.hf15OpenStory=function(key){
+ var items=allStories15();
+ if(!items.length)return toast15("Nenhum FitStory agora.");
+ var start=0;
+ for(var i=0;i<items.length;i++){
+  if(authorKey15(items[i])===key||String(items[i].author||"")===key){start=i;break}
+ }
+ /* sequência: autor tocado primeiro, depois os outros autores */
+ var firstKey=authorKey15(items[start]),seen={},ordered=[];
+ items.slice(start).concat(items.slice(0,start)).forEach(function(st){
+  var k=authorKey15(st);
+  if(!seen[k]){seen[k]=[];ordered.push(k)}
+  seen[k].push(st);
+ });
+ seq15=[];
+ ordered.forEach(function(k){seen[k].forEach(function(st){seq15.push(st)})});
+ idx15=0;showStory15();
+};
+function showStory15(){
+ closeOverlay15();
+ var st=seq15[idx15];if(!st)return;
+ var key=authorKey15(st);
+ group15=seq15.filter(function(x){return authorKey15(x)===key});
+ var pos=group15.indexOf(st);
+ var src="";
+ if(st.media){
+  try{src=typeof fcSafeMediaUrl==="function"?fcSafeMediaUrl(st.media,st.mediaType==="video"):st.media}catch(e){src=st.media}
+ }
+ var media=st.media
+  ?(st.mediaType==="video"
+    ?'<video id="hf15-video" src="'+E(src)+'" autoplay playsinline></video>'
+    :'<img src="'+E(src)+'" alt="FitStory de '+E(st.author||"HorseFit")+'">')
+  :'<div class="hf15-textstory">'+E(st.text||"FitStory ✨")+'</div>';
+ var caption=st.media&&st.text?'<div class="hf15-caption">'+E(st.text)+'</div>':"";
+ var o=document.createElement("div");
+ o.id="hf15-overlay";o.className="hf15-overlay";
+ o.innerHTML='<div class="hf15-progress">'
+  +group15.map(function(x,i){
+    return '<span><i id="hf15-bar-'+i+'" style="width:'+(i<pos?"100%":"0")+'"></i></span>';
+   }).join("")+'</div>'
+  +'<div class="hf15-head"><b>'+E(st.author||"HorseFit")+'</b>'
+  +'<button aria-label="Opções do FitStory" onclick="hf15StoryMenu()">⋯</button>'
+  +'<button aria-label="Fechar FitStory" onclick="hf15Close()">✕</button></div>'
+  +'<div class="hf15-media">'+media+caption
+  +'<button class="hf15-zone prev" aria-label="FitStory anterior" onclick="hf15Prev()"></button>'
+  +'<button class="hf15-zone next" aria-label="Próximo FitStory" onclick="hf15Next()"></button></div>'
+  +'<div class="hf15-reply"><input id="hf15-reply" placeholder="Responder a '
+  +E(String(st.author||"HorseFit").split(" ")[0])+'..." autocomplete="off">'
+  +'<button aria-label="Curtir FitStory" onclick="hf15Like()">❤️</button>'
+  +'<button aria-label="Enviar resposta" onclick="hf15Reply()">➤</button></div>';
+ document.body.appendChild(o);
+ document.body.style.overflow="hidden";
+ var bar=document.getElementById("hf15-bar-"+pos);
+ var video=document.getElementById("hf15-video");
+ var ms=5000;
+ if(video){
+  video.addEventListener("loadedmetadata",function(){
+   ms=Math.min(15000,Math.max(3000,(video.duration||5)*1000));
+   startBar15(bar,ms);
+  });
+  video.addEventListener("ended",function(){window.hf15Next()});
+  setTimeout(function(){if(!timer15)startBar15(bar,ms)},700);
+ }else startBar15(bar,ms);
+ var reply=document.getElementById("hf15-reply");
+ if(reply){
+  reply.addEventListener("focus",function(){pause15(bar,video)});
+  reply.addEventListener("keydown",function(ev){
+   if(ev.key==="Enter")window.hf15Reply();
+  });
+ }
+}
+function startBar15(bar,ms){
+ if(!bar)return;
+ bar.style.transition="none";bar.style.width="0";
+ requestAnimationFrame(function(){
+  bar.style.transition="width "+ms+"ms linear";bar.style.width="100%";
+ });
+ if(timer15)clearTimeout(timer15);
+ timer15=setTimeout(function(){window.hf15Next()},ms);
+}
+function pause15(bar,video){
+ if(timer15){clearTimeout(timer15);timer15=null}
+ if(bar){
+  var w=getComputedStyle(bar).width;
+  bar.style.transition="none";bar.style.width=w;
+ }
+ if(video&&!video.paused)video.pause();
+}
+window.hf15Next=function(){
+ if(idx15<seq15.length-1){idx15++;showStory15()}
+ else closeOverlay15();
+};
+window.hf15Prev=function(){
+ if(idx15>0){idx15--;showStory15()}
+};
+window.hf15StoryMenu=function(){
+ var st=seq15[idx15];if(!st)return;
+ closeOverlay15();
+ if(typeof window.hf31Menu==="function")window.hf31Menu("story",st.id||"");
+};
+window.hf15Like=function(){
+ var st=seq15[idx15];if(!st)return;
+ if(!Array.isArray(S.hf15StoryLikes))S.hf15StoryLikes=[];
+ if(S.hf15StoryLikes.indexOf(st.id)<0)S.hf15StoryLikes.push(st.id);
+ save();toast15("Você curtiu o FitStory ❤️");
+};
+window.hf15Reply=function(){
+ var st=seq15[idx15],input=document.getElementById("hf15-reply");
+ var text=input?input.value.trim():"";
+ if(!st||!text)return toast15("Escreva a resposta primeiro.");
+ if(!Array.isArray(S.hf31Replies))S.hf31Replies=[];
+ S.hf31Replies.push({kind:"story",id:st.id,author:st.author,text:text,at:Date.now(),replies:[]});
+ save();closeOverlay15();
+ if(st.authorId&&/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(st.authorId)&&typeof go==="function"){
+  go("conversa",st.authorId);
+  setTimeout(function(){
+   if(window.__hfDmDrafts)__hfDmDrafts[st.authorId]=text;
+   var i=document.getElementById("fc-dm-text");
+   if(i){i.value=text;i.focus()}
+  },350);
+  toast15("Resposta pronta na conversa 💜");
+ }else toast15("Resposta enviada 💜");
+};
+window.hf31OpenStory=function(author){window.hf15OpenStory(author)};
+
+/* --- trilho: + cria direto; cada bola abre o story --- */
+function fixRail15(){
+ document.querySelectorAll(".hf31-storybar").forEach(function(bar){
+  bar.className="hf15-storybar";
+  bar.innerHTML='<button onclick="fcPickStory()">＋ Foto/vídeo</button>'
+   +'<button onclick="hf31StoryWrite(\'text\')">✍️ Escrever</button>'
+   +'<button onclick="hf31StoryWrite(\'emoji\')">😀 Emojis</button>';
+ });
+ var rail=document.querySelector(".fc-storyrail");
+ if(!rail)return;
+ if(!rail.parentNode.querySelector(".hf15-storybar")){
+  var bar=document.createElement("div");bar.className="hf15-storybar";
+  bar.innerHTML='<button onclick="fcPickStory()">＋ Foto/vídeo</button>'
+   +'<button onclick="hf31StoryWrite(\'text\')">✍️ Escrever</button>'
+   +'<button onclick="hf31StoryWrite(\'emoji\')">😀 Emojis</button>';
+  rail.parentNode.insertBefore(bar,rail.nextSibling);
+ }
+ rail.querySelectorAll(".fc-storyitem").forEach(function(b,idx){
+  var oc=b.getAttribute("onclick")||"";
+  var label=(b.textContent||"").trim();
+  if(idx===0||/Seu FitStory/.test(label)){
+   b.onclick=function(ev){ev.preventDefault();window.fcPickStory()};
+   b.setAttribute("aria-label","Novo FitStory da galeria ou câmera");
+   return;
+  }
+  var m=oc.match(/perfilComunidade','([^']+)'/);
+  var key=m?m[1]:label.split(/\s+/)[0];
+  b.onclick=function(ev){ev.preventDefault();window.hf15OpenStory(key)};
+  b.setAttribute("aria-label","Ver FitStory de "+label);
+ });
+}
+if(typeof render==="function"&&!render.__hf15){
+ var _render15=render;
+ var wrapped15=function(){
+  var out=_render15.apply(this,arguments);
+  requestAnimationFrame(fixRail15);
+  setTimeout(fixRail15,120);
+  return out;
+ };
+ wrapped15.__hf15=true;render=wrapped15;window.render=wrapped15;
+}
+setTimeout(fixRail15,500);
+}catch(e){console.error("HorseFit correção 31/12 menu Match FitStory",e)}})();
 </script>
 </body>
 </html>

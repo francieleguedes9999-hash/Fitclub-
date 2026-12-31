@@ -1,7 +1,7 @@
-/* HorseFit service worker v14: atualizar limpo, sem HTML velho misturado.
+/* HorseFit service worker v15: atualizar limpo, sem HTML velho misturado.
    Navegação sempre da rede (sem cache HTTP); cache só de ícones/manifest
    e reserva offline. Supabase/login/APIs nunca são interceptados. */
-const CACHE="horsefit-v14";
+const CACHE="horsefit-v15";
 const SHELL=["./manifest.webmanifest","./favicon.ico",
  "./icons/icon-48.png","./icons/icon-72.png","./icons/icon-96.png",
  "./icons/icon-128.png","./icons/icon-144.png","./icons/icon-152.png",
