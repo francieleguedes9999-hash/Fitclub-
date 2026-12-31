@@ -19732,7 +19732,7 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostnam
    sessionStorage.setItem("hf-sw-v13","1")}catch(e){}
   location.reload()});
  window.addEventListener("load",function(){
-  navigator.serviceWorker.register("sw.js?v=20",{updateViaCache:"none"})
+  navigator.serviceWorker.register("sw.js?v=23",{updateViaCache:"none"})
    .then(function(r){try{if(r.waiting)r.waiting.postMessage("SKIP_WAITING")}catch(e){}
     return r.update()}).catch(function(){})})}
 if(typeof render==="function")render();
@@ -23280,7 +23280,7 @@ setTimeout(clean18,400);
 <script>
 /* ===== 31/12 restante dentro de grupos de coerência =====
    Menu/aba mostra: Início (rede social), Meu treino,
-   Agenda da semana, Planejamento mensal, Configurações,
+   Ver meu perfil, Agenda da semana, Planejamento mensal, Configurações,
    Sair da conta + os nomes dos grupos de coerência.
    O restante só aparece ao entrar no grupo. Nada apagado. */
 (function(){try{
@@ -23288,6 +23288,7 @@ if(window.__hf19)return;window.__hf19=true;
 function E(x){return typeof esc==="function"?esc(x):String(x==null?"":x)}
 var VISIVEL=[
  ["comunidade","🏠 Início","A rede social"],
+ ["perfilTab","👤 Ver meu perfil","Foto, bio e publicações"],
  ["treino","🏋️ Meu treino","Treino de hoje"],
  ["agendaCompleta","📆 Agenda da semana","Sua semana de treino"],
  ["cronogramaMes","📅 Planejamento mensal","Tudo do mês inteiro"],
@@ -23341,13 +23342,7 @@ var GRUPOS={
   ["sono","Sono","Suas noites"],
   ["pressao","Pressão arterial","Registro de saúde"],
   ["calculadoras","Calculadoras","IMC, calorias e mais"]]},
- hf19Conta:{titulo:"Conta",desc:"Perfil e configurações",itens:[
-  ["perfilTab","Meu perfil","Foto, bio e publicações"],
-  ["lembretes","Lembretes","Avisos do seu dia"],
-  ["premium","Premium (só sem anúncios)","Tudo continua grátis"],
-  ["idioma","Idioma","Português, inglês e espanhol"],
-  ["bloqueados","Pessoas bloqueadas","Quem você bloqueou"],
-  ["legal","Privacidade e termos","Seus direitos e dados"],
+ hf19Conta:{titulo:"Conta",desc:"Ajuda dentro do app",itens:[
   ["assistente","Assistente","Ajuda dentro do app"]]}
 };
 function existe(r){return window.VIEWS&&typeof VIEWS[r]==="function"}
@@ -23401,6 +23396,112 @@ if(window.VIEWS){
  if(typeof TAB_OF!=="undefined")Object.keys(GRUPOS).forEach(function(k){TAB_OF[k]="comunidade"});
 }
 }catch(e){console.error("HorseFit grupos de coerência 31/12",e)}})();
+</script>
+
+<script>
+/* HorseFit 31/12: Match e postagem com várias fotos/vídeos em carrossel */
+(function(){try{
+var css=document.createElement('style');css.textContent='.hf21-car{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:0;border-radius:16px;background:#000;margin-top:10px;scrollbar-width:none}.hf21-car>*{flex:0 0 100%;scroll-snap-align:center}.hf21-car img,.hf21-car video{width:100%;height:420px;max-height:70vh;object-fit:contain;background:#000;display:block}.hf21-dots{text-align:center;letter-spacing:4px;color:#d4af37;font-size:12px;margin-top:5px}.hf21-thumbs{display:flex;gap:8px;overflow-x:auto;padding:6px 0}.hf21-thumb{position:relative;flex:0 0 82px}.hf21-thumb img,.hf21-thumb video{width:82px;height:82px;object-fit:cover;border-radius:12px;background:#000}.hf21-thumb button{position:absolute;top:2px;right:2px;background:#000c;color:#fff;border-radius:50%;width:24px;height:24px}.fc-matchimg .hf21-car{margin:0;border-radius:0}.fc-matchimg .hf21-car img{height:360px}';document.head.appendChild(css);
+function mediaOf(p){var m=(p&&p.mediaList)||[];if(m.length)return m;var o=[];if(p&&p.src)o.push({src:p.src,type:'image'});if(p&&p.videoSrc)o.push({src:p.videoSrc,type:'video'});return o}
+function carHTML(list){if(!list.length)return'';return '<div class="hf21-car">'+list.map(function(m){var src=typeof fcSafeMediaUrl==='function'?fcSafeMediaUrl(m.src,m.type==='video'):m.src;return m.type==='video'?'<video controls playsinline preload="metadata" src="'+esc(src)+'"></video>':'<img loading="lazy" src="'+esc(src)+'" alt="Foto da publicação">'}).join('')+'</div>'+(list.length>1?'<div class="hf21-dots">'+list.map(function(){return'●'}).join('')+'<div class="muted small">Arraste para ver as '+list.length+' mídias</div></div>':'')}
+window.hf21Car=carHTML;
+if(typeof postCardHTML==='function'){var oldCard=postCardHTML;postCardHTML=function(post){var html=oldCard(post),list=mediaOf(post);if(list.length>1){html=html.replace(/<img[^>]*alt="Foto publicada[^>]*>/,'').replace(/<video[^>]*aria-label="Vídeo publicado[^>]*><\/video>/,'');html=html.replace('<div class="postactions">',carHTML(list)+'<div class="postactions">')}return html}}
+if(typeof normalizedPosts==='function'){var oldNorm=normalizedPosts;normalizedPosts=function(g){var list=oldNorm(g),raw={};(S.communityPosts||[]).concat(S.socialPosts||[]).forEach(function(p){raw[p.id]=p});list.forEach(function(p){if(raw[p.id]&&raw[p.id].mediaList)p.mediaList=raw[p.id].mediaList});return list}}
+window._hf21Media=window._hf21Media||{};
+function preview(prefix){var el=document.getElementById(prefix+'-preview'),list=window._hf21Media[prefix]||[];if(el)el.innerHTML=list.length?'<div class="hf21-thumbs">'+list.map(function(m,i){return '<div class="hf21-thumb">'+(m.type==='video'?'<video muted playsinline src="'+esc(m.src)+'"></video>':'<img src="'+esc(m.src)+'">')+'<button type="button" aria-label="Remover" onclick="hf21Remove(\''+prefix+'\','+i+')">×</button></div>'}).join('')+'</div><p class="muted small">'+list.length+' mídia(s) na mesma postagem. Arraste no carrossel depois de publicar.</p>':''}
+window.hf21Remove=function(prefix,i){(window._hf21Media[prefix]||[]).splice(i,1);preview(prefix)};
+function addFiles(input,prefix){var files=[].slice.call(input.files||[]).slice(0,10);if(!files.length)return;window._hf21Media[prefix]=window._hf21Media[prefix]||[];var pending=files.length;files.forEach(function(file){function done(src,type){if(src)window._hf21Media[prefix].push({src:src,type:type});if(--pending===0){window._hf21Media[prefix]=window._hf21Media[prefix].slice(0,10);preview(prefix);var c=document.getElementById(prefix+'-consent');if(c)c.checked=true}}if(file.type.indexOf('video')===0){if(file.size>6*1024*1024){toast('Vídeo grande demais: use curtinho, até 6 MB.');done('','video');return}var r=new FileReader();r.onload=function(){done(r.result,'video')};r.readAsDataURL(file)}else if(typeof shrinkImage==='function')shrinkImage(file,function(src){done(src,'image')});else{var r2=new FileReader();r2.onload=function(){done(r2.result,'image')};r2.readAsDataURL(file)}});input.value=''}
+window.hf21AddFiles=addFiles;
+if(typeof composerHTML==='function'){var oldComposer=composerHTML;composerHTML=function(prefix,groupId){var html=oldComposer(prefix,groupId);html=html.replace(/<label>Foto \(opcional\)<\/label>/,'<label>Fotos e vídeos (pode escolher vários)</label>').replace(/<input type="file" accept="image\/\*"[^>]*>/,'<input type="file" accept="image/*,video/*" multiple onchange="hf21AddFiles(this,\''+prefix+'\')">').replace(/<label>Vídeo pequeno treinando[^<]*<\/label><input type="file" accept="video\/\*"[^>]*><div id="[^"]*-video-preview"[^>]*><\/div>/,'');return html}}
+if(typeof publishPost==='function'){var oldPublish=publishPost;publishPost=function(prefix,groupId){var list=(window._hf21Media[prefix]||[]).slice();if(list.length){window._postPhotos=window._postPhotos||{};window._postVideos=window._postVideos||{};var img=list.filter(function(m){return m.type==='image'})[0],vid=list.filter(function(m){return m.type==='video'})[0];if(img)window._postPhotos[prefix]=img.src;if(vid)window._postVideos[prefix]=vid.src}var before=(S.communityPosts||[]).length;oldPublish(prefix,groupId);if(list.length&&(S.communityPosts||[]).length>before){S.communityPosts[0].mediaList=list;delete window._hf21Media[prefix];save();render()}}}
+/* Match: escolher imagens próprias */
+function ownPhotos(){S.community=S.community||{};if(!Array.isArray(S.community.matchPhotos))S.community.matchPhotos=S.profilePhoto?[S.profilePhoto]:[];return S.community.matchPhotos}
+window.hf21MatchFiles=function(input){var files=[].slice.call(input.files||[]).slice(0,6),list=ownPhotos(),pending=files.length;if(!pending)return;files.forEach(function(file){function done(src){if(src&&list.indexOf(src)<0)list.push(src);if(--pending===0){S.community.matchPhotos=list.slice(0,6);save();if(typeof fcSbInsert==='function')fcSbInsert('community_posts',{type:'match_photos',matchPhotos:S.community.matchPhotos});render();toast('Fotos do Match salvas ✓')}}if(typeof shrinkImage==='function')shrinkImage(file,done);else{var r=new FileReader();r.onload=function(){done(r.result)};r.readAsDataURL(file)}});input.value=''};
+window.hf21MatchRemove=function(i){ownPhotos().splice(i,1);save();render()};
+window.hf21MatchOnlyProfile=function(){S.community.matchPhotos=S.profilePhoto?[S.profilePhoto]:[];save();render();toast('Match só com foto de perfil ✓')};
+function matchSelector(){var list=ownPhotos();return '<div class="card"><b>Suas fotos no Match</b><p class="muted small">Escolha as imagens que você quer mostrar: pode ser só a foto de perfil ou várias, em carrossel.</p>'+(list.length?carHTML(list.map(function(src){return{src:src,type:'image'}}))+'<div class="hf21-thumbs">'+list.map(function(src,i){return '<div class="hf21-thumb"><img src="'+esc(src)+'"><button onclick="hf21MatchRemove('+i+')" aria-label="Remover foto">×</button></div>'}).join('')+'</div>':'<p class="muted small">Nenhuma foto escolhida ainda.</p>')+'<label>Adicionar fotos do Match</label><input type="file" accept="image/*" multiple onchange="hf21MatchFiles(this)"><button class="btn soft" onclick="hf21MatchOnlyProfile()">Usar só minha foto de perfil</button></div>'}
+if(window.VIEWS&&VIEWS.matchFitness){var oldMatch=VIEWS.matchFitness;VIEWS.matchFitness=function(arg){var html=oldMatch(arg);if(typeof html==='string'&&html.indexOf('Suas fotos no Match')<0)html=html.replace(/(<p class="muted small">Livre, do seu jeito:)/,matchSelector()+'$1');if(html.indexOf('Suas fotos no Match')<0)html+=matchSelector();
+ var people=[];try{people=(typeof fcPeople==='function'?fcPeople():[]).concat(S.remoteProfiles||[])}catch(e){}
+ people.forEach(function(p){var photos=p.matchPhotos||p.match_photos||[];if(photos.length>1&&p.img){var safe=typeof fcSafeMediaUrl==='function'?fcSafeMediaUrl(p.img,false):p.img;html=html.replace('<img src="'+esc(safe)+'" alt="'+esc(p.name)+'">',carHTML(photos.map(function(src){return{src:src,type:'image'}})))}});
+ return html}}
+}catch(e){console.error('HorseFit carrossel Match/post',e)}})();
+</script>
+
+
+<style>
+.hf22-sec{margin:18px 2px 8px;font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;color:var(--gold2,#d4af37);font-weight:800}
+.hf22-bar{display:flex;gap:8px;flex-wrap:wrap}.hf22-bar button{flex:1;min-width:100px;padding:12px;border-radius:14px;border:1px solid var(--line,#333);background:var(--card,#17131f);color:var(--text,#fff);font:inherit;font-weight:700}
+.hf22-bar button.on{background:linear-gradient(135deg,#f6d365,#d4af37);color:#191203;border-color:transparent}
+</style>
+<script>
+/* ===== 31/12 tudo de configuração em Configurações =====
+   Modo escuro/claro, idioma, lembretes, notificações, bloqueados,
+   privacidade, termos, prêmios, Premium, senha, dados, sair,
+   desativar e excluir: tudo aqui, sem espalhar pelo app. */
+(function(){try{
+if(window.__hf22cfg)return;window.__hf22cfg=true;
+function row(label,sub,onclick,extra,cls){
+ return '<button class="'+(cls||"")+'" onclick="'+onclick+'"><span>'
+  +label+(sub?'<span class="sub">'+sub+'</span>':"")+'</span>'
+  +(extra||'<span class="chev">›</span>')+'</button>'}
+function sec(t){return '<div class="hf22-sec">'+t+'</div>'}
+if(window.VIEWS)VIEWS.hfConfig=function(){
+ var priv=!!(S.community&&S.community.privateProfile);
+ var claro=S.theme==="claro";
+ var lang=(S.fc2&&S.fc2.lang)||S.lang||"pt";
+ var h=(typeof topbar==="function"?topbar("Configurações"):"<h1>Configurações</h1>")
+ +'<p class="muted">Tudo de configuração aqui, num lugar só.</p>'
+ +sec("Aparência")
+ +'<div class="card"><b>Modo escuro ou claro</b>'
+ +'<p class="muted small">Do seu jeito, na hora.</p><div class="hf22-bar">'
+ +'<button class="'+(claro?"":"on")+'" onclick="setTheme(\'escuro\')">🌙 Modo escuro</button>'
+ +'<button class="'+(claro?"on":"")+'" onclick="setTheme(\'claro\')">☀️ Modo claro</button>'
+ +'</div></div>'
+ +sec("Idioma")
+ +'<div class="card"><b>Idioma / Language / Idioma</b>'
+ +'<p class="muted small">Muda o aplicativo inteiro.</p><div class="hf22-bar">'
+ +'<button class="'+(lang==="pt"?"on":"")+'" onclick="hf31SetLang(\'pt\')">Português</button>'
+ +'<button class="'+(lang==="en"?"on":"")+'" onclick="hf31SetLang(\'en\')">English</button>'
+ +'<button class="'+(lang==="es"?"on":"")+'" onclick="hf31SetLang(\'es\')">Español</button>'
+ +'</div></div>'
+ +sec("Avisos")
+ +'<div class="hf9-list">'
+ +row("Lembretes","Treino, água, jejum e metas","go('lembretes')")
+ +row("Notificações","Curtidas, comentários, matches e conquistas","go('notificacoes')")
+ +'</div>'
+ +sec("Privacidade e segurança")
+ +'<div class="hf9-list">'
+ +row(priv?"Conta privada":"Conta pública",
+      priv?"Só quem você aprova vê suas publicações":"Todo mundo pode ver suas publicações",
+      "hf9TogglePrivacy()",
+      '<span class="hf9-state">'+(priv?"Privada":"Pública")+'</span>')
+ +row("Pessoas bloqueadas","Ver e desbloquear quem você bloqueou","go('bloqueados')")
+ +row("Privacidade","Como cuidamos dos seus dados","go('legal')")
+ +row("Termos de uso","As regras do HorseFit","go('legal')")
+ +row("Denunciar","Contar um problema para a equipe HorseFit","go('hfDenunciar')")
+ +'</div>'
+ +(typeof window.hfMatchVisCard==="function"?window.hfMatchVisCard():"")
+ +sec("Prêmios e Premium")
+ +'<div class="hf9-list">'
+ +row("Prêmios","Desafios, ranking e recompensas","go('desafios')")
+ +row("Premium (só sem anúncios)","Tudo continua grátis","go('premium')")
+ +'</div>'
+ +sec("Meus dados e conta")
+ +'<div class="hf9-list">'
+ +row("Curtidos","Publicações que você curtiu","go('hfCurtidos')")
+ +row("Salvos","Publicações guardadas para depois","go('hfSalvos')")
+ +row("Meus dados","Baixar uma cópia dos seus dados","exportData()")
+ +row("Mudar senha","Receber e-mail para criar uma nova senha","go('hfSenha')")
+ +'</div>'
+ +sec("Sair ou encerrar")
+ +'<div class="hf9-list">'
+ +row("Sair da conta","Suas coisas continuam guardadas","logout()")
+ +row("Desativar conta","Pausar sua conta sem apagar nada","hf9Deactivate()","","danger")
+ +row("Excluir conta","Apagar conta e dados, sem volta","fcDeleteAccount()","","danger")
+ +'</div>';
+ return h;
+};
+}catch(e){console.error("HorseFit configurações completas",e)}})();
 </script>
 
 </body>
