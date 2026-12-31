@@ -19732,7 +19732,7 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostnam
    sessionStorage.setItem("hf-sw-v13","1")}catch(e){}
   location.reload()});
  window.addEventListener("load",function(){
-  navigator.serviceWorker.register("sw.js?v=16",{updateViaCache:"none"})
+  navigator.serviceWorker.register("sw.js?v=18",{updateViaCache:"none"})
    .then(function(r){try{if(r.waiting)r.waiting.postMessage("SKIP_WAITING")}catch(e){}
     return r.update()}).catch(function(){})})}
 if(typeof render==="function")render();
@@ -22957,5 +22957,314 @@ if(typeof render==="function"&&!render.__hf16){
 setTimeout(cleanLives,400);
 }catch(e){console.error("HorseFit menu otimizado 31/12",e)}})();
 </script>
+
+<style>
+.hf17-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:12px 0}
+.hf17-cal .dow{text-align:center;color:var(--muted);font-size:.75rem;font-weight:800}
+.hf17-cal button{min-height:64px;border-radius:14px;border:1px solid rgba(212,175,55,.35);background:#111;color:#fff;padding:6px 2px;font-size:.72rem;line-height:1.25}
+.hf17-cal button.train{border-color:rgba(212,175,55,.9);background:rgba(212,175,55,.14)}
+.hf17-cal button.today{outline:2px solid var(--gold,#d4af37)}
+.hf17-cal button.done{box-shadow:inset 0 0 0 1px #22c55e}
+.hf17-day{border:1px solid rgba(212,175,55,.35);border-radius:18px;padding:14px;margin:10px 0;background:#101010}
+.hf17-day summary{cursor:pointer;font-weight:900;list-style:none}
+.hf17-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.hf17-grid div{background:#171717;border-radius:12px;padding:10px}
+.hf17-grid small{display:block;color:var(--muted)}
+@media(max-width:420px){.hf17-grid{grid-template-columns:1fr}}
+</style>
+<script>
+/* ===== 31/12 Planejamento mensal completo + grupos só em Grupos ===== */
+(function(){try{
+if(window.__hf17)return;window.__hf17=true;
+function E(x){return typeof esc==="function"?esc(x):String(x==null?"":x)}
+function FMT(n){return typeof fmt==="function"?fmt(Math.round(n)):String(Math.round(n))}
+/* --- Planejamento mensal visível no menu lateral --- */
+function injectMenu(){
+ var d=document.getElementById("fc-drawer");if(!d)return;
+ if(d.innerHTML.indexOf("hf17-menu-plan")>=0)return;
+ var btns=d.querySelectorAll("button.fc-drawer-item");
+ for(var i=0;i<btns.length;i++){
+  if((btns[i].textContent||"").trim()==="Treino"){
+   var b=document.createElement("button");
+   b.className="fc-drawer-item hf17-menu-plan";
+   b.textContent="📅 Planejamento mensal";
+   b.onclick=function(){if(typeof fcCloseDrawer==="function")fcCloseDrawer();go("cronogramaMes")};
+   btns[i].parentNode.insertBefore(b,btns[i].nextSibling);
+   return;
+  }
+ }
+}
+if(typeof window.fcOpenDrawer==="function"&&!window.fcOpenDrawer.__hf17){
+ var _open17=window.fcOpenDrawer;
+ var wOpen=function(){_open17();injectMenu();setTimeout(injectMenu,60)};
+ wOpen.__hf17=true;window.fcOpenDrawer=wOpen;
+}
+/* --- Planejamento mensal em destaque dentro de Treino --- */
+if(window.VIEWS&&typeof VIEWS.treino==="function"){
+ var _treino17=VIEWS.treino;
+ VIEWS.treino=function(){
+  var html=_treino17.apply(this,arguments);
+  if(typeof html!=="string"||html.indexOf("hf17-plan-card")>=0)return html;
+  var card='<button class="card tap hf17-plan-card" style="width:100%;text-align:left;border-color:rgba(212,175,55,.7)" onclick="go(\'cronogramaMes\')">'
+   +'<b>📅 Planejamento mensal</b><div class="muted small">Tudo que você se programou — ou que foi programado para você — no mês inteiro: treino, dieta, jejum, água, passos, calorias e descanso, dia por dia ›</div></button>';
+  var idx=html.indexOf("</nav>");
+  if(idx>=0)return html.slice(0,idx+6)+card+html.slice(idx+6);
+  return card+html;
+ };
+}
+/* --- Mês inteiro: tudo programado, dia por dia --- */
+function fastInfo(p,t,wd){
+ if(t&&t.fastingBlocked)return{on:false,label:"Sem jejum (segurança no seu perfil)"};
+ var plan=S.fastingPlan||null;
+ var wants=plan||p.fasting==="quer"||p.fasting==="jafaco"||p.fastingInterest==="sim";
+ if(!wants)return{on:false,label:"Sem jejum programado"};
+ var protocol=(plan&&plan.protocol)||16;
+ var days=(plan&&Array.isArray(plan.days)&&plan.days.length)?plan.days:[0,2,4];
+ var start=(plan&&plan.startHour!=null)?plan.startHour:20;
+ if(days.indexOf(wd)<0)return{on:false,label:"Jejum: dia livre (janela normal)"};
+ var end=(start+protocol)%24;
+ return{on:true,label:"Jejum "+protocol+"h · "+String(start).padStart(2,"0")+":00 → "+String(end).padStart(2,"0")+":00"};
+}
+function mealNames(key,wd){
+ try{
+  if(S.mealPlan&&Array.isArray(S.mealPlan.days)){
+   var d=S.mealPlan.days.filter(function(x){return x.date===key})[0]||S.mealPlan.days[wd];
+   if(d&&Array.isArray(d.meals)&&d.meals.length)
+    return d.meals.map(function(m){return m.name}).filter(Boolean).slice(0,4).join(" · ");
+  }
+ }catch(e){}
+ return "";
+}
+if(window.VIEWS){
+ VIEWS.cronogramaMes=function(){
+  if(!S.profile)return topbar("Planejamento mensal","treino")
+   +'<p class="muted">Monte seu plano primeiro para ver o mês inteiro.</p>'
+   +'<button class="btn" onclick="startQuiz()">Montar meu plano</button>';
+  var p=S.profile,t=null;try{t=computeTargets(p)}catch(e){}
+  t=t||{kcal:2000,protein:120,carbs:200,fat:60,water:2500,steps:8000};
+  var offset=window._fcMonthOffset||0;
+  var base=new Date();base.setDate(1);base.setMonth(base.getMonth()+offset);
+  var year=base.getFullYear(),month=base.getMonth();
+  var daysInMonth=new Date(year,month+1,0).getDate();
+  var firstDow=(new Date(year,month,1).getDay()+6)%7;
+  var monthName=new Intl.DateTimeFormat("pt-BR",{month:"long",year:"numeric"}).format(base);
+  var done={};(S.workouts||[]).forEach(function(w){done[w.date]=1});
+  var goalLabel={emagrecer:"emagrecer",massa:"ganhar massa magra",definir:"definir",manter:"manter o peso"}[p.goal]||"seu objetivo";
+  var cells=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"].map(function(d){return '<div class="dow">'+d+'</div>'}).join("");
+  for(var i=0;i<firstDow;i++)cells+="<div></div>";
+  var list="",trainCount=0,restCount=0,fastCount=0,kcalTotal=0;
+  for(var d=1;d<=daysInMonth;d++){
+   var date=new Date(year,month,d),key=todayKey(date),wd=(date.getDay()+6)%7;
+   var pd=null;try{pd=planDayForDate(date)}catch(e){}
+   var isTrain=!!(pd&&pd.workout);
+   if(isTrain)trainCount++;else restCount++;
+   var kcal=Math.round(t.kcal*(isTrain?1.05:0.95)/10)*10;kcalTotal+=kcal;
+   var fi=fastInfo(p,t,wd);if(fi.on)fastCount++;
+   var rec=(S.days&&S.days[key])||{};
+   var eaten=0;try{eaten=typeof mealsKcal==="function"?mealsKcal(key):0}catch(e){}
+   var trainName=isTrain?String(pd.workout.name):"Descanso";
+   var exCount=isTrain&&pd.workout.exercises?pd.workout.exercises.length:0;
+   cells+='<button class="'+(isTrain?"train":"")+(key===todayKey()?" today":"")+(done[key]?" done":"")+'" '
+    +'onclick="document.getElementById(\'hf17-'+key+'\').scrollIntoView({behavior:\'smooth\'})">'
+    +'<b>'+d+'</b><br>'+(isTrain?"🏋️":"😴")+'<br>'+E(trainName.split("·")[0].trim().slice(0,18))
+    +(done[key]?"<br>✓":"")+'</button>';
+   var meals=mealNames(key,wd);
+   list+='<details class="hf17-day" id="hf17-'+key+'"'+(key===todayKey()?" open":"")+'>'
+    +'<summary>'+d+' · '+E(["Segunda","Terça","Quarta","Quinta","Sexta","Sábado","Domingo"][wd])
+    +' — '+E(trainName)+(done[key]?" ✓ feito":"")+(key===todayKey()?" · hoje":"")+'</summary>'
+    +'<div class="hf17-grid">'
+    +'<div><small>🏋️ Treino</small><b>'+(isTrain?E(trainName):"Descanso / alongamento leve")+'</b>'
+    +(isTrain?'<div class="muted small">'+exCount+' exercícios · cerca de '+(p.minutes||45)+' min · '+(p.place==="academia"?"academia":"em casa")+'</div>'
+             :'<div class="muted small">Recuperar, alongar e caminhar leve</div>')+'</div>'
+    +'<div><small>🥗 Dieta do dia</small><b>'+FMT(kcal)+' kcal</b>'
+    +'<div class="muted small">Proteína '+t.protein+' g · carbo '+t.carbs+' g · gordura '+t.fat+' g'
+    +(meals?"<br>"+E(meals):"")+(eaten?"<br>Já registrado: "+FMT(eaten)+" kcal":"")+'</div></div>'
+    +'<div><small>🌙 Jejum</small><b>'+E(fi.label)+'</b></div>'
+    +'<div><small>💧 Água</small><b>'+FMT(t.water)+' ml</b>'
+    +(rec.water?'<div class="muted small">Já tomou: '+FMT(rec.water)+' ml</div>':"")+'</div>'
+    +'<div><small>👟 Passos</small><b>'+FMT(t.steps)+' passos</b>'
+    +(rec.steps?'<div class="muted small">Já fez: '+FMT(rec.steps)+'</div>':"")+'</div>'
+    +'<div><small>😴 Descanso</small><b>'+(isTrain?"Dormir bem para recuperar":"Dia de descanso")+'</b>'
+    +'<div class="muted small">Meta de sono: 7–9h</div></div>'
+    +'</div></details>';
+  }
+  return topbar("Planejamento mensal","treino")
+   +'<p class="muted small">Tudo que você se programou — ou que foi programado para você pelas regras do HorseFit a partir das suas respostas — para <b>'+E(goalLabel)+'</b>, o mês inteiro, dia por dia.</p>'
+   +'<div class="row between"><button class="back" aria-label="Mês anterior" onclick="window._fcMonthOffset=(window._fcMonthOffset||0)-1;render()">‹</button>'
+   +'<h2 style="margin:0;text-transform:capitalize">'+E(monthName)+'</h2>'
+   +'<button class="back" aria-label="Próximo mês" onclick="window._fcMonthOffset=(window._fcMonthOffset||0)+1;render()">›</button></div>'
+   +'<div class="hf17-cal">'+cells+'</div>'
+   +'<div class="card"><b>Seu mês inteiro</b>'
+   +'<div class="listitem"><span>🏋️ Dias de treino</span><b>'+trainCount+' dias</b></div>'
+   +'<div class="listitem"><span>😴 Dias de descanso</span><b>'+restCount+' dias</b></div>'
+   +'<div class="listitem"><span>🌙 Jejuns programados</span><b>'+fastCount+'</b></div>'
+   +'<div class="listitem"><span>🔥 Calorias do mês</span><b>'+FMT(kcalTotal)+' kcal</b></div>'
+   +'<div class="listitem"><span>🥗 Calorias por dia</span><b>'+FMT(t.kcal)+' kcal</b></div>'
+   +'<div class="listitem"><span>💧 Água por dia</span><b>'+FMT(t.water)+' ml</b></div>'
+   +'<div class="listitem"><span>👟 Passos por dia</span><b>'+FMT(t.steps)+'</b></div></div>'
+   +'<h2>Dia por dia</h2>'+list
+   +'<h2>Quer mudar alguma coisa?</h2>'
+   +'<div class="grid2"><button class="btn soft" onclick="go(\'montar\')">Personalizar treinos</button>'
+   +'<button class="btn soft" onclick="go(\'cardapio\')">Dieta / cardápio</button></div>'
+   +'<div class="grid2"><button class="btn soft" onclick="go(\'jejum\')">Meu jejum</button>'
+   +'<button class="btn soft" onclick="go(\'agua\')">Minha água</button></div>'
+   +'<button class="btn" onclick="startQuiz()">Refazer as perguntas do planejamento</button>';
+ };
+}
+/* --- Grupos de jejum e etc. só dentro de Grupos --- */
+function cleanGroupsOutside(){
+ var v=window.view||"";
+ if(["gruposTreino","clubes","grupo","comunidade","desafiosAbertos"].indexOf(v)>=0)return;
+ document.querySelectorAll("button,a").forEach(function(b){
+  var oc=b.getAttribute("onclick")||"",tx=(b.textContent||"").trim();
+  if(/fcGoThemeGroups|go\(['"]grupo['"]|go\(['"]clubes['"]/.test(oc)
+     ||/^(🌙\s*)?Grupo de jejum/.test(tx)||/^Grupos de (jejum|passos|dieta|treino)$/.test(tx))
+   b.remove();
+ });
+}
+if(typeof render==="function"&&!render.__hf17){
+ var _r17=render,w17=function(){var o=_r17.apply(this,arguments);requestAnimationFrame(cleanGroupsOutside);setTimeout(cleanGroupsOutside,120);return o};
+ w17.__hf17=true;render=w17;window.render=w17;
+}
+setTimeout(cleanGroupsOutside,400);
+}catch(e){console.error("HorseFit planejamento mensal 31/12",e)}})();
+</script>
+
+
+<style>
+.hf18-nav{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 14px;scrollbar-width:none}
+.hf18-nav button{flex:none;border:1px solid rgba(212,175,55,.55);background:#141414;color:#fff;border-radius:999px;padding:10px 14px;font-weight:800}
+.hf18-sec{scroll-margin-top:16px}
+</style>
+<script>
+/* ===== 31/12 Desafios todos juntos + Tá Pago só no fim do treino ===== */
+(function(){try{
+if(window.__hf18)return;window.__hf18=true;
+function E(x){return typeof esc==="function"?esc(x):String(x==null?"":x)}
+function stripTop(h){
+ if(typeof h!=="string")return "";
+ h=h.replace(/<div class="topbar">[\s\S]*?<\/h1><\/div>/,"");
+ h=h.replace(/<h1>Ranking e Desafios<\/h1>/,"");
+ h=h.replace(/<h1>Desafios<\/h1>/,"");
+ return h;
+}
+/* ---------- Desafios: uma área só ---------- */
+if(window.VIEWS&&typeof VIEWS.desafios==="function"){
+ var _desMeus=VIEWS.desafios;
+ var _desAbertos=(typeof VIEWS.desafiosAbertos==="function")?VIEWS.desafiosAbertos:null;
+ function groupSection(){
+  try{
+   if(typeof ensureCommunity==="function")ensureCommunity();
+   if(typeof allGroups!=="function"||typeof isGroupMember!=="function"||typeof groupChallengesHTML!=="function")throw 0;
+   var joined=allGroups().filter(function(g){return isGroupMember(g.id)});
+   if(!joined.length)return '<div class="card"><b>Entre em um grupo para desafiar junto</b>'
+    +'<p class="muted small">Os desafios de grupo aparecem aqui também, junto de todos os outros.</p>'
+    +'<button class="btn" onclick="go(\'gruposTreino\')">Ver grupos</button></div>';
+   return joined.map(function(g){
+    return '<h3>'+E(g.name)+'</h3>'+groupChallengesHTML(g)
+     +'<button class="btn soft" onclick="go(\'grupo\',\''+g.id+'\')">Abrir grupo</button>'}).join("");
+  }catch(e){
+   return '<div class="card"><p class="muted small">Desafios de grupo ficam aqui, junto de todos.</p>'
+    +'<button class="btn" onclick="go(\'gruposTreino\')">Ver grupos</button></div>';
+  }
+ }
+ VIEWS.desafios=function(){
+  var meus="",abertos="";
+  try{meus=stripTop(_desMeus.apply(this,arguments))}catch(e){meus=""}
+  try{if(_desAbertos)abertos=stripTop(_desAbertos())}catch(e){abertos=""}
+  return (typeof topbar==="function"?topbar("Desafios","gruposTreino"):"<h1>Desafios</h1>")
+   +'<p class="muted small">Todos os desafios num lugar só: os seus, os abertos para todo mundo, '
+   +'os de grupo, o ranking e os prêmios.</p>'
+   +'<nav class="hf18-nav" aria-label="Partes dos desafios">'
+   +'<button onclick="document.getElementById(\'hf18-meus\').scrollIntoView({behavior:\'smooth\'})">Meus desafios</button>'
+   +'<button onclick="document.getElementById(\'hf18-abertos\').scrollIntoView({behavior:\'smooth\'})">Abertos</button>'
+   +'<button onclick="document.getElementById(\'hf18-grupo\').scrollIntoView({behavior:\'smooth\'})">De grupo</button>'
+   +'<button onclick="document.getElementById(\'hf18-meus\').scrollIntoView({behavior:\'smooth\'})">Ranking e prêmios</button>'
+   +'</nav>'
+   +'<section class="hf18-sec" id="hf18-meus"><h2>Meus desafios, ranking e prêmios</h2>'+meus+'</section>'
+   +'<section class="hf18-sec" id="hf18-abertos"><h2>Desafios abertos</h2>'+abertos+'</section>'
+   +'<section class="hf18-sec" id="hf18-grupo"><h2>Desafios de grupo</h2>'+groupSection()+'</section>';
+ };
+ /* rota antiga cai na área única */
+ VIEWS.desafiosAbertos=function(){return VIEWS.desafios()};
+}
+/* ---------- Tá Pago: só no final do treino concluído ---------- */
+function taPagoLiberado(){
+ try{
+  var t=Number(sessionStorage.getItem("hf18-tapago-ok")||0);
+  return t>0&&(Date.now()-t)<30*60*1000;
+ }catch(e){return !!window.__hf18TaPagoOk}
+}
+if(typeof window.finishWorkout==="function"&&!window.finishWorkout.__hf18){
+ var _finish18=window.finishWorkout;
+ var wFinish=function(){
+  var r=_finish18.apply(this,arguments);
+  var ov=document.getElementById("overlay");
+  if(ov&&/Treino concluído/.test(ov.textContent||"")){
+   window.__hf18TaPagoOk=true;
+   try{sessionStorage.setItem("hf18-tapago-ok",String(Date.now()))}catch(e){}
+  }
+  return r;
+ };
+ wFinish.__hf18=true;window.finishWorkout=wFinish;
+}
+if(window.VIEWS&&typeof VIEWS.tapago==="function"){
+ var _tapago18=VIEWS.tapago;
+ VIEWS.tapago=function(){
+  if(!taPagoLiberado()){
+   return (typeof topbar==="function"?topbar("Tá Pago","treino"):"<h1>Tá Pago</h1>")
+    +'<div class="card center"><div style="font-size:2rem">🏋️</div>'
+    +'<h2>O Tá Pago só nasce no fim do treino</h2>'
+    +'<p class="muted">Ele não é uma função do menu: quando você concluir um treino, '
+    +'o cartão é gerado ali, para compartilhar.</p>'
+    +'<button class="btn" onclick="go(\'treino\')">Treino de hoje</button></div>';
+  }
+  return _tapago18.apply(this,arguments);
+ };
+}
+/* ---------- Limpeza: sem atalhos espalhados ---------- */
+function clean18(){
+ var v=window.view||"";
+ document.querySelectorAll("button,a").forEach(function(b){
+  var oc=b.getAttribute("onclick")||"",tx=(b.textContent||"").trim();
+  var inOverlay=!!b.closest("#overlay");
+  /* Desafios: qualquer entrada antiga aponta para a área única */
+  if(/desafiosAbertos/.test(oc)){
+   b.setAttribute("onclick","go('desafios')");
+   if(/Desafios e clubes|Desafios abertos|Desafios em grupo/.test(tx))
+    b.innerHTML="🏆 Desafios<small>Todos juntos: abertos, de grupo, ranking e prêmios</small>";
+   tx=(b.textContent||"").trim();oc=b.getAttribute("onclick")||"";
+  }
+  if(/setComTab\(['"](desafios|ranking)['"]\)/.test(oc)&&v!=="desafios"){
+   b.setAttribute("onclick","go('desafios')");
+   return;
+  }
+  if(/^(Desafios abertos|Desafios e ranking|Ranking e recompensas por sequência|Desafios em grupo)$/.test(tx)&&v!=="desafios"){
+   b.textContent="Desafios";
+   if(/go\(|setComTab/.test(oc))b.setAttribute("onclick","go('desafios')");
+   return;
+  }
+  /* Tá Pago fora do fim do treino: fora de menus e atalhos */
+  if(inOverlay||v==="tapago")return;
+  if(/tapago|fcShareTaPagoPremium|fcDrawTaPagoPremium/i.test(oc)) {b.remove();return;}
+  if(/^(📸\s*)?(Cartão\s+)?Tá Pago(\s+Hoje)?$/i.test(tx)){b.remove();return;}
+  if(/^Gerar cartão/i.test(tx)&&/Tá pago/i.test(tx)){b.remove();return;}
+ });
+ /* itens de lista/menu que não são botão */
+ document.querySelectorAll(".fc-drawer-item,.listitem,li").forEach(function(b){
+  if(b.closest("#overlay")||v==="tapago")return;
+  var oc=b.getAttribute("onclick")||"",tx=(b.textContent||"").trim();
+  if(/tapago/i.test(oc)||/^(📸\s*)?(Cartão\s+)?Tá Pago(\s+Hoje)?$/i.test(tx))b.remove();
+ });
+}
+if(typeof render==="function"&&!render.__hf18){
+ var _r18=render,w18=function(){var o=_r18.apply(this,arguments);
+  requestAnimationFrame(clean18);setTimeout(clean18,120);return o};
+ w18.__hf18=true;render=w18;window.render=w18;
+}
+setTimeout(clean18,400);
+}catch(e){console.error("HorseFit desafios juntos e Tá Pago 31/12",e)}})();
+</script>
+
 </body>
 </html>
