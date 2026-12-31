@@ -19732,7 +19732,7 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostnam
    sessionStorage.setItem("hf-sw-v13","1")}catch(e){}
   location.reload()});
  window.addEventListener("load",function(){
-  navigator.serviceWorker.register("sw.js?v=18",{updateViaCache:"none"})
+  navigator.serviceWorker.register("sw.js?v=19",{updateViaCache:"none"})
    .then(function(r){try{if(r.waiting)r.waiting.postMessage("SKIP_WAITING")}catch(e){}
     return r.update()}).catch(function(){})})}
 if(typeof render==="function")render();
@@ -23264,6 +23264,142 @@ if(typeof render==="function"&&!render.__hf18){
 }
 setTimeout(clean18,400);
 }catch(e){console.error("HorseFit desafios juntos e Tá Pago 31/12",e)}})();
+</script>
+
+
+<style>
+.hf19-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.hf19-grid button{border:1px solid rgba(212,175,55,.4);background:#111;color:#fff;border-radius:16px;padding:16px 12px;text-align:left;font:inherit;font-weight:800}
+.hf19-grid small{display:block;color:var(--muted);font-weight:500;margin-top:4px}
+.hf19-list{background:#0d0d0f;border:1px solid #232329;border-radius:18px;overflow:hidden;margin:12px 0}
+.hf19-list button{display:flex;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #1b1b20;color:var(--text,#fff);padding:16px;font:inherit;font-weight:700}
+.hf19-list button:last-child{border-bottom:0}
+.hf19-list small{display:block;color:var(--muted);font-weight:500;margin-top:2px}
+.hf19-list .chev{margin-left:auto;color:var(--gold2,#d4af37)}
+</style>
+<script>
+/* ===== 31/12 restante dentro de grupos de coerência =====
+   Menu/aba só mostra: Início (rede social), Meu treino,
+   Agenda da semana, Planejamento mensal + os grupos.
+   O restante só aparece ao entrar no grupo. Nada apagado. */
+(function(){try{
+if(window.__hf19)return;window.__hf19=true;
+function E(x){return typeof esc==="function"?esc(x):String(x==null?"":x)}
+var VISIVEL=[
+ ["comunidade","🏠 Início","A rede social"],
+ ["treino","🏋️ Meu treino","Treino de hoje"],
+ ["agendaCompleta","📆 Agenda da semana","Sua semana de treino"],
+ ["cronogramaMes","📅 Planejamento mensal","Tudo do mês inteiro"]];
+var GRUPOS={
+ hf19Rede:{titulo:"Rede social",desc:"Pessoas, mensagens e grupos",itens:[
+  ["mensagens","Mensagens","Conversas em tempo real"],
+  ["matchFitness","Match Fitness","Parceiro(a) de treino"],
+  ["gruposTreino","Grupos","Treino, jejum, passos, dieta e motivação"],
+  ["desafios","Desafios","Todos juntos: abertos, de grupo, ranking e prêmios"],
+  ["notificacoes","Notificações","Quem curtiu, seguiu e comentou"],
+  ["hfSeguidores","Seguidores","Quem segue você"],
+  ["hfSeguindo","Seguindo","Quem você segue"],
+  ["hfCurtidos","Curtidos","O que você curtiu"],
+  ["hfSalvos","Salvos","O que você guardou"]]},
+ hf19Treinos:{titulo:"Mais treinos",desc:"Planos, exercícios e recuperação",itens:[
+  ["plano","Meu plano ABC","Dias e exercícios do plano"],
+  ["montar","Montar meu treino","Do seu jeito"],
+  ["treinosFoco","Treinos de foco","Glúteos, braços, abdômen…"],
+  ["prontos","Treinos prontos","Opções rápidas por objetivo"],
+  ["biblioteca","Biblioteca de exercícios","Buscar exercício e vídeo"],
+  ["favoritos","Favoritos","Exercícios salvos"],
+  ["hiit","HIIT rapidinho","Esforço e descanso"],
+  ["alongamento","Alongamento e mobilidade","Recuperação e flexibilidade"],
+  ["descanso","Descanso e recuperação","Recuperar também é treinar"],
+  ["cronometros","Cronômetros","Treino e jejum"]]},
+ hf19Alimentacao:{titulo:"Alimentação",desc:"Calorias, dieta, água e jejum juntos",itens:[
+  ["nutricao","Calorias do dia","Proteína, carbo e gordura"],
+  ["alimentos","Alimentos por 100 g","Tabela completa"],
+  ["registrarRefeicao","Registrar refeição","O que você comeu"],
+  ["fotoPrato","Foto do prato","Registrar pela foto"],
+  ["receitas","Receitas","Por objetivo"],
+  ["cardapio","Cardápio do dia","Refeições de hoje"],
+  ["planoAlimentar","Dieta de 1 ou 2 meses","Renova com seu peso"],
+  ["dietaMeta","Meta de calorias","Seu ritmo, sua escolha"],
+  ["compras","Lista de compras","Para a dieta da semana"],
+  ["agua","Hidratação","Sua água do dia"],
+  ["jejum","Jejum","Protocolo e cronômetro"]]},
+ hf19Movimento:{titulo:"Movimento",desc:"Passos, caminhada e smartwatch",itens:[
+  ["passos","Pedômetro e smartwatch","Passos e relógio conectados"],
+  ["caminhada","Caminhada","Registrar e acompanhar"],
+  ["trilha","Movimento e trilha","Trajeto e conquista"]]},
+ hf19Progresso:{titulo:"Progresso e saúde",desc:"Evolução, medidas e relatórios",itens:[
+  ["evolucao","Evolução e IMC","Foto, peso e IMC"],
+  ["evolucaoPeso","Peso e medidas","Histórico do corpo"],
+  ["minhaEvolucao","Minha evolução","Antes e agora"],
+  ["metas","Metas","Seus objetivos"],
+  ["relatorios","Relatórios","Semana e mês"],
+  ["relatorioSemanal","Relatório semanal","Resumo da semana"],
+  ["manual","Registrar na mão","Treino, peso, água e mais"],
+  ["sono","Sono","Suas noites"],
+  ["pressao","Pressão arterial","Registro de saúde"],
+  ["calculadoras","Calculadoras","IMC, calorias e mais"]]},
+ hf19Conta:{titulo:"Conta",desc:"Perfil e configurações",itens:[
+  ["perfilTab","Meu perfil","Foto, bio e publicações"],
+  ["hfConfig","Configurações","Tema, idioma, privacidade e mais"],
+  ["lembretes","Lembretes","Avisos do seu dia"],
+  ["premium","Premium (só sem anúncios)","Tudo continua grátis"],
+  ["idioma","Idioma","Português, inglês e espanhol"],
+  ["bloqueados","Pessoas bloqueadas","Quem você bloqueou"],
+  ["legal","Privacidade e termos","Seus direitos e dados"],
+  ["assistente","Assistente","Ajuda dentro do app"]]}
+};
+function existe(r){return window.VIEWS&&typeof VIEWS[r]==="function"}
+function itemBtn(i,drawer){
+ return '<button class="'+(drawer?"fc-drawer-item":"")+'" onclick="'
+  +(drawer?"fcCloseDrawer();":"")+'go(\''+i[0]+'\')">'
+  +(drawer?E(i[1]):'<span>'+E(i[1])+'<small>'+E(i[2]||"")+'</small></span><span class="chev">›</span>')
+  +'</button>';
+}
+function menuHTML(){
+ var name=(S.user&&S.user.name)||"Você";
+ var photo=S.profilePhoto&&/^(data:image\/|https?:\/\/)/.test(S.profilePhoto)?S.profilePhoto:null;
+ var h='<div class="fc-drawer-head"><div class="avatar">'
+  +(photo?'<img src="'+E(photo)+'" alt="Sua foto de perfil">':E(name.charAt(0).toUpperCase()))
+  +'</div><div class="grow"><b>'+E(name)+'</b><div class="muted small">'+E((S.user&&S.user.email)||"")+'</div></div>'
+  +'<button class="fc-drawer-close" aria-label="Fechar menu" onclick="fcCloseDrawer()">✕</button></div>';
+ h+=VISIVEL.filter(function(i){return existe(i[0])}).map(function(i){return itemBtn(i,true)}).join("");
+ h+='<div class="fc-drawer-sec">Grupos</div>';
+ Object.keys(GRUPOS).forEach(function(k){
+  var g=GRUPOS[k];
+  h+='<button class="fc-drawer-item" onclick="fcCloseDrawer();go(\''+k+'\')">'+E(g.titulo)+' ›</button>';
+ });
+ return h+'<button class="btn danger fc-drawer-sair" onclick="fcCloseDrawer();logout()">Sair da conta</button>';
+}
+if(typeof window.fcOpenDrawer==="function"&&!window.fcOpenDrawer.__hf19){
+ var _open19=window.fcOpenDrawer;
+ var wOpen19=function(){_open19();var d=document.getElementById("fc-drawer");if(d)d.innerHTML=menuHTML()};
+ wOpen19.__hf19=true;window.fcOpenDrawer=wOpen19;
+}
+if(window.VIEWS){
+ Object.keys(GRUPOS).forEach(function(k){
+  var g=GRUPOS[k];
+  VIEWS[k]=function(){
+   return (typeof topbar==="function"?topbar(g.titulo,"comunidade"):"<h1>"+E(g.titulo)+"</h1>")
+    +'<p class="muted small">'+E(g.desc)+'. Toque para abrir.</p>'
+    +'<div class="hf19-list">'
+    +g.itens.filter(function(i){return existe(i[0])}).map(function(i){return itemBtn(i,false)}).join("")
+    +'</div>';
+  };
+ });
+ /* "Mais/Todas as funções" vira o mesmo menu curto agrupado */
+ VIEWS.mais=function(){
+  return (typeof topbar==="function"?topbar("Funções","comunidade"):"<h1>Funções</h1>")
+   +'<div class="hf19-list">'
+   +VISIVEL.filter(function(i){return existe(i[0])}).map(function(i){return itemBtn(i,false)}).join("")
+   +'</div><h2>Grupos</h2><div class="hf19-grid">'
+   +Object.keys(GRUPOS).map(function(k){
+     return '<button onclick="go(\''+k+'\')">'+E(GRUPOS[k].titulo)+'<small>'+E(GRUPOS[k].desc)+'</small></button>'}).join("")
+   +'</div>';
+ };
+ if(typeof TAB_OF!=="undefined")Object.keys(GRUPOS).forEach(function(k){TAB_OF[k]="comunidade"});
+}
+}catch(e){console.error("HorseFit grupos de coerência 31/12",e)}})();
 </script>
 
 </body>
