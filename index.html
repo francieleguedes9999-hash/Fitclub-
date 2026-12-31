@@ -19732,7 +19732,7 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostnam
    sessionStorage.setItem("hf-sw-v13","1")}catch(e){}
   location.reload()});
  window.addEventListener("load",function(){
-  navigator.serviceWorker.register("sw.js?v=19",{updateViaCache:"none"})
+  navigator.serviceWorker.register("sw.js?v=20",{updateViaCache:"none"})
    .then(function(r){try{if(r.waiting)r.waiting.postMessage("SKIP_WAITING")}catch(e){}
     return r.update()}).catch(function(){})})}
 if(typeof render==="function")render();
@@ -23279,8 +23279,9 @@ setTimeout(clean18,400);
 </style>
 <script>
 /* ===== 31/12 restante dentro de grupos de coerência =====
-   Menu/aba só mostra: Início (rede social), Meu treino,
-   Agenda da semana, Planejamento mensal + os grupos.
+   Menu/aba mostra: Início (rede social), Meu treino,
+   Agenda da semana, Planejamento mensal, Configurações,
+   Sair da conta + os nomes dos grupos de coerência.
    O restante só aparece ao entrar no grupo. Nada apagado. */
 (function(){try{
 if(window.__hf19)return;window.__hf19=true;
@@ -23289,7 +23290,8 @@ var VISIVEL=[
  ["comunidade","🏠 Início","A rede social"],
  ["treino","🏋️ Meu treino","Treino de hoje"],
  ["agendaCompleta","📆 Agenda da semana","Sua semana de treino"],
- ["cronogramaMes","📅 Planejamento mensal","Tudo do mês inteiro"]];
+ ["cronogramaMes","📅 Planejamento mensal","Tudo do mês inteiro"],
+ ["hfConfig","⚙️ Configurações","Tema, idioma, privacidade e mais"]];
 var GRUPOS={
  hf19Rede:{titulo:"Rede social",desc:"Pessoas, mensagens e grupos",itens:[
   ["mensagens","Mensagens","Conversas em tempo real"],
@@ -23341,7 +23343,6 @@ var GRUPOS={
   ["calculadoras","Calculadoras","IMC, calorias e mais"]]},
  hf19Conta:{titulo:"Conta",desc:"Perfil e configurações",itens:[
   ["perfilTab","Meu perfil","Foto, bio e publicações"],
-  ["hfConfig","Configurações","Tema, idioma, privacidade e mais"],
   ["lembretes","Lembretes","Avisos do seu dia"],
   ["premium","Premium (só sem anúncios)","Tudo continua grátis"],
   ["idioma","Idioma","Português, inglês e espanhol"],
@@ -23364,7 +23365,7 @@ function menuHTML(){
   +'</div><div class="grow"><b>'+E(name)+'</b><div class="muted small">'+E((S.user&&S.user.email)||"")+'</div></div>'
   +'<button class="fc-drawer-close" aria-label="Fechar menu" onclick="fcCloseDrawer()">✕</button></div>';
  h+=VISIVEL.filter(function(i){return existe(i[0])}).map(function(i){return itemBtn(i,true)}).join("");
- h+='<div class="fc-drawer-sec">Grupos</div>';
+ h+='<div class="fc-drawer-sec">Grupos de coerência</div>';
  Object.keys(GRUPOS).forEach(function(k){
   var g=GRUPOS[k];
   h+='<button class="fc-drawer-item" onclick="fcCloseDrawer();go(\''+k+'\')">'+E(g.titulo)+' ›</button>';
@@ -23392,10 +23393,10 @@ if(window.VIEWS){
   return (typeof topbar==="function"?topbar("Funções","comunidade"):"<h1>Funções</h1>")
    +'<div class="hf19-list">'
    +VISIVEL.filter(function(i){return existe(i[0])}).map(function(i){return itemBtn(i,false)}).join("")
-   +'</div><h2>Grupos</h2><div class="hf19-grid">'
+   +'</div><h2>Grupos de coerência</h2><div class="hf19-grid">'
    +Object.keys(GRUPOS).map(function(k){
      return '<button onclick="go(\''+k+'\')">'+E(GRUPOS[k].titulo)+'<small>'+E(GRUPOS[k].desc)+'</small></button>'}).join("")
-   +'</div>';
+   +'</div><button class="btn danger" onclick="logout()">Sair da conta</button>';
  };
  if(typeof TAB_OF!=="undefined")Object.keys(GRUPOS).forEach(function(k){TAB_OF[k]="comunidade"});
 }
