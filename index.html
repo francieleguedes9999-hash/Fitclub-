@@ -19732,7 +19732,7 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostnam
    sessionStorage.setItem("hf-sw-v13","1")}catch(e){}
   location.reload()});
  window.addEventListener("load",function(){
-  navigator.serviceWorker.register("sw.js?v=15",{updateViaCache:"none"})
+  navigator.serviceWorker.register("sw.js?v=16",{updateViaCache:"none"})
    .then(function(r){try{if(r.waiting)r.waiting.postMessage("SKIP_WAITING")}catch(e){}
     return r.update()}).catch(function(){})})}
 if(typeof render==="function")render();
@@ -22864,6 +22864,98 @@ if(typeof render==="function"&&!render.__hf15){
 }
 setTimeout(fixRail15,500);
 }catch(e){console.error("HorseFit correção 31/12 menu Match FitStory",e)}})();
+</script>
+
+<style>
+.hf16-sub{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 14px;scrollbar-width:none}
+.hf16-sub button{flex:none;border:1px solid rgba(212,175,55,.55);background:#141414;color:#fff;border-radius:999px;padding:10px 14px;font-weight:800}
+.hf16-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 16px}
+.hf16-grid button{text-align:left;border:1px solid rgba(212,175,55,.45);background:#141414;color:#fff;border-radius:18px;padding:16px;font-weight:900}
+.hf16-grid small{display:block;color:#bbb;font-weight:600;margin-top:5px;line-height:1.35}
+</style>
+<script>
+/* ===== 31/12 menu otimizado: poucas abas agrupadas, sem Lives ===== */
+(function(){try{
+if(window.__hf16)return;window.__hf16=true;
+function E(x){return typeof esc==="function"?esc(x):String(x==null?"":x)}
+var MENU=[
+ ["Rede social",[["comunidade","Feed"],["mensagens","Mensagens"],["matchFitness","Match Fitness"],["gruposTreino","Grupos"]]],
+ ["Fitness",[["treino","Treino"],["nutricao","Alimentação"],["passos","Pedômetro e movimento"],["evolucao","Progresso"]]],
+ ["Conta",[["perfilTab","Meu perfil"],["hfConfig","Configurações"]]]
+];
+function menuHTML(){
+ var name=(S.user&&S.user.name)||"Você";
+ var photo=S.profilePhoto&&/^(data:image\/|https?:\/\/)/.test(S.profilePhoto)?S.profilePhoto:null;
+ var h='<div class="fc-drawer-head"><div class="avatar">'
+  +(photo?'<img src="'+E(photo)+'" alt="Sua foto de perfil">':E(name.charAt(0).toUpperCase()))
+  +'</div><div class="grow"><b>'+E(name)+'</b><div class="muted small">'+E((S.user&&S.user.email)||"")+'</div></div>'
+  +'<button class="fc-drawer-close" aria-label="Fechar menu" onclick="fcCloseDrawer()">✕</button></div>';
+ MENU.forEach(function(sec){
+  h+='<div class="fc-drawer-sec">'+E(sec[0])+'</div>'+sec[1]
+   .filter(function(i){return !window.VIEWS||typeof VIEWS[i[0]]==="function"})
+   .map(function(i){return '<button class="fc-drawer-item'+(window.view===i[0]?" on":"")+'" onclick="fcDrawerGo(\''+i[0]+'\')">'+E(i[1])+'</button>'}).join("");
+ });
+ return h+'<button class="btn danger fc-drawer-sair" onclick="fcCloseDrawer();logout()">Sair da conta</button>';
+}
+if(typeof window.fcOpenDrawer==="function"){
+ var _open=window.fcOpenDrawer;
+ window.fcOpenDrawer=function(){_open();var d=document.getElementById("fc-drawer");if(d)d.innerHTML=menuHTML()};
+}
+function sub(items){
+ return '<nav class="hf16-sub" aria-label="Funções desta área">'+items
+  .filter(function(i){return !window.VIEWS||typeof VIEWS[i[0]]==="function"})
+  .map(function(i){return '<button onclick="go(\''+i[0]+'\')">'+E(i[1])+'</button>'}).join("")+'</nav>';
+}
+function insert(html,extra){
+ if(typeof html!=="string"||html.indexOf("hf16-sub")>=0||html.indexOf("hf16-grid")>=0)return html;
+ var m=html.match(/<\/header>|<\/div>\s*(?=<)/);
+ return m?html.slice(0,m.index+m[0].length)+extra+html.slice(m.index+m[0].length):extra+html;
+}
+function wrap(name,extra){
+ if(!window.VIEWS||typeof VIEWS[name]!=="function")return;
+ var old=VIEWS[name];VIEWS[name]=function(){return insert(old.apply(this,arguments),extra)};
+}
+/* Grupos: ao entrar, a pessoa vê tudo que existe dentro de Grupos */
+wrap("gruposTreino",
+ '<h2>Tudo em Grupos</h2><div class="hf16-grid">'
+ +'<button onclick="fcGoThemeGroups(\'treino\')">🏋️ Grupos de treino<small>Treinar junto e se motivar</small></button>'
+ +'<button onclick="fcGoThemeGroups(\'jejum\')">🌙 Grupos de jejum<small>Jejum com companhia</small></button>'
+ +'<button onclick="fcGoThemeGroups(\'passos\')">👟 Grupos de passos<small>Passos e pedômetro juntos</small></button>'
+ +'<button onclick="fcGoThemeGroups(\'dieta\')">🥗 Grupos de dieta<small>Alimentação e receitas</small></button>'
+ +'<button onclick="fcGoThemeGroups(\'motivacao\')">🔥 Motivação<small>Um puxa o outro</small></button>'
+ +'<button onclick="go(\'desafiosAbertos\')">🏆 Desafios e clubes<small>Desafios, ranking e prêmios do grupo</small></button>'
+ +'<button onclick="fcGoThemeGroups(\'todos\')">➕ Criar grupo<small>Qualquer tema ou meta</small></button>'
+ +'<button onclick="go(\'comunidade\')">💬 Posts de grupos<small>Ver o que o pessoal postou</small></button>'
+ +'</div>');
+/* funções coerentes dentro de cada área, fora do menu lateral */
+wrap("treino",sub([["treino","Treino de hoje"],["cronogramaMes","Planejamento mensal"],["treinosFoco","Treinos de foco"],["alongamento","Alongamento"],["tapago","Cartão Tá Pago"]]));
+wrap("nutricao",sub([["nutricao","Calorias do dia"],["alimentos","Alimentos por 100 g"],["receitas","Receitas"],["agua","Hidratação"],["jejum","Jejum"],["fotoPrato","Foto do prato"]]));
+wrap("passos",sub([["passos","Pedômetro e smartwatch"],["trilha","Movimento e trilha"],["caminhada","Caminhada"]]));
+wrap("evolucao",sub([["evolucao","Evolução e IMC"],["evolucaoPeso","Peso e medidas"],["relatorios","Relatórios"],["tapago","Cartão Tá Pago"]]));
+/* Tema e Premium só em Configurações */
+wrap("hfConfig",'<div class="card"><b>Tema</b><p class="muted small">Claro ou escuro, do seu jeito.</p><div class="hf16-sub">'
+ +'<button onclick="setTheme(\'escuro\')">🌙 Escuro</button><button onclick="setTheme(\'claro\')">☀️ Claro</button></div>'
+ +'<button class="btn soft" onclick="go(\'premium\')">Premium (só sem anúncios)</button></div>');
+if(window.VIEWS){
+ VIEWS.mais=function(){return (typeof topbar==="function"?topbar("Funções","comunidade"):"<h1>Funções</h1>")
+  +'<div class="card">'+menuHTML().replace(/fc-drawer-head[\s\S]*?fcCloseDrawer\(\)">✕<\/button><\/div>/,"").replace(/fcCloseDrawer\(\);/g,"")+'</div>'};
+ /* Lives tiradas totalmente: rota antiga volta para o Feed */
+ VIEWS.lives=function(){return VIEWS.comunidade()};
+ VIEWS.personais=function(){return VIEWS.comunidade()};
+ VIEWS.clubes=function(){return VIEWS.gruposTreino()};
+}
+function cleanLives(){
+ document.querySelectorAll("button,a").forEach(function(b){
+  var oc=b.getAttribute("onclick")||"",tx=(b.textContent||"").trim();
+  if(/go\(['"]lives['"]\)|go\(['"]personais['"]\)/.test(oc)||/^(🔴\s*)?Lives?$/.test(tx)||tx==="Personal trainer virtual")b.remove();
+ });
+}
+if(typeof render==="function"&&!render.__hf16){
+ var _r=render,w=function(){var o=_r.apply(this,arguments);requestAnimationFrame(cleanLives);setTimeout(cleanLives,120);return o};
+ w.__hf16=true;render=w;window.render=w;
+}
+setTimeout(cleanLives,400);
+}catch(e){console.error("HorseFit menu otimizado 31/12",e)}})();
 </script>
 </body>
 </html>
