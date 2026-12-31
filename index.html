@@ -19732,7 +19732,7 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostnam
    sessionStorage.setItem("hf-sw-v13","1")}catch(e){}
   location.reload()});
  window.addEventListener("load",function(){
-  navigator.serviceWorker.register("sw.js?v=23",{updateViaCache:"none"})
+  navigator.serviceWorker.register("sw.js?v=24",{updateViaCache:"none"})
    .then(function(r){try{if(r.waiting)r.waiting.postMessage("SKIP_WAITING")}catch(e){}
     return r.update()}).catch(function(){})})}
 if(typeof render==="function")render();
@@ -23502,6 +23502,166 @@ if(window.VIEWS)VIEWS.hfConfig=function(){
  return h;
 };
 }catch(e){console.error("HorseFit configurações completas",e)}})();
+</script>
+
+
+<style>
+/* HorseFit 31/12 mensagens: balão em largura normal.
+   Causa do balão estreito vertical ("Oi" um caractere por linha):
+   overflow-wrap:anywhere fazia a largura mínima do balão virar 1 letra
+   e o flex encolhia a caixa; mensagem antiga só parecia larga porque
+   o botão "Não enviou..." segurava a largura. */
+.hf2-msgrow>div:not(.avatar){max-width:78%;min-width:0}
+.hf2-msgrow.me>div:not(.avatar){display:flex;flex-direction:column;align-items:flex-end}
+.hf2-msgrow.them>div:not(.avatar){display:flex;flex-direction:column;align-items:flex-start}
+.hf2-bubble{max-width:100%;width:fit-content;min-width:58px;
+ overflow-wrap:break-word;word-break:normal}
+.hf2-bubble .tm{white-space:nowrap}
+.fci-msgrow>div:not(.avatar){max-width:78%;min-width:0}
+.fci-bubble{max-width:100%;width:fit-content;min-width:58px;
+ overflow-wrap:break-word;word-break:normal}
+.fci-bubble .tm{white-space:nowrap}
+/* teclado: composer acompanha a altura visível, sem ficar atrás */
+.hf2-composer{bottom:calc(10px + var(--hf-kb,0px) +
+ max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+</style>
+<script>
+/* ===== HorseFit mensagens sem piscar (31/12/2026) =====
+   Vídeo da Franciele: conversa piscando/duplicando, rolagem pulando,
+   balão estreito e antigas "Não enviou".
+   Causas: pull de 1,5-3s chamava render() inteiro mesmo sem nada novo
+   (innerHTML da tela toda + scrollTo pro fim a cada render) e o retry
+   das antigas falhando re-renderizava a cada tentativa.
+   Correção: render da conversa/lista só quando algo visível muda de
+   verdade (assinatura das mensagens), rolagem preservada quando ela
+   está lendo mensagens antigas, teclado sem re-render, e antigas com
+   erro são limpas e reenviadas com calma (sem piscar se falhar). */
+(function(){try{
+if(window.__hf32)return;window.__hf32=true;
+function dm(){return (window.S&&S.directMessages)||{}}
+function msgSig(m){
+ return [m.id,m.from,m.status,m.sendError?1:0,m.seenAt||"",m.reaction||"",
+  m.edited?1:0,m.hiddenForMe?1:0,m.mediaType||"",m.mediaPending?1:0,
+  (m.text||"").length,(m.caption||"").length,m.filePath||m.audioPath||"",
+  m.time||""].join("|")}
+function signature(){
+ var v=window.view;
+ if(v!=="conversa"&&v!=="mensagens")return null;
+ var parts=[v,String(window.viewArg||""),
+  (window.S&&S.fc2&&S.fc2.lang)||"",
+  document.documentElement.className||""];
+ try{
+  if(v==="conversa"){
+   var peer=String(window.viewArg||"");
+   (dm()[peer]||[]).forEach(function(m){parts.push(msgSig(m))});
+   var p=((window.S&&S.remoteProfiles)||[]).filter(function(x){
+    return String(x.id)===peer})[0];
+   if(p)parts.push([p.name,p.username,p.img?"img":"",p.online?"on":""].join("|"));
+   var r=window.__hfDmReply;
+   parts.push(r&&r.peerId===peer?"reply:"+r.id:"");
+   parts.push(((window.S&&S.fc2&&S.fc2.blocked)||[]).indexOf(peer)>=0?"blocked":"");
+  }else{
+   Object.keys(dm()).sort().forEach(function(peer){
+    var list=dm()[peer]||[];
+    parts.push(peer+":"+list.length+":"+
+     (list.length?msgSig(list[list.length-1]):""))});
+   parts.push("read:"+JSON.stringify((window.S&&S.dmRead)||{}));
+   parts.push("people:"+(((window.S&&S.remoteProfiles)||[]).map(function(p){
+    return p.id+"|"+(p.name||"")+"|"+(p.username||"")}).join(",")));
+   parts.push("notif:"+(((window.S&&S.hfDerivedNotifs)||[]).map(function(n){
+    return n.id}).join(",")));
+   var ae=document.activeElement;
+   if(ae&&ae.id&&ae.id!=="fc-dm-text"&&typeof ae.value==="string")
+    parts.push("field:"+ae.id+"="+ae.value);
+  }
+ }catch(e){return null}
+ return parts.join("\n")}
+var lastSig=null,lastView=null;
+function nearBottom(){
+ var doc=document.documentElement;
+ return doc.scrollHeight-(window.scrollY+window.innerHeight)<260}
+if(typeof render==="function"){
+ var _render=render;
+ render=function(){
+  var sig=signature();
+  if(sig!==null&&sig===lastSig&&window.view===lastView&&
+     document.getElementById("app")&&
+     document.getElementById("app").children.length){
+   return} /* nada visível mudou: não pisca, não perde teclado/rolagem */
+  var wasConversa=window.view==="conversa"&&lastView==="conversa";
+  var keepScroll=wasConversa&&!nearBottom();
+  var y=window.scrollY;
+  var out=_render.apply(this,arguments);
+  lastSig=signature();lastView=window.view;
+  if(keepScroll){
+   /* a conversa manda scrollTo pro fim num setTimeout: desfaz se ela
+      estava lendo mensagens antigas */
+   var restore=function(){try{window.scrollTo(0,y)}catch(e){}};
+   setTimeout(restore,0);setTimeout(restore,60)}
+  maybeRetryOld();
+  return out};
+ window.render=render}
+/* --- antigas "Não enviou": limpa e reenvia com calma --- */
+var lastRetryAt=0,retrying=false;
+function sanitizeOld(){
+ var changed=false;
+ try{Object.keys(dm()).forEach(function(peer){
+  (dm()[peer]||[]).forEach(function(m){
+   if(!m||m.from!=="voce")return;
+   if(m._sending&&Date.now()-(m._sendingAt||0)>30000){
+    m._sending=false;m._sendingAt=0;changed=true}
+   if(!m.sendError)return;
+   /* texto com resto de mídia grudado fazia o reenvio falhar sempre */
+   if((m.mediaType||"text")==="text"&&m.text){
+    if(m.file||m.audio||m.mediaPending){
+     m.file="";m.audio="";m.mediaPending=false;changed=true}}
+   /* já confirmado e com erro velho grudado: limpa o erro */
+   if(m.status==="sent"||m.status==="seen"){
+    m.sendError=false;changed=true}})})}catch(e){}
+ return changed}
+function hasOldError(){
+ try{return Object.keys(dm()).some(function(peer){
+  return (dm()[peer]||[]).some(function(m){
+   return m&&m.from==="voce"&&m.sendError})})}catch(e){return false}}
+function maybeRetryOld(){
+ if(retrying||!navigator.onLine||document.hidden)return;
+ if(Date.now()-lastRetryAt<20000)return;
+ if(!hasOldError())return;
+ lastRetryAt=Date.now();retrying=true;
+ sanitizeOld();
+ var done=function(){retrying=false;
+  /* se enviou, a assinatura muda e a tela atualiza uma vez só */
+  try{if(typeof render==="function")render()}catch(e){}};
+ try{
+  if(window.HorseFitDM&&HorseFitDM.retry){
+   var p=HorseFitDM.retry();
+   if(p&&p.then)p.then(done,done);else done()}
+  else done();
+ }catch(e){done()}}
+window.addEventListener("online",function(){lastRetryAt=0;maybeRetryOld()});
+setInterval(maybeRetryOld,30000);
+setTimeout(maybeRetryOld,2500);
+/* --- teclado: composer sobe junto, sem re-renderizar --- */
+function keyboardVar(){
+ try{
+  var vv=window.visualViewport,kb=0;
+  if(vv)kb=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);
+  document.documentElement.style.setProperty("--hf-kb",
+   (kb>80?kb:0)+"px");
+  if(kb>80&&window.view==="conversa"&&nearBottom())
+   setTimeout(function(){
+    try{window.scrollTo(0,document.documentElement.scrollHeight)}catch(e){}},60);
+ }catch(e){}}
+if(window.visualViewport){
+ window.visualViewport.addEventListener("resize",keyboardVar);
+ window.visualViewport.addEventListener("scroll",keyboardVar)}
+document.addEventListener("focusin",function(e){
+ if(e.target&&e.target.id==="fc-dm-text")setTimeout(keyboardVar,120)});
+document.addEventListener("focusout",function(e){
+ if(e.target&&e.target.id==="fc-dm-text")
+  setTimeout(function(){
+   document.documentElement.style.setProperty("--hf-kb","0px")},120)});
+}catch(e){console.error("HorseFit mensagens sem piscar",e)}})();
 </script>
 
 </body>
