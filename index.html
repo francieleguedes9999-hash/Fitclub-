@@ -19732,7 +19732,7 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostnam
    sessionStorage.setItem("hf-sw-v13","1")}catch(e){}
   location.reload()});
  window.addEventListener("load",function(){
-  navigator.serviceWorker.register("sw.js?v=13",{updateViaCache:"none"})
+  navigator.serviceWorker.register("sw.js?v=14",{updateViaCache:"none"})
    .then(function(r){try{if(r.waiting)r.waiting.postMessage("SKIP_WAITING")}catch(e){}
     return r.update()}).catch(function(){})})}
 if(typeof render==="function")render();
@@ -21376,7 +21376,7 @@ function cleanOwnCache(){
  try{
   if(window.caches&&caches.keys)caches.keys().then(function(ks){
    ks.forEach(function(k){
-    if(k.indexOf("horsefit-")===0&&k!=="horsefit-v13")caches.delete(k)})});
+    if(k.indexOf("horsefit-")===0&&k!=="horsefit-v14")caches.delete(k)})});
  }catch(e){}}
 cleanOwnCache();
 
@@ -21893,7 +21893,7 @@ function readJSON(k,f){try{var v=JSON.parse(localStorage.getItem(k)||"null");
  return v==null?f:v}catch(e){return f}}
 function writeJSON(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 try{if(window.caches&&caches.keys)caches.keys().then(function(ks){
- ks.forEach(function(k){if(k.indexOf("horsefit-")===0&&k!=="horsefit-v13")
+ ks.forEach(function(k){if(k.indexOf("horsefit-")===0&&k!=="horsefit-v14")
   caches.delete(k)})})}catch(e){}
 function sweep(){
  try{
@@ -22003,6 +22003,494 @@ if(typeof window.fcAddEmoji==="function"){
   return out};
  if(typeof fcAddEmoji!=="undefined")fcAddEmoji=window.fcAddEmoji}
 }catch(e){console.error("HorseFit composer",e)}})();
+</script>
+<style>
+/* HorseFit 31/12: lista da Franciele + rolagem leve */
+html{scroll-behavior:auto!important}
+body{-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+.card,.feedpost,.fc-reel,.listitem{content-visibility:auto;contain-intrinsic-size:auto 180px}
+img,video{max-width:100%}
+@media(max-width:760px){*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ .card,.feedpost{box-shadow:none!important}}
+.hf31-bar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}
+.hf31-bar button{flex:1;min-width:96px;padding:11px 8px;border-radius:999px;border:1px solid rgba(212,175,55,.55);background:#141414;color:#fff;font-weight:800}
+.hf31-dots{position:absolute;top:10px;right:10px;z-index:5;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:22px;font-weight:900}
+.fc-reel{position:relative}
+.hf31-vol{display:flex;align-items:center;gap:8px;margin:8px 0}
+.hf31-vol button{width:42px;height:42px;border-radius:50%;border:1px solid rgba(212,175,55,.5);background:#141414;color:#fff;font-weight:900}
+.hf31-vol input{flex:1}
+.hf31-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.hf31-grid button{padding:16px 10px;border-radius:16px;border:1px solid rgba(212,175,55,.35);background:#111;color:#fff;font-weight:800;text-align:left}
+.hf31-grid small{display:block;color:#aaa;font-weight:400;margin-top:4px}
+.hf31-month{max-height:320px;overflow:auto}
+.hf31-emoji{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.hf31-emoji button{font-size:24px;background:none;border:0;padding:6px}
+</style>
+<script>
+/* ===== Lista da Franciele 31/12/2026 =====
+   Mensagens enviado/visto, FitStory/FitReels completos, rolagem
+   leve, músculo de verdade, smartwatch, idiomas, organização:
+   configurações só em Configurações, cenários fora da tela,
+   alimentação junta, pedômetro+smartwatch, só Grupos (sem
+   clubes separados), sem personal virtual, FitStory/FitReels
+   só na tela principal, planejamento mensal no Treino. */
+(function(){try{
+if(window.__hf31)return;window.__hf31=true;
+function E(s){return typeof esc==="function"?esc(s):String(s==null?"":s)}
+function toast31(m){if(typeof toast==="function")toast(m)}
+function sheet31(h){if(typeof sheet==="function")sheet(h)}
+function close31(){if(typeof closeModal==="function")closeModal()}
+
+/* --- tirar personal virtual e esconder cenários/clubes --- */
+if(window.VIEWS){
+ VIEWS.personais=function(){return VIEWS.comunidade()};
+ VIEWS.cenarios=function(){return VIEWS.treino()};
+ VIEWS.clubes=function(){return VIEWS.gruposTreino()};
+}
+/* entradas fora das abas/menu: ficam nos seus lugares */
+function cleanNav(){
+ document.querySelectorAll("#tabbar button,#fc-drawer button,.fc-drawer-item").forEach(function(b){
+  var oc=b.getAttribute("onclick")||"",tx=(b.textContent||"").trim();
+  if(/personais|cenarios|clubes|fitstory|reels|bloqueados|legal/.test(oc))b.remove();
+  if(/Personal trainer|cenários|Clubes e grupos|FitStory|FitReels/.test(tx)&&b.closest("#fc-drawer,#tabbar"))b.remove();
+ });
+ var dr=document.getElementById("fc-drawer");
+ if(dr&&dr.classList.contains("open")&&!dr.querySelector(".hf31-cfg")){
+  var sair=dr.querySelector(".fc-drawer-sair");
+  var cfg=document.createElement("button");
+  cfg.className="fc-drawer-item hf31-cfg";cfg.textContent="⚙️ Configurações";
+  cfg.onclick=function(){if(window.fcCloseDrawer)fcCloseDrawer();go("hfConfig")};
+  if(sair)dr.insertBefore(cfg,sair);else dr.appendChild(cfg);
+ }
+}
+
+/* --- mensagens: enviado ✓ / visualizado ✓✓ + puxar rápido --- */
+if(window.VIEWS&&VIEWS.conversa){
+ var _conv=VIEWS.conversa;
+ VIEWS.conversa=function(id){
+  var html=_conv(id),last=null;
+  try{var list=(typeof thread==="function"?thread(id):[])||[];
+   list.forEach(function(m){if(m.from==="voce")last=m})}catch(e){}
+  if(last&&(last.status==="seen"||last.seenAt))
+   html=html.replace(/<div class="hfdm-status">[^<]*<\/div>/,
+    '<div class="hfdm-status">Visualizado ✓✓</div>');
+  else if(last&&last.status!=="pending"&&last.status!=="sendError")
+   html=html.replace(/<div class="hfdm-status">([^<]*)<\/div>/,
+    '<div class="hfdm-status">$1 ✓</div>');
+  return html};
+}
+setInterval(function(){
+ if(document.hidden||!navigator.onLine)return;
+ if(window.view==="conversa"||window.view==="mensagens"){
+  try{if(window.HorseFitDM)HorseFitDM.pull(false)}catch(e){}
+ }
+},1500);
+
+/* --- FitStory: botão embaixo da bola, galeria/escrever/emojis --- */
+window.hf31StoryWrite=function(){
+ var em=["😀","😂","🥰","😍","💪","🔥","❤️","👏","🙏","😅","🥗","🏋️","👟","💧","🌙","🎉","✨","🍑","⚡","🏆"];
+ sheet31('<h2 style="margin-top:0">Criar FitStory</h2>'
+ +'<label>Foto ou vídeo da galeria</label>'
+ +'<input type="file" accept="image/*,video/*" onchange="if(window.fcStoryFile)fcStoryFile(this)">'
+ +'<label for="fc-story-text">Ou escreva</label>'
+ +'<input id="fc-story-text" placeholder="Ex.: Treino pago! 💪">'
+ +'<div class="hf31-emoji">'+em.map(function(e){
+   return '<button onclick="hf31Emoji(\''+e+'\')">'+e+'</button>'}).join("")+'</div>'
+ +'<button class="btn" onclick="if(window.fcStoryText)fcStoryText()">Publicar FitStory</button>');
+};
+window.hf31Emoji=function(e){var i=document.getElementById("fc-story-text");
+ if(i){i.value+=e;i.focus()}};
+window.hf31OpenStory=function(author){
+ var items=[];
+ try{items=(typeof storyItems==="function"?storyItems():(S.stories||[]))||[]}catch(e){}
+ var st=items.filter(function(x){return String(x.author||"")===author})[0]||items[0];
+ if(!st){toast31("Nenhum FitStory agora.");return}
+ var media=st.media?(st.mediaType==="video"
+  ?'<video src="'+E(typeof fcSafeMediaUrl==="function"?fcSafeMediaUrl(st.media,true):st.media)+'" controls autoplay playsinline style="width:100%;border-radius:16px"></video>'
+  :'<img src="'+E(typeof fcSafeMediaUrl==="function"?fcSafeMediaUrl(st.media,false):st.media)+'" style="width:100%;border-radius:16px" alt="FitStory">'):"";
+ sheet31('<div class="row between"><b>'+E(st.author||"HorseFit")+'</b>'
+ +'<button class="back" onclick="hf31Menu(\'story\',\''+E(st.id||"")+'\')">⋯</button></div>'
+ +media+(st.text?'<p style="font-size:1.1rem">'+E(st.text)+'</p>':"")
+ +'<label>Responder</label><input id="hf31-story-reply" placeholder="Responder ao FitStory...">'
+ +'<button class="btn" onclick="hf31StoryReply(\''+E(st.author||"")+'\')">Enviar resposta</button>'
+ +'<button class="btn soft" onclick="closeModal()">Fechar</button>');
+};
+window.hf31StoryReply=function(author){
+ var i=document.getElementById("hf31-story-reply");
+ if(!i||!i.value.trim())return toast31("Escreva a resposta primeiro.");
+ if(!S.hf31Replies)S.hf31Replies=[];
+ S.hf31Replies.push({kind:"story",author:author,text:i.value.trim(),at:Date.now()});
+ save();close31();toast31("Resposta enviada 💜")};
+
+/* --- três pontinhos: compartilhar, respostas, posts de grupos --- */
+window.hf31Menu=function(kind,id){
+ var label=kind==="reel"?"FitReels":"FitStory";
+ sheet31('<h2 style="margin-top:0">'+label+'</h2>'
+ +'<button class="btn" onclick="hf31ShareMsg(\''+kind+'\',\''+E(id)+'\')">Compartilhar por mensagem no HorseFit</button>'
+ +'<button class="btn soft" onclick="hf31ShareWhats(\''+kind+'\',\''+E(id)+'\')">Compartilhar no WhatsApp</button>'
+ +'<button class="btn soft" onclick="hf31ShareOther(\''+kind+'\',\''+E(id)+'\')">Compartilhar em outro lugar</button>'
+ +'<button class="btn soft" onclick="hf31Replies(\''+kind+'\',\''+E(id)+'\')">Ver respostas</button>'
+ +'<button class="btn soft" onclick="closeModal();go(\'gruposTreino\')">Ver posts de grupos</button>'
+ +'<button class="btn soft" onclick="closeModal()">Fechar</button>');
+};
+function shareText(kind,id){
+ return (kind==="reel"?"Olha esse FitReels do HorseFit 💪 ":"Olha esse FitStory do HorseFit 💪 ")
+  +"https://fitclub-eosin.vercel.app";}
+window.hf31ShareWhats=function(kind,id){
+ window.open("https://wa.me/?text="+encodeURIComponent(shareText(kind,id)),"_blank")};
+window.hf31ShareOther=function(kind,id){
+ var t=shareText(kind,id);
+ if(navigator.share)navigator.share({title:"HorseFit",text:t,url:"https://fitclub-eosin.vercel.app"}).catch(function(){});
+ else if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){toast31("Copiado para compartilhar.")});
+};
+window.hf31ShareMsg=function(kind,id){
+ var people=[];
+ try{people=(window.HorseFitDM?HorseFitDM.recommendations(12,""):[])||[]}catch(e){}
+ if(!people.length){toast31("Procure a pessoa em Mensagens primeiro.");go("mensagens");return}
+ sheet31('<h2 style="margin-top:0">Enviar para quem?</h2>'
+ +people.map(function(p){
+   return '<button class="btn soft" onclick="hf31SendShare(\''+E(p.id)+'\',\''+kind+'\',\''+E(id)+'\')">'
+   +E(p.name||"Pessoa")+(p.username?" @"+E(p.username):"")+'</button>'}).join(""));
+};
+window.hf31SendShare=function(peer,kind,id){
+ close31();go("conversa",peer);
+ setTimeout(function(){
+  if(window.__hfDmDrafts)__hfDmDrafts[peer]=shareText(kind,id);
+  var i=document.getElementById("fc-dm-text");
+  if(i){i.value=shareText(kind,id);i.focus()}
+ },350);
+};
+window.hf31Replies=function(kind,id){
+ var all=(S.hf31Replies||[]).filter(function(r){return r.kind===kind});
+ sheet31('<h2 style="margin-top:0">Respostas</h2>'
+ +(all.length?all.map(function(r,i){
+   var sub=(r.replies||[]).map(function(x){
+     return '<div style="margin-left:18px" class="muted small">↳ '+E(x)+'</div>'}).join("");
+   return '<div class="card"><p style="margin:0">'+E(r.text)+'</p>'+sub
+   +'<input id="hf31-sub-'+i+'" placeholder="Responder esta resposta...">'
+   +'<button class="btn sm soft" onclick="hf31SubReply('+i+')">Responder</button></div>'}).join("")
+  :'<p class="muted">Ainda sem respostas aqui.</p>')
+ +'<label>Sua resposta</label><input id="hf31-new-reply" placeholder="Escreva...">'
+ +'<button class="btn" onclick="hf31NewReply(\''+kind+'\')">Responder</button>');
+};
+window.hf31NewReply=function(kind){
+ var i=document.getElementById("hf31-new-reply");
+ if(!i||!i.value.trim())return toast31("Escreva primeiro.");
+ if(!S.hf31Replies)S.hf31Replies=[];
+ S.hf31Replies.push({kind:kind,text:i.value.trim(),at:Date.now(),replies:[]});
+ save();hf31Replies(kind,"")};
+window.hf31SubReply=function(idx){
+ var i=document.getElementById("hf31-sub-"+idx);
+ var all=(S.hf31Replies||[]);
+ if(!i||!i.value.trim()||!all[idx])return;
+ if(!all[idx].replies)all[idx].replies=[];
+ all[idx].replies.push(i.value.trim());save();
+ toast31("Resposta da resposta enviada 💜");close31()};
+
+/* --- FitReels: som aumentar/diminuir/mudo + pontinhos --- */
+window.hf31Vol=function(btn,delta){
+ var wrap=btn.closest(".fc-reel")||btn.parentElement.parentElement;
+ var v=wrap?wrap.querySelector("video"):null;if(!v)return;
+ if(delta==="mute"){v.muted=!v.muted}
+ else{v.muted=false;v.volume=Math.max(0,Math.min(1,(v.volume||0.7)+delta))}
+ try{localStorage.setItem("hf31_volume",v.muted?"mute":String(v.volume))}catch(e){}
+ toast31(v.muted?"Mudo 🔇":"Som "+Math.round(v.volume*100)+"% 🔊");
+};
+function enhanceMedia(){
+ document.querySelectorAll("img").forEach(function(img){
+  if(!img.loading)img.loading="lazy";img.decoding="async"});
+ document.querySelectorAll("video").forEach(function(v){
+  if(!v.hasAttribute("preload"))v.preload="metadata";
+  v.playsInline=true;
+  var saved=null;try{saved=localStorage.getItem("hf31_volume")}catch(e){}
+  if(saved==="mute")v.muted=true;
+  else if(saved&&!isNaN(parseFloat(saved)))v.volume=parseFloat(saved);
+ });
+ document.querySelectorAll(".fc-reel").forEach(function(r,i){
+  if(r.querySelector(".hf31-dots"))return;
+  var d=document.createElement("button");d.className="hf31-dots";d.textContent="⋯";
+  d.setAttribute("aria-label","Opções do FitReels");
+  d.onclick=function(){hf31Menu("reel","reel-"+i)};r.appendChild(d);
+  var vol=document.createElement("div");vol.className="hf31-vol";
+  vol.innerHTML='<button aria-label="Mudo" onclick="hf31Vol(this,\'mute\')">🔇</button>'
+   +'<button aria-label="Diminuir som" onclick="hf31Vol(this,-0.2)">−</button>'
+   +'<button aria-label="Aumentar som" onclick="hf31Vol(this,0.2)">+</button>'
+   +'<span class="muted small">Som do vídeo</span>';
+  r.appendChild(vol);
+ });
+ /* story: tocar na bola abre o story; botão embaixo cria */
+ var rail=document.querySelector(".fc-storyrail");
+ if(rail&&!document.querySelector(".hf31-storybar")){
+  var bar=document.createElement("div");bar.className="hf31-bar hf31-storybar";
+  bar.innerHTML='<button onclick="hf31StoryWrite()">＋ Foto/vídeo da galeria</button>'
+   +'<button onclick="hf31StoryWrite()">✍️ Escrever</button>'
+   +'<button onclick="hf31StoryWrite()">😀 Emojis</button>';
+  rail.parentNode.insertBefore(bar,rail.nextSibling);
+  rail.querySelectorAll(".fc-storyitem").forEach(function(b,idx){
+   if(idx===0)return;
+   var name=(b.textContent||"").trim();
+   if(/Luna|Rafa|Bella/.test(name))return;
+   b.onclick=function(ev){ev.preventDefault();hf31OpenStory(name)};
+  });
+ }
+ cleanNav();
+}
+/* pausa vídeo fora da tela: rolagem leve */
+try{
+ var io=new IntersectionObserver(function(es){
+  es.forEach(function(e){var v=e.target;
+   if(!e.isIntersecting&&!v.paused)v.pause()});
+ },{threshold:0.15});
+ setInterval(function(){
+  document.querySelectorAll("video").forEach(function(v){
+   if(!v.__hf31obs){v.__hf31obs=true;io.observe(v)}});
+ },2000);
+}catch(e){}
+
+/* --- músculo de verdade --- */
+window.muscleDiagram=function(muscle){
+ var m=String(muscle||"Corpo todo");
+ var hl={
+  "Peito":'<ellipse cx="52" cy="78" rx="17" ry="12"/><ellipse cx="88" cy="78" rx="17" ry="12"/>',
+  "Costas":'<path d="M176 66 Q196 92 188 126 L168 126 Q160 92 176 66"/><path d="M224 66 Q204 92 212 126 L232 126 Q240 92 224 66"/><ellipse cx="200" cy="62" rx="20" ry="10"/>',
+  "Ombros":'<circle cx="34" cy="66" r="13"/><circle cx="106" cy="66" r="13"/><circle cx="164" cy="66" r="13"/><circle cx="236" cy="66" r="13"/>',
+  "Bíceps":'<ellipse cx="30" cy="96" rx="10" ry="20"/><ellipse cx="110" cy="96" rx="10" ry="20"/>',
+  "Tríceps":'<ellipse cx="160" cy="96" rx="10" ry="20"/><ellipse cx="240" cy="96" rx="10" ry="20"/>',
+  "Pernas":'<ellipse cx="54" cy="152" rx="14" ry="30"/><ellipse cx="86" cy="152" rx="14" ry="30"/><ellipse cx="184" cy="196" rx="10" ry="20"/><ellipse cx="216" cy="196" rx="10" ry="20"/>',
+  "Glúteos":'<ellipse cx="186" cy="140" rx="16" ry="15"/><ellipse cx="214" cy="140" rx="16" ry="15"/>',
+  "Abdômen":'<rect x="56" y="92" width="12" height="14" rx="4"/><rect x="72" y="92" width="12" height="14" rx="4"/><rect x="56" y="108" width="12" height="14" rx="4"/><rect x="72" y="108" width="12" height="14" rx="4"/><rect x="56" y="124" width="12" height="12" rx="4"/><rect x="72" y="124" width="12" height="12" rx="4"/>',
+  "Cardio":'<path d="M70 96 C52 78 34 92 44 108 C52 120 70 132 70 132 C70 132 88 120 96 108 C106 92 88 78 70 96"/>',
+  "Corpo todo":'<ellipse cx="70" cy="96" rx="30" ry="42"/><ellipse cx="200" cy="96" rx="30" ry="42"/>'
+ };
+ function body(cx,label){
+  return '<g fill="#1b1b22" stroke="#8a7a3a" stroke-width="1.6">'
+  +'<circle cx="'+cx+'" cy="26" r="14"/>'
+  +'<path d="M'+(cx-34)+' 58 Q'+cx+' 44 '+(cx+34)+' 58 L'+(cx+26)+' 132 Q'+cx+' 142 '+(cx-26)+' 132 Z"/>'
+  +'<path d="M'+(cx-36)+' 60 L'+(cx-48)+' 122 Q'+(cx-40)+' 130 '+(cx-34)+' 120 L'+(cx-24)+' 78 Z"/>'
+  +'<path d="M'+(cx+36)+' 60 L'+(cx+48)+' 122 Q'+(cx+40)+' 130 '+(cx+34)+' 120 L'+(cx+24)+' 78 Z"/>'
+  +'<path d="M'+(cx-24)+' 136 L'+(cx-18)+' 224 Q'+(cx-6)+' 228 '+(cx-4)+' 218 L'+(cx-2)+' 150 Z"/>'
+  +'<path d="M'+(cx+24)+' 136 L'+(cx+18)+' 224 Q'+(cx+6)+' 228 '+(cx+4)+' 218 L'+(cx+2)+' 150 Z"/>'
+  +'</g><text x="'+cx+'" y="244" fill="#b7a9e8" font-size="12" text-anchor="middle">'+label+'</text>'}
+ return '<div class="muscles"><b>Músculo que trabalha: '+E(m)+'</b>'
+ +'<svg viewBox="0 0 270 252" style="width:100%;max-width:360px;display:block;margin:8px auto 0" role="img" aria-label="Músculo trabalhado: '+E(m)+'">'
+ +body(70,"Frente")+body(200,"Costas")
+ +'<g fill="#e11d48" opacity="0.92" stroke="#fb7185" stroke-width="1.5">'
+ +(hl[m]||hl["Corpo todo"])+'</g></svg>'
+ +'<span class="tag" style="background:#4c0519;color:#fda4af;border-color:#e11d48">'+E(m)+' em vermelho</span></div>';
+};
+if(typeof muscleDiagram!=="undefined")muscleDiagram=window.muscleDiagram;
+
+/* --- smartwatch: conectar e configurar --- */
+window.hf31WatchConnect=function(){
+ var brand=(document.getElementById("hf31-watch-brand")||{}).value||"Meu smartwatch";
+ if(navigator.bluetooth&&navigator.bluetooth.requestDevice){
+  navigator.bluetooth.requestDevice({acceptAllDevices:true})
+   .then(function(dev){
+    S.hf31Watch={brand:brand,name:dev.name||brand,connected:true,at:Date.now()};
+    save();render();toast31("Smartwatch conectado: "+(dev.name||brand)+" ⌚")})
+   .catch(function(){toast31("Não conectou. Confira o Bluetooth do relógio e tente de novo.")});
+ }else{
+  S.hf31Watch={brand:brand,connected:false,manual:true,at:Date.now()};save();
+  toast31("Este navegador não conecta direto. Use os números do relógio aqui embaixo, que eu guardo tudo.");
+  render();
+ }
+};
+window.hf31WatchSave=function(){
+ var steps=parseInt((document.getElementById("hf31-w-steps")||{}).value||"0",10);
+ var hr=parseInt((document.getElementById("hf31-w-hr")||{}).value||"0",10);
+ var sleep=parseFloat((document.getElementById("hf31-w-sleep")||{}).value||"0");
+ if(!S.hf31Watch)S.hf31Watch={};
+ S.hf31Watch.last={steps:steps||0,hr:hr||0,sleep:sleep||0,at:Date.now()};
+ S.hf31Watch.syncSteps=!!(document.getElementById("hf31-w-sync")||{}).checked;
+ save();
+ if(steps>0&&typeof day==="function"){var d=day();d.steps=steps;d.stepsSource="smartwatch";save()}
+ render();toast31("Dados do smartwatch guardados ⌚");
+};
+function watchHTML(){
+ var w=S.hf31Watch||{},last=w.last||{};
+ return '<div class="card"><b>⌚ Meu smartwatch</b>'
+ +'<p class="muted small">'+(w.connected
+   ?"Conectado: "+E(w.name||w.brand||"smartwatch")
+   :"Conecte seu relógio para controlar passos, coração e sono aqui.")+'</p>'
+ +'<label>Marca do relógio</label><select id="hf31-watch-brand">'
+ +["Samsung Galaxy Watch","Xiaomi / Redmi Watch","Amazfit","Huawei Watch","Apple Watch","Outro"]
+  .map(function(b){return '<option'+(w.brand===b?" selected":"")+'>'+b+'</option>'}).join("")
+ +'</select>'
+ +'<button class="btn" onclick="hf31WatchConnect()">Conectar smartwatch</button>'
+ +'<label>Passos de hoje no relógio</label><input id="hf31-w-steps" type="number" inputmode="numeric" value="'+(last.steps||"")+'" placeholder="Ex.: 7850">'
+ +'<label>Batimentos (bpm)</label><input id="hf31-w-hr" type="number" inputmode="numeric" value="'+(last.hr||"")+'" placeholder="Ex.: 72">'
+ +'<label>Sono de ontem (horas)</label><input id="hf31-w-sleep" type="number" step="0.5" value="'+(last.sleep||"")+'" placeholder="Ex.: 7.5">'
+ +'<label class="consent"><input type="checkbox" id="hf31-w-sync"'+(w.syncSteps?" checked":"")+'>'
+ +'<span>Usar os passos do relógio como meus passos do dia</span></label>'
+ +'<button class="btn soft" onclick="hf31WatchSave()">Guardar dados do relógio</button></div>';
+}
+
+/* --- organização das telas --- */
+function wrapView(name,fn){
+ if(!window.VIEWS||typeof VIEWS[name]!=="function"||VIEWS[name].__hf31)return;
+ var old=VIEWS[name];
+ var wrapped=function(arg){return fn(old(arg),arg)};
+ wrapped.__hf31=true;VIEWS[name]=wrapped;
+}
+/* alimentação junta: calorias+alimentos+receitas+água+jejum */
+wrapView("nutricao",function(html){
+ if(html.indexOf("hf31-foodhub")>=0)return html;
+ var hub='<h2>Alimentação completa</h2><div class="hf31-grid hf31-foodhub">'
+ +'<button onclick="go(\'alimentos\')">Alimentos por 100 g<small>calorias, proteína, carbo e gordura</small></button>'
+ +'<button onclick="go(\'receitas\')">Receitas<small>para o seu objetivo</small></button>'
+ +'<button onclick="go(\'registrarRefeicao\')">Registrar o que comi<small>se não tiver o alimento, coloque na mão</small></button>'
+ +'<button onclick="go(\'agua\')">Hidratação<small>água do dia</small></button>'
+ +'<button onclick="go(\'jejum\')">Jejum<small>tempo e fases do corpo</small></button>'
+ +'<button onclick="go(\'fotoPrato\')">Foto do prato<small>registrar pela foto</small></button>'
+ +'</div>';
+ return html+hub;
+});
+/* pedômetro + movimento + smartwatch juntos */
+wrapView("passos",function(html){
+ if(html.indexOf("hf31-watch")>=0)return html;
+ return html+'<div class="hf31-watch">'+watchHTML()
+ +'<div class="hf31-grid">'
+ +'<button onclick="go(\'caminhada\')">Movimento<small>caminhada e corrida</small></button>'
+ +'<button onclick="go(\'trilha\')">Trilha<small>distância e ritmo</small></button>'
+ +'</div></div>';
+});
+/* só Grupos: clubes dentro de grupos */
+wrapView("gruposTreino",function(html){
+ if(html.indexOf("hf31-groups")>=0)return html;
+ return html.replace("Grupos","Grupos")
+  +'<div class="card hf31-groups"><b>Tudo em Grupos</b>'
+  +'<p class="muted small">Clubes, desafios de grupo, jejum, passos e motivação ficam aqui, num lugar só.</p>'
+  +'<button class="btn soft" onclick="go(\'desafiosAbertos\')">Desafios em grupo</button></div>';
+});
+/* treino: planejamento mensal + calorias do dia juntos */
+wrapView("treino",function(html){
+ if(html.indexOf("hf31-month")>=0)return html;
+ var rows="",kcalTxt="";
+ try{
+  var now=new Date(),y=now.getFullYear(),mo=now.getMonth();
+  var days=new Date(y,mo+1,0).getDate();
+  for(var d=1;d<=days;d++){
+   var date=new Date(y,mo,d),pd=planDayForDate(date);
+   rows+='<div class="listitem"><span>'+d+'/'+(mo+1)+'</span><b>'
+    +(pd&&pd.workout?E(pd.workout.name):"Descanso")+'</b></div>';
+  }
+  var t=computeTargets(S.profile),kcal=mealsKcal(todayKey());
+  kcalTxt='<div class="listitem"><span>Calorias de hoje para seu objetivo</span><b>'
+   +Math.round(kcal)+' / '+Math.round(t.kcal)+' kcal</b></div>';
+ }catch(e){}
+ return html+'<h2>Planejamento do mês</h2><div class="card hf31-month">'
+ +kcalTxt+rows+'</div>'
+ +'<button class="btn soft" onclick="go(\'cronogramaMes\')">Ver o mês no calendário</button>';
+});
+/* configurações: bloqueados, privacidade, termos, prêmios, idioma, sair/excluir */
+wrapView("hfConfig",function(html){
+ if(html.indexOf("hf31-cfg-extra")>=0)return html;
+ var extra='<div class="hf9-list hf31-cfg-extra">'
+ +'<button class="hf9-row" onclick="go(\'bloqueados\')"><span><b>Pessoas bloqueadas</b><small>Ver e desbloquear</small></span></button>'
+ +'<button class="hf9-row" onclick="go(\'legal\')"><span><b>Privacidade e Termos</b><small>Como cuidamos dos seus dados</small></span></button>'
+ +'<button class="hf9-row" onclick="go(\'premium\')"><span><b>Prêmios e Premium</b><small>Sem anúncios, só se você quiser</small></span></button>'
+ +'</div><div class="card"><b>Idioma / Language / Idioma</b>'
+ +'<div class="hf31-bar">'
+ +'<button onclick="hf31SetLang(\'pt\')">Português</button>'
+ +'<button onclick="hf31SetLang(\'en\')">English</button>'
+ +'<button onclick="hf31SetLang(\'es\')">Español</button>'
+ +'</div></div>';
+ return html+extra;
+});
+
+/* --- idiomas: absolutamente tudo que é do app --- */
+var DICT={
+ en:{"Treino":"Workout","Treinos":"Workouts","Alimentação completa":"Complete nutrition",
+ "Alimentos por 100 g":"Foods per 100 g","Receitas":"Recipes","Hidratação":"Hydration",
+ "Jejum":"Fasting","Foto do prato":"Plate photo","Registrar o que comi":"Log what I ate",
+ "Meu smartwatch":"My smartwatch","Conectar smartwatch":"Connect smartwatch",
+ "Movimento":"Movement","Trilha":"Trail","Grupos":"Groups","Tudo em Grupos":"All in Groups",
+ "Planejamento do mês":"Monthly plan","Descanso":"Rest","Configurações":"Settings",
+ "Pessoas bloqueadas":"Blocked people","Privacidade e Termos":"Privacy and Terms",
+ "Prêmios e Premium":"Rewards and Premium","Visualizado":"Seen","Enviado":"Sent",
+ "Enviando...":"Sending...","Músculo que trabalha":"Muscle worked","em vermelho":"in red",
+ "Peito":"Chest","Costas":"Back","Ombros":"Shoulders","Bíceps":"Biceps","Tríceps":"Triceps",
+ "Pernas":"Legs","Glúteos":"Glutes","Abdômen":"Abs","Corpo todo":"Full body",
+ "Frente":"Front","Calorias de hoje para seu objetivo":"Today's calories for your goal",
+ "Ver respostas":"See replies","Compartilhar no WhatsApp":"Share on WhatsApp",
+ "Compartilhar por mensagem no HorseFit":"Share by HorseFit message",
+ "Compartilhar em outro lugar":"Share elsewhere","Ver posts de grupos":"See group posts",
+ "Criar FitStory":"Create FitStory","Publicar FitStory":"Publish FitStory",
+ "Foto ou vídeo da galeria":"Photo or video from gallery","Ou escreva":"Or write",
+ "Responder":"Reply","Fechar":"Close","Som do vídeo":"Video sound","Mudo":"Mute",
+ "Proteína":"Protein","Carboidrato":"Carbohydrate","Gordura":"Fat","Calorias":"Calories",
+ "Café da manhã":"Breakfast","Almoço":"Lunch","Jantar":"Dinner","Lanche":"Snack",
+ "Agachamento":"Squat","Flexão":"Push-up","Supino":"Bench press","Remada":"Row",
+ "Elevação":"Raise","Rosca":"Curl","Prancha":"Plank","Afundo":"Lunge","Ponte":"Bridge",
+ "em casa":"at home","na academia":"at the gym","com barra":"with barbell",
+ "com halteres":"with dumbbells","na máquina":"on machine","na polia":"on cable"},
+ es:{"Treino":"Entrenamiento","Treinos":"Entrenamientos","Alimentação completa":"Alimentación completa",
+ "Alimentos por 100 g":"Alimentos por 100 g","Receitas":"Recetas","Hidratação":"Hidratación",
+ "Jejum":"Ayuno","Foto do prato":"Foto del plato","Registrar o que comi":"Registrar lo que comí",
+ "Meu smartwatch":"Mi smartwatch","Conectar smartwatch":"Conectar smartwatch",
+ "Movimento":"Movimiento","Trilha":"Ruta","Grupos":"Grupos","Tudo em Grupos":"Todo en Grupos",
+ "Planejamento do mês":"Plan del mes","Descanso":"Descanso","Configurações":"Configuración",
+ "Pessoas bloqueadas":"Personas bloqueadas","Privacidade e Termos":"Privacidad y Términos",
+ "Prêmios e Premium":"Premios y Premium","Visualizado":"Visto","Enviado":"Enviado",
+ "Enviando...":"Enviando...","Músculo que trabalha":"Músculo que trabaja","em vermelho":"en rojo",
+ "Peito":"Pecho","Costas":"Espalda","Ombros":"Hombros","Bíceps":"Bíceps","Tríceps":"Tríceps",
+ "Pernas":"Piernas","Glúteos":"Glúteos","Abdômen":"Abdomen","Corpo todo":"Cuerpo completo",
+ "Frente":"Frente","Calorias de hoje para seu objetivo":"Calorías de hoy para tu objetivo",
+ "Ver respostas":"Ver respuestas","Compartilhar no WhatsApp":"Compartir en WhatsApp",
+ "Compartilhar por mensagem no HorseFit":"Compartir por mensaje en HorseFit",
+ "Compartilhar em outro lugar":"Compartir en otro lugar","Ver posts de grupos":"Ver publicaciones de grupos",
+ "Criar FitStory":"Crear FitStory","Publicar FitStory":"Publicar FitStory",
+ "Foto ou vídeo da galeria":"Foto o video de la galería","Ou escreva":"O escribe",
+ "Responder":"Responder","Fechar":"Cerrar","Som do vídeo":"Sonido del video","Mudo":"Silencio",
+ "Proteína":"Proteína","Carboidrato":"Carbohidrato","Gordura":"Grasa","Calorias":"Calorías",
+ "Café da manhã":"Desayuno","Almoço":"Almuerzo","Jantar":"Cena","Lanche":"Merienda",
+ "Agachamento":"Sentadilla","Flexão":"Flexión","Supino":"Press de banca","Remada":"Remo",
+ "Elevação":"Elevación","Rosca":"Curl","Prancha":"Plancha","Afundo":"Zancada","Ponte":"Puente",
+ "em casa":"en casa","na academia":"en el gimnasio","com barra":"con barra",
+ "com halteres":"con mancuernas","na máquina":"en máquina","na polia":"en polea"}
+};
+function lang31(){try{return (S.fc2&&S.fc2.lang)||"pt"}catch(e){return "pt"}}
+window.hf31SetLang=function(lang){
+ if(!S.fc2||typeof S.fc2!=="object")S.fc2={};
+ S.fc2.lang=lang;
+ try{if(typeof F==="function")F().lang=lang}catch(e){}
+ save();render();
+ toast31(lang==="en"?"Language: English":lang==="es"?"Idioma: español":"Idioma: português");
+};
+function translate31(){
+ var lang=lang31();if(lang==="pt"||!DICT[lang])return;
+ var map=DICT[lang],keys=Object.keys(map).sort(function(a,b){return b.length-a.length});
+ document.querySelectorAll("body *").forEach(function(el){
+  if(el.children.length===0&&el.textContent){
+   var t=el.textContent,out=t;
+   keys.forEach(function(k){if(out.indexOf(k)>=0)out=out.split(k).join(map[k])});
+   if(out!==t)el.textContent=out;
+  }
+  ["placeholder","aria-label","title"].forEach(function(a){
+   var v=el.getAttribute&&el.getAttribute(a);if(!v)return;
+   var out=v;keys.forEach(function(k){if(out.indexOf(k)>=0)out=out.split(k).join(map[k])});
+   if(out!==v)el.setAttribute(a,out);
+  });
+ });
+}
+
+/* --- rolagem leve: render sem pular, sem travar digitando --- */
+if(typeof render==="function"&&!render.__hf31){
+ var _render=render,lastView=window.view;
+ var wrappedRender=function(){
+  var y=window.scrollY||0,same=window.view===lastView;
+  var out=_render.apply(this,arguments);
+  lastView=window.view;
+  if(same&&window.view!=="conversa"&&y>0){
+   try{window.scrollTo(0,y)}catch(e){}
+  }
+  requestAnimationFrame(function(){enhanceMedia();translate31()});
+  return out;
+ };
+ wrappedRender.__hf31=true;render=wrappedRender;window.render=wrappedRender;
+}
+setTimeout(function(){enhanceMedia();translate31();cleanNav()},400);
+}catch(e){console.error("HorseFit lista 31/12",e)}})();
 </script>
 </body>
 </html>
