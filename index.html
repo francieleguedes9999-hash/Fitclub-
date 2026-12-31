@@ -19728,11 +19728,11 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostnam
  var _hfHadController=!!navigator.serviceWorker.controller;
  navigator.serviceWorker.addEventListener("controllerchange",function(){
   if(!_hfHadController)return;
-  try{if(sessionStorage.getItem("hf-sw-v12"))return;
-   sessionStorage.setItem("hf-sw-v12","1")}catch(e){}
+  try{if(sessionStorage.getItem("hf-sw-v13"))return;
+   sessionStorage.setItem("hf-sw-v13","1")}catch(e){}
   location.reload()});
  window.addEventListener("load",function(){
-  navigator.serviceWorker.register("sw.js?v=12",{updateViaCache:"none"})
+  navigator.serviceWorker.register("sw.js?v=13",{updateViaCache:"none"})
    .then(function(r){try{if(r.waiting)r.waiting.postMessage("SKIP_WAITING")}catch(e){}
     return r.update()}).catch(function(){})})}
 if(typeof render==="function")render();
@@ -21376,7 +21376,7 @@ function cleanOwnCache(){
  try{
   if(window.caches&&caches.keys)caches.keys().then(function(ks){
    ks.forEach(function(k){
-    if(k.indexOf("horsefit-")===0&&k!=="horsefit-v12")caches.delete(k)})});
+    if(k.indexOf("horsefit-")===0&&k!=="horsefit-v13")caches.delete(k)})});
  }catch(e){}}
 cleanOwnCache();
 
@@ -21893,7 +21893,7 @@ function readJSON(k,f){try{var v=JSON.parse(localStorage.getItem(k)||"null");
  return v==null?f:v}catch(e){return f}}
 function writeJSON(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 try{if(window.caches&&caches.keys)caches.keys().then(function(ks){
- ks.forEach(function(k){if(k.indexOf("horsefit-")===0&&k!=="horsefit-v12")
+ ks.forEach(function(k){if(k.indexOf("horsefit-")===0&&k!=="horsefit-v13")
   caches.delete(k)})})}catch(e){}
 function sweep(){
  try{
@@ -21925,6 +21925,84 @@ window.addEventListener("online",sweep);
 document.addEventListener("visibilitychange",function(){
  if(!document.hidden)sweep()});
 }catch(e){}})();
+</script>
+
+<script>
+/* ===== HorseFit: composer da conversa não apaga o que digita (2026-12-30) =====
+   Causa: a sincronização em tempo real re-renderiza a conversa a cada
+   poucos segundos e o campo "Mensagem..." nascia sem valor guardado:
+   cada re-render apagava o rascunho, sobrava no máximo a última letra
+   e enviar lia campo vazio ("Escreva a mensagem primeiro.").
+   Correção: rascunho guardado por conversa a cada tecla (sem
+   re-renderizar), restaurado com foco e cursor após qualquer
+   re-render, e o envio usa o texto real (campo ou rascunho). */
+(function(){try{
+if(window.__hfDmComposerFix)return;window.__hfDmComposerFix=true;
+var drafts=window.__hfDmDrafts||(window.__hfDmDrafts={});
+function peer(){return (window.view==="conversa"&&window.viewArg)?String(window.viewArg):null}
+function input(){return document.getElementById("fc-dm-text")}
+var inputPeer=null;
+function sync(){
+ var p=peer(),i=input();
+ if(p&&i){drafts[p]=i.value;inputPeer=p}
+ return i}
+/* cada tecla só guarda o rascunho: nada de render aqui */
+document.addEventListener("input",function(e){
+ if(e.target&&e.target.id==="fc-dm-text")sync()},true);
+document.addEventListener("compositionend",function(e){
+ if(e.target&&e.target.id==="fc-dm-text")sync()},true);
+/* qualquer re-render (tempo real, visto, reação...) preserva o rascunho */
+if(typeof render==="function"){
+ var _render=render;
+ render=function(){
+  var p=peer(),i=input(),wasFocused=false,selStart=null,selEnd=null;
+  if(i&&inputPeer){
+   /* o campo ainda é da conversa anterior se acabou de trocar */
+   drafts[inputPeer]=i.value;
+   wasFocused=document.activeElement===i;
+   try{selStart=i.selectionStart;selEnd=i.selectionEnd}catch(e){}}
+  var out=_render.apply(this,arguments);
+  var p2=peer(),i2=input();
+  if(p2&&i2){
+   inputPeer=p2;
+   var want=typeof drafts[p2]==="string"?drafts[p2]:"";
+   if(i2.value!==want)i2.value=want;
+   if(wasFocused&&p2===p){
+    try{i2.focus({preventScroll:true})}catch(e){try{i2.focus()}catch(e2){}}
+    try{
+     var a=selStart==null?want.length:Math.min(selStart,want.length);
+     var b=selEnd==null?a:Math.min(selEnd,want.length);
+     i2.setSelectionRange(a,b)}catch(e){}}}
+  return out};
+ window.render=render}
+/* enviar lê o texto real: campo, ou rascunho se o campo foi trocado */
+if(typeof window.fcSendDM==="function"){
+ var _send=window.fcSendDM;
+ window.fcSendDM=function(id){
+  var i=input();
+  var fromInput=i?i.value:"";
+  var fromDraft=typeof drafts[String(id)]==="string"?drafts[String(id)]:"";
+  var text=(fromInput.trim()?fromInput:fromDraft);
+  if(text.trim()&&i&&i.value!==text)i.value=text;
+  var out=_send.apply(this,arguments);
+  var i2=input();
+  if(i2&&i2.value.trim()){
+   /* não enviou (ex.: pessoa inválida): mantém o rascunho */
+   drafts[String(id)]=i2.value;
+  }else{
+   drafts[String(id)]="";
+   if(i2&&i2.value)i2.value=""}
+  return out};
+ if(typeof fcSendDM!=="undefined")fcSendDM=window.fcSendDM}
+/* emoji entra no rascunho também, sem sumir no próximo re-render */
+if(typeof window.fcAddEmoji==="function"){
+ var _emoji=window.fcAddEmoji;
+ window.fcAddEmoji=function(e){
+  var out=_emoji.apply(this,arguments);
+  sync();
+  return out};
+ if(typeof fcAddEmoji!=="undefined")fcAddEmoji=window.fcAddEmoji}
+}catch(e){console.error("HorseFit composer",e)}})();
 </script>
 </body>
 </html>
