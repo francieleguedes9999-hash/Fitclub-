@@ -23736,5 +23736,144 @@ document.addEventListener("focusout",function(e){
   list.map(function(e){return exRow(e,(HF_HIIT.indexOf(e.id)>=0?"HIIT · ":"")+(e.place==="academia"?"Academia":"Casa")+" · "+e.equipment+" · "+e.sets+" x "+e.reps,"go('exercicio','"+e.id+"')")}).join("")};
 }catch(e){console.error("HorseFit biblioteca 300",e)}})();
 </script>
+<script>
+/* ===== HorseFit login persistente 2027-01-02 =====
+   Causa corrigida: várias camadas renovavam a sessão ao mesmo tempo com o
+   mesmo refresh_token. O Supabase troca esse token a cada renovação; reusar
+   o velho pode invalidar a sessão e a pessoa tinha que entrar de novo mesmo
+   sem clicar em Sair. Agora: renovação única (single-flight, inclusive entre
+   abas), sessão salva na hora, token velho nunca é reenviado, falha de rede
+   não desloga. Só Sair (logout) encerra. */
+(function(){
+ try{
+  var SESS="fitclub_supabase_session_v1";
+  var loggedOut=false, inflight=null, inflightToken=null;
+  function sess(){try{return JSON.parse(localStorage.getItem(SESS)||"null")}catch(e){return null}}
+  function saveSess(v){
+    try{
+      if(v&&v.access_token){localStorage.setItem(SESS,JSON.stringify(v));
+        if(window.FitClubSupabase&&v.user)FitClubSupabase.user=v.user;}
+    }catch(e){}
+  }
+  function expiry(s){
+    if(!s)return 0;
+    if(s.expires_at)return s.expires_at*1000;
+    try{var p=String(s.access_token||"").split(".")[1];if(!p)return 0;
+      p=p.replace(/-/g,"+").replace(/_/g,"/");while(p.length%4)p+="=";
+      return (JSON.parse(atob(p)).exp||0)*1000}catch(e){return 0}
+  }
+  var origFetch=window.fetch.bind(window);
+  function jsonResponse(obj,status){
+    return new Response(JSON.stringify(obj),
+      {status:status||200,headers:{"Content-Type":"application/json"}});
+  }
+  window.fetch=function(input,init){
+    var url=typeof input==="string"?input:(input&&input.url)||"";
+    var isRefresh=/\/auth\/v1\/token\?grant_type=refresh_token/.test(url);
+    var isLogout=/\/auth\/v1\/logout/.test(url);
+    var isPassword=/\/auth\/v1\/token\?grant_type=password/.test(url);
+    if(isLogout){
+      loggedOut=true;
+      try{localStorage.removeItem(SESS)}catch(e){}
+      return origFetch(input,init);
+    }
+    if(isPassword)loggedOut=false;
+    if(isRefresh){
+      var sentToken=null;
+      try{sentToken=JSON.parse((init&&init.body)||"{}").refresh_token}catch(e){}
+      var current=sess();
+      /* Token já trocado por outra renovação: NÃO reenvia o velho ao
+         Supabase (isso invalidava a sessão). Devolve a sessão atual. */
+      if(current&&current.refresh_token&&sentToken&&
+         current.refresh_token!==sentToken){
+        return Promise.resolve(jsonResponse(current));
+      }
+      /* Mesma renovação já em andamento: compartilha, não duplica. */
+      if(inflight&&inflightToken===sentToken){
+        return inflight.then(function(r){return r.clone()});
+      }
+      inflightToken=sentToken;
+      inflight=origFetch(input,init).then(function(r){
+        if(r.ok){
+          return r.clone().json().then(function(d){
+            if(d&&d.access_token&&!loggedOut)saveSess(d);
+            return r;
+          }).catch(function(){return r});
+        }
+        /* Erro na renovação NÃO apaga a sessão: mantém logada e tenta
+           depois. Só Sair desloga. */
+        return r;
+      });
+      var mine=inflight;
+      mine.then(function(){if(inflight===mine){inflight=null;inflightToken=null}},
+                function(){if(inflight===mine){inflight=null;inflightToken=null}});
+      return inflight.then(function(r){return r.clone()});
+    }
+    return origFetch(input,init).then(function(r){
+      /* Login/cadastro/Google: salva a sessão na hora em que chega. */
+      if(r.ok&&/\/auth\/v1\/(token|signup)/.test(url)&&!loggedOut){
+        r.clone().json().then(function(d){
+          if(d&&d.access_token)saveSess(d);
+        }).catch(function(){});
+      }
+      return r;
+    });
+  };
+  /* Restaura a pessoa na abertura: sessão salva manda; se o estado local
+     perdeu o usuário mas a sessão existe, recompõe sem pedir login. */
+  function restoreUser(){
+    var s=sess();
+    if(!s||!s.user)return;
+    try{
+      if(window.FitClubSupabase)FitClubSupabase.user=s.user;
+      if(typeof S!=="undefined"&&S&&!S.user){
+        var meta=s.user.user_metadata||{};
+        S.user={name:meta.name||meta.full_name||
+                  String(s.user.email||"").split("@")[0],
+                email:s.user.email||"",sex:meta.sex||"outro",
+                birth:meta.birth||"",createdAt:""};
+        if(typeof save==="function")save();
+      }
+    }catch(e){}
+  }
+  restoreUser();
+  /* Renova antes de vencer ao voltar para o app / recuperar internet. */
+  function maybeRefresh(){
+    var s=sess();
+    if(!s||!s.refresh_token||loggedOut)return;
+    var exp=expiry(s);
+    if(exp&&exp>Date.now()+5*60000)return;
+    var base=(window.FitClubSupabase&&FitClubSupabase.config&&
+              FitClubSupabase.config.url)||"";
+    if(!base)return;
+    var anon=(window.FitClubSupabase&&FitClubSupabase.config&&
+              FitClubSupabase.config.anonKey)||"";
+    var doIt=function(){
+      return window.fetch(base+"/auth/v1/token?grant_type=refresh_token",{
+        method:"POST",
+        headers:{"Content-Type":"application/json",apikey:anon,
+                 Authorization:"Bearer "+(anon||s.access_token)},
+        body:JSON.stringify({refresh_token:sess().refresh_token})
+      }).catch(function(){});
+    };
+    if(navigator.locks&&navigator.locks.request){
+      navigator.locks.request("horsefit-session-refresh",doIt).catch(function(){});
+    }else{doIt()}
+  }
+  document.addEventListener("visibilitychange",function(){
+    if(!document.hidden)maybeRefresh();
+  });
+  window.addEventListener("online",maybeRefresh);
+  window.addEventListener("pageshow",function(){restoreUser();maybeRefresh()});
+  setInterval(maybeRefresh,5*60000);
+  /* Service worker novo sem apagar sessão (cache != login). */
+  if("serviceWorker" in navigator&&
+     !/^(localhost|127\.)/.test(location.hostname)){
+    navigator.serviceWorker.register("sw.js?v=27",{updateViaCache:"none"})
+      .then(function(r){return r.update()}).catch(function(){});
+  }
+ }catch(e){console.error("HorseFit login persistente",e)}
+})();
+</script>
 </body>
 </html>
